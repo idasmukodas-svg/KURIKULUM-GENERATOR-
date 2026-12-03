@@ -2088,94 +2088,103 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
       showToast('File Word (.doc) Dokumen 1 KOSP berhasil diunduh!');
     }
 
-    // =========================================================================
+// =========================================================================
     // CLONE TAHUN PELAJARAN BARU & RESET DEMO
     // =========================================================================
+    function persistKurgenState() {
+      if (typeof saveAppData === "function" && typeof appState !== "undefined") {
+        saveAppData(appState);
+      } else if (typeof saveState === "function") {
+        saveState();
+      }
+    }
+
     function openCloneModal() {
       const years = Object.keys(appState.years).sort();
-      const sourceSelect = document.getElementById('clone-source-year');
-      sourceSelect.innerHTML = years.map(y =>
-        `<option value="${y}" ${y === appState.activeYear ? 'selected' : ''}>${y}</option>`
-      ).join('');
+      const sourceSelect = document.getElementById("clone-source-year");
+      sourceSelect.innerHTML = years
+        .map((y) => `<option value="${escapeHtml(y)}" ${y === appState.activeYear ? "selected" : ""}>${escapeHtml(y)}</option>`)
+        .join("");
 
-      // Sugesti tahun berikutnya otomatis (misal 2026/2027 -> 2027/2028)
-      const parts = appState.activeYear.split('/');
+      const parts = String(appState.activeYear || "").split("/");
       if (parts.length === 2 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1]))) {
-        document.getElementById('clone-target-year').value = `${Number(parts[0]) + 1}/${Number(parts[1]) + 1}`;
+        document.getElementById("clone-target-year").value = `${Number(parts[0]) + 1}/${Number(parts[1]) + 1}`;
       } else {
-        document.getElementById('clone-target-year').value = '';
+        document.getElementById("clone-target-year").value = "";
       }
-      openModal('clone-modal');
+      openModal("clone-modal");
     }
 
     function executeCloneYear() {
-      const sourceYear = document.getElementById('clone-source-year').value;
-      const targetYear = document.getElementById('clone-target-year').value.trim();
+      const sourceYear = document.getElementById("clone-source-year").value;
+      const targetYear = document.getElementById("clone-target-year").value.trim();
 
       if (!targetYear) {
-        showToast('Masukkan nama tahun pelajaran target (misal: 2027/2028).', 'warning');
+        showToast("Masukkan nama tahun pelajaran target (misal: 2027/2028).", "warning");
         return;
       }
       if (appState.years[targetYear]) {
-        showToast(`Tahun pelajaran ${targetYear} sudah ada! Gunakan nama lain.`, 'error');
+        showToast(`Tahun pelajaran ${targetYear} sudah ada! Gunakan nama lain.`, "error");
         return;
       }
 
-      // Deep clone seluruh objek tahun sumber
       const clonedData = JSON.parse(JSON.stringify(appState.years[sourceYear]));
-
-      // Tandai semua bab yang bersifat 'dinamis' menjadi needsReview = true
-      clonedData.chapters.forEach(ch => {
-        if (ch.type === 'dinamis') {
-          ch.needsReview = true;
-        }
-      });
+      if (Array.isArray(clonedData.chapters)) {
+        clonedData.chapters.forEach((ch) => {
+          if (ch.type === "dinamis") {
+            ch.needsReview = true;
+          }
+        });
+      }
 
       appState.years[targetYear] = clonedData;
       appState.activeYear = targetYear;
-      saveState();
+      persistKurgenState();
 
       renderYearSelector();
       renderAllViews();
-      closeModal('clone-modal');
+      closeModal("clone-modal");
       showToast(`Berhasil menduplikasi ke Tahun Pelajaran ${targetYear}! Bab dinamis ditandai 'Perlu Review'.`);
     }
 
     function openResetModal() {
-      openModal('reset-modal');
+      openModal("reset-modal");
     }
 
     function executeResetDemo() {
       localStorage.removeItem(STORAGE_KEY);
       appState = getDefaultAppData();
-      saveState();
+      persistKurgenState();
+
       renderYearSelector();
       renderAllViews();
-      closeModal('reset-modal');
-      showToast('Data berhasil dikembalikan ke pengaturan awal.');
+      closeModal("reset-modal");
+      showToast("Data berhasil dikembalikan ke pengaturan awal.");
     }
 
     // Helper Modal & Escape HTML
     function openModal(id) {
       const m = document.getElementById(id);
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      if (!m) return;
+      m.classList.remove("hidden");
+      m.classList.add("flex");
     }
 
     function closeModal(id) {
       const m = document.getElementById(id);
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
     }
 
     function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
+      if (str === null || str === undefined) return "";
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
     }
   </script>
 </body>
