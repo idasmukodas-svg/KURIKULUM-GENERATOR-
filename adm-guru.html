@@ -1706,57 +1706,122 @@
       showToast('Data berhasil dikembalikan ke pengaturan awal.');
     }
 
-    // Helper Functions
+  // Helper Functions
     function openModal(id) {
       const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
+      if (!el) return;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
     }
 
     function closeModal(id) {
       const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
     }
 
     function formatDateIndo(isoDate) {
-      if (!isoDate) return '-';
-      const parts = isoDate.split('-');
+      if (!isoDate) return "-";
+      const parts = isoDate.split("-");
       if (parts.length !== 3) return isoDate;
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
       const mIdx = parseInt(parts[1], 10) - 1;
       return `${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
     }
 
     function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
+      if (str === null || str === undefined) return "";
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
     }
   </script>
+
   <script type="module">
-  import { requireRole, bindUserHeader } from "./auth-guard.js";
+    import { requireRole, bindUserHeader } from "./auth-guard.js";
+    import {
+      doc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  const { profile, db } = await requireRole(["guru", "wakasek", "admin"], {
-    loginPath: "./login.html"
-  });
+    const { profile, db } = await requireRole(["guru", "wakasek", "admin"], {
+      loginPath: "./login.html"
+    });
 
-  bindUserHeader(profile, {
-    nameSelector: "#userNama",
-    roleSelector: "#userRole",
-    logoutSelector: "#btnLogout"
-  });
+    bindUserHeader(profile, {
+      nameSelector: "#userNama",
+      roleSelector: "#userRole",
+      logoutSelector: "#btnLogout"
+    });
 
-  window.admGuruAuthContext = { profile, db };
+    window.admGuruAuthContext = { profile, db };
+
     const roleGuruPage = String(profile?.role || "").toLowerCase();
-const btnKembaliKosp = document.getElementById("btn-kembali-kosp");
-if (btnKembaliKosp && ["wakasek", "admin"].includes(roleGuruPage)) {
-  btnKembaliKosp.classList.remove("hidden");
-}
-</script>
+    const btnKembaliKosp = document.getElementById("btn-kembali-kosp");
+    if (btnKembaliKosp && ["wakasek", "admin"].includes(roleGuruPage)) {
+      btnKembaliKosp.classList.remove("hidden");
+    }
+
+    const ADM_GURU_COLLECTION = "adm_guru";
+    let isSyncingAdmGuru = false;
+
+    function getAdmGuruDocId() {
+      const uid = profile?.uid || "anonymous";
+      const ta = String(state?.tahunAjaran || "2026/2027").replace(/\//g, "-");
+      return `${uid}__${ta}`;
+    }
+
+    async function syncAdmGuruToFirestore(force = false) {
+      if (!db || typeof state === "undefined" || isSyncingAdmGuru) return;
+      if (!navigator.onLine) return;
+      if (!force && state.syncStatus !== "dirty") return;
+
+      isSyncingAdmGuru = true;
+      try {
+        const docId = getAdmGuruDocId();
+        const uid = profile?.uid || "";
+        await setDoc(
+          doc(db, ADM_GURU_COLLECTION, docId),
+          {
+            uid,
+            guruUid: uid,
+            tahunAjaran: state.tahunAjaran,
+            selectedKelas: state.selectedKelas,
+            selectedMapel: state.selectedMapel,
+            journals: state.journals || {},
+            grades: state.grades || {},
+            studentsByClass: state.studentsByClass || {},
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+
+        state.syncStatus = "synced";
+        state.lastSyncedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      } catch (err) {
+        console.warn("Sinkronisasi Firestore tertunda:", err);
+      } finally {
+        isSyncingAdmGuru = false;
+      }
+    }
+
+    window.syncAdmGuruToFirestore = syncAdmGuruToFirestore;
+
+    window.addEventListener("online", () => {
+      syncAdmGuruToFirestore(false);
+    });
+
+    if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
+      syncAdmGuruToFirestore(false);
+    }
+  </script>
 </body>
 </html>
