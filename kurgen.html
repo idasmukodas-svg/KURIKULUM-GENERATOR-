@@ -743,11 +743,91 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
+ <!-- ======================================================================= -->
   <!-- AUTH GUARD & JAVASCRIPT APPLICATION LOGIC                               -->
   <!-- ======================================================================= -->
   <script type="module">
     import { requireRole, bindUserHeader } from "./auth-guard.js";
+    import {
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      deleteDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const COLLECTION_NAME = "kurgen_tahun_ajaran";
+
+    function toDocId(yearLabel) {
+      return String(yearLabel || "").replace(/\//g, "-").trim();
+    }
+
+    function toYearLabel(docId) {
+      return String(docId || "").replace(/-/g, "/").trim();
+    }
+
+    /**
+     * Memuat seluruh tahun ajaran yang tersimpan di Firestore.
+     * Jika masih kosong, otomatis mengunggah data default awal (2026/2027).
+     */
+    async function loadKurgenFromFirestore(db, defaultAppDataFactory) {
+      const snap = await getDocs(collection(db, COLLECTION_NAME));
+
+      if (snap.empty) {
+        const initialState = defaultAppDataFactory();
+        const defaultLabel = initialState.activeYear;
+        await saveYearToFirestore(db, defaultLabel, initialState.years[defaultLabel]);
+        return initialState;
+      }
+
+      const years = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data();
+        const label = data.label || toYearLabel(docSnap.id);
+        years[label] = {
+          identity: data.identity || {},
+          gtk: Array.isArray(data.gtk) ? data.gtk : [],
+          struktur: Array.isArray(data.struktur) ? data.struktur : [],
+          kalender: Array.isArray(data.kalender) ? data.kalender : [],
+          chapters: Array.isArray(data.chapters) ? data.chapters : []
+        };
+      });
+
+      const sortedLabels = Object.keys(years).sort();
+      const activeYear = sortedLabels[sortedLabels.length - 1];
+
+      return { activeYear, years };
+    }
+
+    /**
+     * Menyimpan satu paket tahun pelajaran (identity, gtk, struktur, kalender, chapters) ke Firestore.
+     */
+    async function saveYearToFirestore(db, yearLabel, yearPayload) {
+      const docId = toDocId(yearLabel);
+      await setDoc(
+        doc(db, COLLECTION_NAME, docId),
+        {
+          label: yearLabel,
+          identity: yearPayload.identity,
+          gtk: yearPayload.gtk,
+          struktur: yearPayload.struktur,
+          kalender: yearPayload.kalender,
+          chapters: yearPayload.chapters,
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+    }
+
+    /**
+     * Menghapus tahun ajaran tertentu (misalnya saat Reset Demo).
+     */
+    async function deleteYearFromFirestore(db, yearLabel) {
+      const docId = toDocId(yearLabel);
+      await deleteDoc(doc(db, COLLECTION_NAME, docId));
+    }
 
     const { profile, db } = await requireRole(["wakasek", "admin"], {
       loginPath: "./login.html"
@@ -759,94 +839,21 @@
       logoutSelector: "#btnLogout"
     });
 
-    // Sediakan referensi Firestore jika ingin disinkronkan ke cloud pada tahap berikutnya
-    window.kurgenAuthContext = { profile, db };
+    // Sediakan referensi Firestore & helper cloud untuk skrip utama aplikasi
+    window.kurgenAuthContext = {
+      profile,
+      db,
+      loadKurgenFromFirestore: (factory) => loadKurgenFromFirestore(db, factory),
+      saveYearToFirestore: (yearLabel, payload) => saveYearToFirestore(db, yearLabel, payload),
+      deleteYearFromFirestore: (yearLabel) => deleteYearFromFirestore(db, yearLabel)
+    };
+
     initKurgenApp();
   </script>
-// Simpan sebagai kurgen-firestore.js atau tempel di dalam <script type="module"> pada kurgen.html
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  deleteDoc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const COLLECTION_NAME = "kurgen_tahun_ajaran";
-
-function toDocId(yearLabel) {
-  return String(yearLabel || "").replace(/\//g, "-").trim();
-}
-
-function toYearLabel(docId) {
-  return String(docId || "").replace(/-/g, "/").trim();
-}
-
-/**
- * Memuat seluruh tahun ajaran yang tersimpan di Firestore.
- * Jika masih kosong, otomatis mengunggah data default awal (2026/2027).
- */
-export async function loadKurgenFromFirestore(db, defaultAppDataFactory) {
-  const snap = await getDocs(collection(db, COLLECTION_NAME));
-
-  if (snap.empty) {
-    const initialState = defaultAppDataFactory();
-    const defaultLabel = initialState.activeYear;
-    await saveYearToFirestore(db, defaultLabel, initialState.years[defaultLabel]);
-    return initialState;
-  }
-
-  const years = {};
-  snap.forEach((docSnap) => {
-    const data = docSnap.data();
-    const label = data.label || toYearLabel(docSnap.id);
-    years[label] = {
-      identity: data.identity || {},
-      gtk: Array.isArray(data.gtk) ? data.gtk : [],
-      struktur: Array.isArray(data.struktur) ? data.struktur : [],
-      kalender: Array.isArray(data.kalender) ? data.kalender : [],
-      chapters: Array.isArray(data.chapters) ? data.chapters : []
-    };
-  });
-
-  const sortedLabels = Object.keys(years).sort();
-  const activeYear = sortedLabels[sortedLabels.length - 1];
-
-  return { activeYear, years };
-}
-
-/**
- * Menyimpan satu paket tahun pelajaran (identity, gtk, struktur, kalender, chapters) ke Firestore.
- */
-export async function saveYearToFirestore(db, yearLabel, yearPayload) {
-  const docId = toDocId(yearLabel);
-  await setDoc(
-    doc(db, COLLECTION_NAME, docId),
-    {
-      label: yearLabel,
-      identity: yearPayload.identity,
-      gtk: yearPayload.gtk,
-      struktur: yearPayload.struktur,
-      kalender: yearPayload.kalender,
-      chapters: yearPayload.chapters,
-      updatedAt: serverTimestamp()
-    },
-    { merge: true }
-  );
-}
-
-/**
- * Menghapus tahun ajaran tertentu (misalnya saat Reset Demo).
- */
-export async function deleteYearFromFirestore(db, yearLabel) {
-  const docId = toDocId(yearLabel);
-  await deleteDoc(doc(db, COLLECTION_NAME, docId));
-}
   <script>
     const STORAGE_KEY = 'kurgen_kosp_v1_data';
-
+    
     // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
     function getDefaultAppData() {
       return {
