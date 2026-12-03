@@ -542,14 +542,21 @@
     <!-- =================================================================== -->
     <!-- TAB 3: PRATINJAU CETAK DOKUMEN RESMI (A4 READY)                     -->
     <!-- =================================================================== -->
-    <section id="panel-cetak" class="tab-panel hidden">
-      
+    <<section id="panel-cetak" class="tab-panel hidden">
       <div class="no-print mb-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 class="font-display font-bold text-base text-slate-900">Pratinjau Laporan Administrasi Mengajar (Siap Cetak A4)</h3>
-          <p class="text-xs text-slate-500">Berisi Kop Resmi SMP Plus An Nuur, Jurnal Mengajar, Rekap Daftar Nilai, serta Lembar Pengesahan Kepala Sekolah & Guru.</p>
+        <div class="flex items-center gap-3">
+          <img
+            src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
+            alt="Logo SMP Plus An Nuur"
+            class="w-10 h-10 object-contain shrink-0"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">Pratinjau Laporan Administrasi Mengajar (Siap Cetak A4)</h3>
+            <p class="text-xs text-slate-500">Berisi Kop Resmi SMP Plus An Nuur, Jurnal Mengajar, Rekap Daftar Nilai, serta Lembar Pengesahan Kepala Sekolah &amp; Guru.</p>
+          </div>
         </div>
-        <button onclick="window.print()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+        <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition shrink-0">
           <i class="fa-solid fa-print"></i>
           <span>Cetak Dokumen / Simpan PDF</span>
         </button>
@@ -560,11 +567,9 @@
           <!-- Dirender oleh JS -->
         </div>
       </div>
-
     </section>
 
   </main>
-
   <!-- ===================================================================== -->
   <!-- MODAL 1: EDIT IDENTITAS GURU & KEPALA SEKOLAH                         -->
   <!-- ===================================================================== -->
