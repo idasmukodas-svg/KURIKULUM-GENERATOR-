@@ -1733,5 +1733,20 @@
         .replace(/'/g, '&#039;');
     }
   </script>
+  <script type="module">
+  import { requireRole, bindUserHeader } from "./auth-guard.js";
+
+  const { profile, db } = await requireRole(["guru", "wakasek", "admin"], {
+    loginPath: "./login.html"
+  });
+
+  bindUserHeader(profile, {
+    nameSelector: "#userNama",
+    roleSelector: "#userRole",
+    logoutSelector: "#btnLogout"
+  });
+
+  window.admGuruAuthContext = { profile, db };
+</script>
 </body>
 </html>
