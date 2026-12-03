@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Sistem Administrasi Kurikulum SMP Plus An Nuur</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .login-header {
+      background: #14532d;
+      color: #ffffff;
+      padding: 1.5rem;
+    }
+    .brand-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card login-card bg-white">
+    <div class="login-header">
+      <span class="brand-badge">SMP PLUS AN NUUR • TRIHIRA STUDIO</span>
+      <h1 class="h5 mb-1 fw-bold">Portal Administrasi Kurikulum</h1>
+      <p class="small mb-0 text-light text-opacity-75">
+        Masuk sesuai peran Wakasek/Admin atau Guru Mata Pelajaran
+      </p>
+    </div>
+
+    <div class="card-body p-4">
+      <div id="alertBox" class="alert alert-danger d-none small" role="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="mb-3">
+          <label for="emailInput" class="form-label small fw-semibold">Email Terdaftar</label>
+          <input
+            type="email"
+            class="form-control"
+            id="emailInput"
+            placeholder="nama@sekolah.sch.id"
+            required
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="passwordInput" class="form-label small fw-semibold">Kata Sandi</label>
+          <input
+            type="password"
+            class="form-control"
+            id="passwordInput"
+            placeholder="Masukkan kata sandi"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-success w-100 fw-semibold py-2">
+          <span id="btnText">Masuk ke Sistem</span>
+          <span id="btnSpinner" class="spinner-border spinner-border-sm ms-2 d-none" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div id="sessionStatus" class="text-center small text-muted mt-3">
+        Memeriksa sesi login...
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Ganti dengan konfigurasi Firebase proyek utama kamu
+    const firebaseConfig = {
+      apiKey: "ISI_API_KEY_FIREBASE",
+      authDomain: "ISI_AUTH_DOMAIN",
+      projectId: "ISI_PROJECT_ID",
+      storageBucket: "ISI_STORAGE_BUCKET",
+      messagingSenderId: "ISI_MESSAGING_SENDER_ID",
+      appId: "ISI_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ROLE_REDIRECTS = {
+      wakasek: "./kurgen.html",
+      admin: "./kurgen.html",
+      guru: "./adm-guru.html"
+    };
+
+    const loginForm = document.getElementById("loginForm");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const btnText = document.getElementById("btnText");
+    const btnSpinner = document.getElementById("btnSpinner");
+    const alertBox = document.getElementById("alertBox");
+    const sessionStatus = document.getElementById("sessionStatus");
+
+    let isRedirecting = false;
+
+    function showError(message) {
+      alertBox.textContent = message;
+      alertBox.classList.remove("d-none");
+    }
+
+    function hideError() {
+      alertBox.textContent = "";
+      alertBox.classList.add("d-none");
+    }
+
+    function setLoading(loading) {
+      submitBtn.disabled = loading;
+      btnSpinner.classList.toggle("d-none", !loading);
+      btnText.textContent = loading ? "Memverifikasi..." : "Masuk ke Sistem";
+    }
+
+    async function resolveUserAndRedirect(user) {
+      if (!user || isRedirecting) return;
+
+      sessionStatus.textContent = "Memuat profil & hak akses pengguna...";
+      const userSnap = await getDoc(doc(db, "pengguna", user.uid));
+
+      if (!userSnap.exists()) {
+        await signOut(auth);
+        sessionStatus.textContent = "Silakan masuk menggunakan akun resmi.";
+        showError("Akun belum terdaftar di koleksi 'pengguna'. Hubungi admin/wakasek kurikulum.");
+        return;
+      }
+
+      const profile = userSnap.data();
+      if (profile.aktif === false) {
+        await signOut(auth);
+        sessionStatus.textContent = "Akun tidak aktif.";
+        showError("Status akun Anda sedang dinonaktifkan.");
+        return;
+      }
+
+      const role = String(profile.role || "").toLowerCase().trim();
+      const targetUrl = ROLE_REDIRECTS[role];
+
+      if (!targetUrl) {
+        await signOut(auth);
+        sessionStatus.textContent = "Peran belum diatur.";
+        showError(`Role '${role || "kosong"}' tidak dikenali untuk akses halaman.`);
+        return;
+      }
+
+      sessionStorage.setItem(
+        "kurgenUserProfile",
+        JSON.stringify({
+          uid: user.uid,
+          email: user.email,
+          nama: profile.nama || user.email,
+          role,
+          mapel: profile.mapel || "",
+          kelasAmpuan: profile.kelasAmpuan || []
+        })
+      );
+
+      isRedirecting = true;
+      sessionStatus.textContent = `Login berhasil (${role}). Mengalihkan...`;
+      window.location.replace(targetUrl);
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        try {
+          await resolveUserAndRedirect(user);
+        } catch (err) {
+          console.error(err);
+          showError("Gagal memuat data profil pengguna dari Firestore.");
+          sessionStatus.textContent = "Silakan coba masuk kembali.";
+        }
+      } else {
+        sessionStatus.textContent = "Silakan masuk menggunakan akun yang terdaftar.";
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!email || !password) {
+        showError("Email dan kata sandi wajib diisi.");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        await resolveUserAndRedirect(cred.user);
+      } catch (err) {
+        console.error(err);
+        let msg = "Gagal masuk. Periksa kembali email dan kata sandi.";
+        if (err.code === "auth/invalid-credential" || err.code === "auth/user-not-found" || err.code === "auth/wrong-password") {
+          msg = "Email atau kata sandi tidak sesuai.";
+        } else if (err.code === "auth/too-many-requests") {
+          msg = "Terlalu banyak percobaan login. Coba lagi beberapa saat.";
+        } else if (err.code === "auth/network-request-failed") {
+          msg = "Koneksi jaringan bermasalah. Periksa internet Anda.";
+        }
+        showError(msg);
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
