@@ -12,13 +12,15 @@ import {
 
 // Ganti dengan konfigurasi Firebase proyek utama kamu
 export const firebaseConfig = {
-  apiKey: "ISI_API_KEY_FIREBASE",
-  authDomain: "ISI_AUTH_DOMAIN",
-  projectId: "ISI_PROJECT_ID",
-  storageBucket: "ISI_STORAGE_BUCKET",
-  messagingSenderId: "ISI_MESSAGING_SENDER_ID",
-  appId: "ISI_APP_ID"
+ const firebaseConfig = {
+  apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
+  authDomain: "kurikulum-generator.firebaseapp.com",
+  projectId: "kurikulum-generator",
+  storageBucket: "kurikulum-generator.firebasestorage.app",
+  messagingSenderId: "429315802355",
+  appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
 };
+
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
