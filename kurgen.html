@@ -922,14 +922,15 @@
     };
 
     initKurgenApp();
-    const role = String(profile?.role || '').toLowerCase();
-const btnModeGuru = document.getElementById('btn-mode-guru');
-if (btnModeGuru && ['wakasek', 'admin'].includes(role)) {
-  btnModeGuru.classList.remove('hidden');
+
+    const role = String(profile?.role || "").toLowerCase();
+    const btnModeGuru = document.getElementById("btn-mode-guru");
+    if (btnModeGuru && ["wakasek", "admin"].includes(role)) {
+      btnModeGuru.classList.remove("hidden");
+    }
   </script>
 
-}
-<script>
+  <script>
     const STORAGE_KEY = "kurgen_kosp_v1_data";
     let isSyncingKurgen = false;
 
@@ -950,7 +951,6 @@ if (btnModeGuru && ['wakasek', 'admin'].includes(role)) {
         console.warn("Gagal menyimpan ke localStorage:", err);
       }
     }
-
     async function flushKurgenSyncQueue(stateObj) {
       if (!stateObj || isSyncingKurgen) return stateObj;
       if (!navigator.onLine) return stateObj;
