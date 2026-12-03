@@ -906,7 +906,7 @@
       }
     }
 
-    // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
+ // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
     function getDefaultAppData() {
       return {
         activeYear: '2026/2027',
@@ -989,14 +989,8 @@ Berdasarkan hasil evaluasi Rapor Pendidikan satuan pendidikan untuk Tahun Pelaja
                 type: 'statis',
                 needsReview: false,
                 content: `A. Visi Satuan Pendidikan
-"Terwujudnya Peserta Didik {{nama_sekolah}} yang Berakhlakul Karimah, Unggul dalam Prestasi Akademik maupun Non-Akademik, Terampil Berliterasi Digital, serta Berwawasan Lingkungan."`
-              }
-            ]
-          }
-        }
-      };
-    }
-  
+"Terwujudnya Peserta Didik {{nama_sekolah}} yang Berakhlakul Karimah, Unggul dalam Prestasi Akademik maupun Non-Akademik, Terampil Berliterasi Digital, serta Berwawasan Lingkungan."
+
 B. Misi Satuan Pendidikan
 1. Menanamkan keimanan, ketakwaan, dan pembiasaan ibadah serta akhlakul karimah dalam seluruh aktivitas warga sekolah.
 2. Melaksanakan pembelajaran aktif, kreatif, kolaboratif, dan berpusat pada peserta didik sesuai Kurikulum Merdeka.
@@ -1072,36 +1066,71 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
     let activeChapterIndex = 0;
     let isAppInitialized = false;
 
+    function writeLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+      }
+    }
+
+    function readLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        console.error('Gagal memuat state lokal:', e);
+        return null;
+      }
+    }
+
     // Dipanggil oleh blok module autentikasi setelah requireRole selesai
-    function initKurgenApp() {
+    async function initKurgenApp() {
       if (isAppInitialized) return;
       isAppInitialized = true;
-      loadState();
+      await loadState();
       renderYearSelector();
       renderAllViews();
       switchTab('master');
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          appState = JSON.parse(raw);
-        } else {
-          appState = getDefaultAppData();
-          saveState();
+    async function loadState() {
+      const localState = readLocalState();
+
+      if (window.kurgenAuthContext?.loadKurgenFromFirestore) {
+        try {
+          const cloudState = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
+          if (cloudState && cloudState.years && Object.keys(cloudState.years).length > 0) {
+            appState = cloudState;
+            writeLocalState();
+            return;
+          }
+        } catch (err) {
+          console.warn('Gagal memuat dari Firestore, memakai data lokal/default:', err);
         }
-      } catch (e) {
-        console.error('Gagal memuat state:', e);
+      }
+
+      if (localState && localState.years && Object.keys(localState.years).length > 0) {
+        appState = localState;
+      } else {
         appState = getDefaultAppData();
+        await saveState();
       }
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+    async function saveState() {
+      if (!appState) return;
+      writeLocalState();
+
+      const activeYear = appState.activeYear;
+      const yearPayload = appState.years?.[activeYear];
+
+      if (activeYear && yearPayload && window.kurgenAuthContext?.saveYearToFirestore) {
+        try {
+          await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
+        } catch (err) {
+          console.error('Gagal menyinkronkan ke Firestore:', err);
+        }
       }
     }
 
@@ -1164,9 +1193,9 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
       ).join('');
     }
 
-    function handleYearChange(newYear) {
+    async function handleYearChange(newYear) {
       appState.activeYear = newYear;
-      saveState();
+      await saveState();
       renderAllViews();
       showToast(`Beralih ke Tahun Pelajaran ${newYear}`);
     }
