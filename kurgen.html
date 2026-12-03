@@ -853,6 +853,59 @@
 
   <script>
     const STORAGE_KEY = 'kurgen_kosp_v1_data';
+    const STORAGE_KEY = 'kurgen_kosp_v1_data';
+
+    function readLocalAppData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        console.warn("Gagal membaca localStorage:", err);
+        return null;
+      }
+    }
+
+    function writeLocalAppData(stateObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+      } catch (err) {
+        console.warn("Gagal menyimpan ke localStorage:", err);
+      }
+    }
+
+    async function loadAppData() {
+      const localData = readLocalAppData();
+
+      if (window.kurgenAuthContext?.loadKurgenFromFirestore) {
+        try {
+          const cloudData = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
+          if (cloudData && cloudData.years && Object.keys(cloudData.years).length > 0) {
+            writeLocalAppData(cloudData);
+            return cloudData;
+          }
+        } catch (err) {
+          console.warn("Gagal memuat dari Firestore, memakai data lokal/default:", err);
+        }
+      }
+
+      return localData || getDefaultAppData();
+    }
+
+    async function saveAppData(stateObj) {
+      if (!stateObj) return;
+      writeLocalAppData(stateObj);
+
+      const activeYear = stateObj.activeYear;
+      const yearPayload = stateObj.years?.[activeYear];
+
+      if (activeYear && yearPayload && window.kurgenAuthContext?.saveYearToFirestore) {
+        try {
+          await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
+        } catch (err) {
+          console.error("Gagal menyinkronkan ke Firestore:", err);
+        }
+      }
+    }
     
     // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
     function getDefaultAppData() {
