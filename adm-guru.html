@@ -167,9 +167,9 @@
         </div>
       </div>
 
-      <!-- Baris Filter Kelas & Mapel + Navigasi Tab -->
+     <!-- Baris Filter Kelas & Mapel + Navigasi Tab -->
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 gap-3">
-        <!-- Filter Kelas & Mata Pelajaran -->
+        <!-- Filter Kelas, Mata Pelajaran & Kelola Siswa -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-1.5">
             <label for="select-kelas" class="text-xs font-semibold text-emerald-800 mr-2">
@@ -189,82 +189,82 @@
             </select>
           </div>
 
-          <button onclick="openAddMapelModal()" title="Tambah Mata Pelajaran Baru" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
+          <button type="button" onclick="openAddMapelModal()" title="Tambah Mata Pelajaran Baru" class="no-print px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
             <i class="fa-solid fa-plus text-emerald-600"></i> Mapel
           </button>
-        </div>
-        <!-- Tombol pemicu (letakkan di dekat pilihan kelas atau tab Daftar Nilai) -->
-<button type="button" onclick="openStudentManagerModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
-  <i class="fa-solid fa-user-plus"></i>
-  <span>Kelola Siswa Kelas</span>
-</button>
 
-<!-- Modal Tambah Siswa Satuan & Tempel Daftar Nama Per Baris -->
-<div id="student-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
-  <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl overflow-hidden">
-    <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-      <div>
-        <h3 class="font-bold text-slate-900 text-base">Tambah Peserta Didik</h3>
-        <p class="text-xs text-slate-500">Kelas aktif: <span id="student-modal-class-label" class="font-semibold text-indigo-700">-</span></p>
-      </div>
-      <button type="button" onclick="closeModal('student-manager-modal')" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
-    </div>
-
-    <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-      <!-- Tambah 1 Siswa -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Tambah 1 Nama Siswa</label>
-        <div class="flex gap-2">
-          <input id="single-student-name" type="text" placeholder="Contoh: Ahmad Fauzi" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();addSingleStudentToClass();}" />
-          <button type="button" onclick="addSingleStudentToClass()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-            Tambah
+          <button type="button" onclick="openStudentManagerModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Kelola Siswa Kelas</span>
           </button>
         </div>
-      </div>
-
-      <!-- Tempel Daftar Nama Per Baris -->
-      <div class="pt-3 border-t border-slate-100">
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Tempel Daftar Nama (1 Nama Per Baris)</label>
-        <textarea id="bulk-student-names" rows="6" placeholder="Siti Rahmawati&#10;Budi Santoso&#10;Nabila Putri" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"></textarea>
-        <div class="mt-2 flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-500">Baris kosong dan nomor urut awal otomatis dirapikan.</span>
-          <button type="button" onclick="addBulkStudentsToClass()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-            Simpan Daftar Nama
-          </button>
-        </div>
-      </div>
-
-      <!-- Daftar Siswa Saat Ini -->
-      <div class="pt-3 border-t border-slate-100">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-semibold text-slate-700">Daftar Siswa Tersimpan (<span id="student-count-badge">0</span>)</span>
-        </div>
-        <div id="student-list-preview" class="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/50"></div>
-      </div>
-    </div>
-  </div>
-</div>
 
         <!-- Tabs Navigasi -->
-        <nav class="flex space-x-1 overflow-x-auto" aria-label="Tabs">
-          <button onclick="switchTab('jurnal')" id="tab-btn-jurnal" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
+        <nav class="flex space-x-1 overflow-x-auto no-print" aria-label="Tabs">
+          <button type="button" onclick="switchTab('jurnal')" id="tab-btn-jurnal" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
             <i class="fa-solid fa-book-open"></i>
             <span>1. Jurnal Mengajar</span>
             <span id="badge-count-jurnal" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">0</span>
           </button>
-          <button onclick="switchTab('nilai')" id="tab-btn-nilai" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
+          <button type="button" onclick="switchTab('nilai')" id="tab-btn-nilai" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
             <i class="fa-solid fa-table-cells"></i>
             <span>2. Daftar Nilai</span>
           </button>
-          <button onclick="switchTab('cetak')" id="tab-btn-cetak" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
+          <button type="button" onclick="switchTab('cetak')" id="tab-btn-cetak" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
             <i class="fa-solid fa-file-contract"></i>
             <span>3. Pratinjau Cetak</span>
           </button>
         </nav>
       </div>
     </div>
+
+    <!-- Modal Tambah Siswa Satuan & Tempel Daftar Nama Per Baris -->
+    <div id="student-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Tambah Peserta Didik</h3>
+            <p class="text-xs text-slate-500">Kelas aktif: <span id="student-modal-class-label" class="font-semibold text-indigo-700">-</span></p>
+          </div>
+          <button type="button" onclick="closeModal('student-manager-modal')" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+        </div>
+
+        <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+          <!-- Tambah 1 Siswa -->
+          <div>
+            <label for="single-student-name" class="block text-xs font-semibold text-slate-700 mb-1">Tambah 1 Nama Siswa</label>
+            <div class="flex gap-2">
+              <input id="single-student-name" type="text" placeholder="Contoh: Ahmad Fauzi" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();addSingleStudent();}" />
+              <button type="button" onclick="addSingleStudent()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                Tambah
+              </button>
+            </div>
+          </div>
+
+          <!-- Tempel Daftar Nama Per Baris -->
+          <div class="pt-3 border-t border-slate-100">
+            <label for="bulk-student-names" class="block text-xs font-semibold text-slate-700 mb-1">Tempel Daftar Nama (1 Nama Per Baris)</label>
+            <textarea id="bulk-student-names" rows="6" placeholder="Siti Rahmawati&#10;Budi Santoso&#10;Nabila Putri" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"></textarea>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">Baris kosong dan nomor urut awal otomatis dirapikan.</span>
+              <button type="button" onclick="importBulkStudents()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                Simpan Daftar Nama
+              </button>
+            </div>
+          </div>
+
+          <!-- Daftar Siswa Saat Ini -->
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">Daftar Siswa Tersimpan (<span id="student-count-badge">0</span>)</span>
+            </div>
+            <div id="student-list-preview" class="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/50"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </header>
-  
+
   <!-- ===================================================================== -->
   <!-- MAIN CONTENT CONTAINER                                                -->
   <!-- ===================================================================== -->
@@ -274,9 +274,9 @@
     <!-- TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN PER PERTEMUAN          -->
     <!-- =================================================================== -->
     <section id="panel-jurnal" class="tab-panel space-y-6">
-      
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
+
         <!-- KOLOM KIRI (7/12): FORM INPUT JURNAL MENGAJAR -->
         <div class="lg:col-span-7">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -288,7 +288,7 @@
                 </h2>
                 <p class="text-xs text-slate-500">Isi agenda pembelajaran dan tandai kehadiran siswa di panel sebelah kanan.</p>
               </div>
-              <button id="btn-cancel-edit-jurnal" onclick="resetJurnalForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+              <button type="button" id="btn-cancel-edit-jurnal" onclick="resetJurnalForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
                 Batal Edit
               </button>
             </div>
@@ -298,26 +298,26 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mengajar</label>
+                  <label for="jurnal-tanggal" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mengajar</label>
                   <input type="date" id="jurnal-tanggal" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Pertemuan Ke-</label>
+                  <label for="jurnal-pertemuan" class="block text-xs font-semibold text-slate-700 mb-1">Pertemuan Ke-</label>
                   <input type="number" min="1" id="jurnal-pertemuan" required placeholder="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Pelajaran Ke-</label>
+                  <label for="jurnal-jam" class="block text-xs font-semibold text-slate-700 mb-1">Jam Pelajaran Ke-</label>
                   <input type="text" id="jurnal-jam" required placeholder="Contoh: 1 - 2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pembelajaran (TP) / Materi Pokok</label>
+                <label for="jurnal-materi" class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pembelajaran (TP) / Materi Pokok</label>
                 <input type="text" id="jurnal-materi" required placeholder="Contoh: Memahami konsep berpikir komputasional dan algoritma dasar" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Kegiatan / Metode Pembelajaran</label>
+                <label for="jurnal-kegiatan" class="block text-xs font-semibold text-slate-700 mb-1">Kegiatan / Metode Pembelajaran</label>
                 <textarea id="jurnal-kegiatan" rows="3" required placeholder="Contoh: Diskusi kelompok, praktik menyusun flowchart sederhana, dan presentasi hasil kerja siswa." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"></textarea>
               </div>
 
@@ -354,20 +354,20 @@
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Kejadian / Tindak Lanjut</label>
+                <label for="jurnal-catatan" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Kejadian / Tindak Lanjut</label>
                 <input type="text" id="jurnal-catatan" placeholder="Contoh: Siswa antusias; 1 siswa izin mengikuti lomba tingkat kabupaten" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
               </div>
 
               <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
                 <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition">
                   <i class="fa-solid fa-floppy-disk"></i>
-                  <span id="btn-submit-jurnal-text">Simpan Jurnal & Kehadiran</span>
+                  <span id="btn-submit-jurnal-text">Simpan Jurnal &amp; Kehadiran</span>
                 </button>
               </div>
             </form>
           </div>
         </div>
-
+        
         <!-- KOLOM KANAN (5/12): CHECKLIST KEHADIRAN SISWA PER PERTEMUAN -->
         <div class="lg:col-span-5">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full">
