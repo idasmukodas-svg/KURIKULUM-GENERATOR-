@@ -853,8 +853,13 @@
     };
 
     initKurgenApp();
+    const role = String(profile?.role || '').toLowerCase();
+const btnModeGuru = document.getElementById('btn-mode-guru');
+if (btnModeGuru && ['wakasek', 'admin'].includes(role)) {
+  btnModeGuru.classList.remove('hidden');
   </script>
 
+}
 <script>
     const STORAGE_KEY = 'kurgen_kosp_v1_data';
 
