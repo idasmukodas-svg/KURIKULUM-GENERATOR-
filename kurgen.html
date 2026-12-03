@@ -226,7 +226,7 @@
       </div>
     </div>
 
-    <!-- ===================================================================== -->
+<!-- ===================================================================== -->
     <!-- TAB 1: MASTER DATA & GTK                                              -->
     <!-- ===================================================================== -->
     <section id="tab-master" class="tab-panel space-y-6">
@@ -237,7 +237,7 @@
           <div>
             <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-school text-indigo-600"></i>
-              Identitas Satuan Pendidikan, Pejabat & Data Rombel
+              Identitas Satuan Pendidikan, Pejabat &amp; Data Rombel
             </h3>
             <p class="text-xs text-slate-500">Data ini otomatis mengisi Halaman Sampul, Lembar Pengesahan, dan variabel narasi di semua bab.</p>
           </div>
@@ -256,7 +256,7 @@
             <input type="text" data-field="npsn" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota & Provinsi</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota &amp; Provinsi</label>
             <input type="text" data-field="kabupaten" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
           </div>
           <div class="md:col-span-2">
@@ -297,7 +297,7 @@
 
           <!-- Jumlah Siswa & Rombel -->
           <div class="lg:col-span-3 pt-2 border-t border-slate-100">
-            <p class="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wider">Data Rombongan Belajar & Peserta Didik</p>
+            <p class="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wider">Data Rombongan Belajar &amp; Peserta Didik</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Siswa Kelas VII</label>
@@ -334,11 +334,11 @@
           <div>
             <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-chalkboard-user text-indigo-600"></i>
-              Master GTK & Pembagian Beban Mengajar
+              Master GTK &amp; Pembagian Beban Mengajar
             </h3>
             <p class="text-xs text-slate-500">Kelola daftar pendidik, mata pelajaran, kelas ampuan, dan jumlah JP/minggu. Otomatis menjadi tabel pada Bab III KOSP.</p>
           </div>
-          <button onclick="openGtkModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
+          <button type="button" onclick="openGtkModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
             <i class="fa-solid fa-plus"></i>
             <span>Tambah GTK / Tugas</span>
           </button>
@@ -349,16 +349,21 @@
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                 <th class="py-3 px-4 w-12 text-center">No</th>
-                <th class="py-3 px-4">Nama Pendidik & NIP/NIY</th>
+                <th class="py-3 px-4">Nama Pendidik &amp; NIP/NIY</th>
                 <th class="py-3 px-4">Mata Pelajaran</th>
                 <th class="py-3 px-4">Kelas Ampuan</th>
                 <th class="py-3 px-4">Tugas Tambahan</th>
                 <th class="py-3 px-4 text-center">JP/Minggu</th>
-                <th class="py-3 px-4 text-center w-24">Aksi</th>
+                <th class="py-3 px-4 text-center w-24 no-print">Aksi</th>
               </tr>
             </thead>
             <tbody id="gtk-table-body" class="divide-y divide-slate-100 text-sm">
               <!-- Diisi via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
             </tbody>
             <tfoot>
               <tr class="bg-indigo-50/60 font-bold text-slate-900 border-t border-slate-200">
