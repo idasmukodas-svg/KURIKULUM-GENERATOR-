@@ -806,6 +806,70 @@
     }
 
     /**
+     * Menyimpan satu paket tahun ajaran (identity, gtk, struktur, kalender, chapters) ke Firestore.
+     */
+    async function saveYearToFirestore(db, yearLabel, yearPayload) {
+      const docId = toDocId(yearLabel);
+      if (!docId || !yearPayload) return;
+
+      const ref = doc(db, COLLECTION_NAME, docId);
+      const existing = await getDoc(ref);
+
+      const payload = {
+        label: yearLabel,
+        identity: yearPayload.identity || {},
+        gtk: Array.isArray(yearPayload.gtk) ? yearPayload.gtk : [],
+        struktur: Array.isArray(yearPayload.struktur) ? yearPayload.struktur : [],
+        kalender: Array.isArray(yearPayload.kalender) ? yearPayload.kalender : [],
+        chapters: Array.isArray(yearPayload.chapters) ? yearPayload.chapters : [],
+        updatedAt: serverTimestamp()
+      };
+
+      if (!existing.exists()) {
+        payload.createdAt = serverTimestamp();
+      }
+
+      await setDoc(ref, payload, { merge: true });
+    }
+
+    /**
+     * Menghapus satu dokumen tahun ajaran dari Firestore.
+     */
+    async function deleteYearFromFirestore(db, yearLabel) {
+      const docId = toDocId(yearLabel);
+      if (!docId) return;
+      await deleteDoc(doc(db, COLLECTION_NAME, docId));
+    }
+
+    const { profile, db } = await requireRole(["wakasek", "admin"], {
+      loginPath: "./login.html"
+    });
+
+    bindUserHeader(profile, {
+      nameSelector: "#userNama",
+      roleSelector: "#userRole",
+      logoutSelector: "#btnLogout"
+    });
+
+    window.kurgenAuthContext = {
+      profile,
+      db,
+      loadKurgenFromFirestore: (factory) => loadKurgenFromFirestore(db, factory),
+      saveYearToFirestore: (yearLabel, payload) => saveYearToFirestore(db, yearLabel, payload),
+      deleteYearFromFirestore: (yearLabel) => deleteYearFromFirestore(db, yearLabel)
+    };
+
+    const role = String(profile?.role || "").toLowerCase();
+    const btnModeGuru = document.getElementById("btn-mode-guru");
+    if (btnModeGuru && ["wakasek", "admin"].includes(role)) {
+      btnModeGuru.classList.remove("hidden");
+    }
+
+    if (typeof initKurgenApp === "function") {
+      initKurgenApp();
+    }
+  </script>
+    /**
      * Menyimpan satu paket tahun pelajaran (identity, gtk, struktur, kalender, chapters) ke Firestore.
      */
     async function saveYearToFirestore(db, yearLabel, yearPayload) {
