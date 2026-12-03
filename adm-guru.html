@@ -1786,7 +1786,54 @@ function addSingleStudent() {
       closeModal("modal-reset");
       showToast("Data berhasil dikembalikan ke pengaturan awal.");
     }
+function ensureClassStudents(kelas) {
+      const targetClass = kelas || state.selectedKelas || "Kelas IX-A";
+      if (!state.studentsByClass || typeof state.studentsByClass !== "object") {
+        state.studentsByClass = {};
+      }
+      if (!Array.isArray(state.studentsByClass[targetClass])) {
+        state.studentsByClass[targetClass] = [];
+      }
+      return state.studentsByClass[targetClass];
+    }
 
+    function renderStudentManagerList() {
+      const list = ensureClassStudents(state.selectedKelas);
+      const badgeEl = document.getElementById("student-count-badge");
+      const container = document.getElementById("student-list-preview");
+      if (badgeEl) badgeEl.textContent = String(list.length);
+      if (!container) return;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Belum ada siswa di kelas ${escapeHtml(state.selectedKelas || "-")}.</div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map((item, idx) => {
+          const nis = typeof item === "object" && item?.nis ? item.nis : "-";
+          const nama = typeof item === "string" ? item : item?.nama || "";
+          const idVal = typeof item === "string" ? idx : item?.id || idx;
+          return `
+            <div class="px-3 py-2 flex items-center justify-between text-xs bg-white">
+              <span class="text-slate-800">
+                <strong class="text-slate-400 mr-2">${idx + 1}.</strong>
+                ${escapeHtml(nama)}
+                <span class="text-slate-400 ml-1">(${escapeHtml(nis)})</span>
+              </span>
+              <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(idVal))}')" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function openStudentManagerModal() {
+      const labelEl = document.getElementById("student-modal-class-label");
+      if (labelEl) labelEl.textContent = state.selectedKelas || "-";
+      renderStudentManagerList();
+      openModal("student-manager-modal");
+    }
     // Helper Functions
     function openModal(id) {
       const el = document.getElementById(id);
