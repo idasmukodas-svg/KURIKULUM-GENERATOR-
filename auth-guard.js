@@ -10,9 +10,7 @@ import {
   getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// Ganti dengan konfigurasi Firebase proyek utama kamu
 export const firebaseConfig = {
- const firebaseConfig = {
   apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
   authDomain: "kurikulum-generator.firebaseapp.com",
   projectId: "kurikulum-generator",
@@ -20,7 +18,6 @@ export const firebaseConfig = {
   messagingSenderId: "429315802355",
   appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
 };
-
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
