@@ -1653,81 +1653,111 @@
       `).join('');
     }
 
-    function addSingleStudent() {
-      const nis = document.getElementById('new-student-nis').value.trim() || '-';
-      const nama = document.getElementById('new-student-nama').value.trim();
+function addSingleStudent() {
+      const nisInput = document.getElementById("new-student-nis") || document.getElementById("single-student-nis");
+      const namaInput = document.getElementById("new-student-nama") || document.getElementById("single-student-name");
+      const nis = nisInput ? nisInput.value.trim() || "-" : "-";
+      const nama = namaInput ? namaInput.value.trim() : "";
+
       if (!nama) {
-        showToast('Nama siswa wajib diisi.', 'warning');
+        showToast("Nama siswa wajib diisi.", "warning");
         return;
       }
-      if (!state.studentsByClass[state.selectedKelas]) state.studentsByClass[state.selectedKelas] = [];
+
+      if (!Array.isArray(state.studentsByClass[state.selectedKelas])) {
+        state.studentsByClass[state.selectedKelas] = [];
+      }
+
       const newId = `st-${Date.now()}`;
       state.studentsByClass[state.selectedKelas].push({ id: newId, nis, nama });
-      currentAttendanceDraft[newId] = 'H';
+      if (typeof currentAttendanceDraft === "object" && currentAttendanceDraft) {
+        currentAttendanceDraft[newId] = "H";
+      }
 
-      document.getElementById('new-student-nis').value = '';
-      document.getElementById('new-student-nama').value = '';
+      if (nisInput) nisInput.value = "";
+      if (namaInput) namaInput.value = "";
+
       saveState();
-      renderModalStudentList();
-      renderAll();
+      if (typeof renderModalStudentList === "function") renderModalStudentList();
+      if (typeof renderStudentManagerList === "function") renderStudentManagerList();
+      if (typeof renderAll === "function") renderAll();
       showToast(`Siswa "${nama}" ditambahkan ke ${state.selectedKelas}.`);
     }
 
     function importBulkStudents() {
-      const raw = document.getElementById('bulk-students-textarea').value;
-      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const textarea = document.getElementById("bulk-students-textarea") || document.getElementById("bulk-student-names");
+      const raw = textarea ? textarea.value : "";
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
       if (lines.length === 0) {
-        showToast('Masukkan minimal satu baris nama siswa.', 'warning');
+        showToast("Masukkan minimal satu baris nama siswa.", "warning");
         return;
       }
-      if (!state.studentsByClass[state.selectedKelas]) state.studentsByClass[state.selectedKelas] = [];
+
+      if (!Array.isArray(state.studentsByClass[state.selectedKelas])) {
+        state.studentsByClass[state.selectedKelas] = [];
+      }
 
       let addedCount = 0;
       lines.forEach((line, idx) => {
-        let nis = '-';
+        let nis = "-";
         let nama = line;
-        if (line.includes(' - ')) {
-          const parts = line.split(' - ');
-          nis = parts[0].trim();
-          nama = parts.slice(1).join(' - ').trim();
-        } else if (line.includes('\t')) {
-          const parts = line.split('\t');
-          nis = parts[0].trim();
-          nama = parts.slice(1).join(' ').trim();
+        if (line.includes(" - ")) {
+          const parts = line.split(" - ");
+          nis = parts[0].trim() || "-";
+          nama = parts.slice(1).join(" - ").trim();
+        } else if (line.includes("\t")) {
+          const parts = line.split("\t");
+          nis = parts[0].trim() || "-";
+          nama = parts.slice(1).join(" ").trim();
         }
+
+        nama = nama.replace(/^\s*\d+[\.\)\-:]\s*/, "").trim();
         if (nama) {
           const id = `st-${Date.now()}-${idx}`;
           state.studentsByClass[state.selectedKelas].push({ id, nis, nama });
-          currentAttendanceDraft[id] = 'H';
+          if (typeof currentAttendanceDraft === "object" && currentAttendanceDraft) {
+            currentAttendanceDraft[id] = "H";
+          }
           addedCount++;
         }
       });
 
-      document.getElementById('bulk-students-textarea').value = '';
+      if (textarea) textarea.value = "";
+
       saveState();
-      renderModalStudentList();
-      renderAll();
+      if (typeof renderModalStudentList === "function") renderModalStudentList();
+      if (typeof renderStudentManagerList === "function") renderStudentManagerList();
+      if (typeof renderAll === "function") renderAll();
       showToast(`${addedCount} siswa berhasil ditambahkan ke ${state.selectedKelas}.`);
     }
 
     function removeStudentFromClass(studentId) {
-      state.studentsByClass[state.selectedKelas] = (state.studentsByClass[state.selectedKelas] || []).filter(s => s.id !== studentId);
-      delete currentAttendanceDraft[studentId];
+      state.studentsByClass[state.selectedKelas] = (state.studentsByClass[state.selectedKelas] || []).filter(
+        (s) => s.id !== studentId
+      );
+      if (typeof currentAttendanceDraft === "object" && currentAttendanceDraft) {
+        delete currentAttendanceDraft[studentId];
+      }
+
       saveState();
-      renderModalStudentList();
-      renderAll();
-      showToast('Siswa dihapus dari daftar kelas.');
+      if (typeof renderModalStudentList === "function") renderModalStudentList();
+      if (typeof renderStudentManagerList === "function") renderStudentManagerList();
+      if (typeof renderAll === "function") renderAll();
+      showToast("Siswa dihapus dari daftar kelas.");
     }
 
     function openAddMapelModal() {
-      document.getElementById('new-mapel-name').value = '';
-      openModal('modal-mapel');
+      const input = document.getElementById("new-mapel-name");
+      if (input) input.value = "";
+      openModal("modal-mapel");
     }
 
     function addNewMapel() {
-      const name = document.getElementById('new-mapel-name').value.trim();
+      const input = document.getElementById("new-mapel-name");
+      const name = input ? input.value.trim() : "";
       if (!name) {
-        showToast('Nama mata pelajaran wajib diisi.', 'warning');
+        showToast("Nama mata pelajaran wajib diisi.", "warning");
         return;
       }
       if (!state.mapelList.includes(name)) {
@@ -1735,29 +1765,29 @@
       }
       state.selectedMapel = name;
       saveState();
-      populateHeaderSelectors();
-      resetJurnalForm();
-      renderAll();
-      closeModal('modal-mapel');
+      if (typeof populateHeaderSelectors === "function") populateHeaderSelectors();
+      if (typeof resetJurnalForm === "function") resetJurnalForm();
+      if (typeof renderAll === "function") renderAll();
+      closeModal("modal-mapel");
       showToast(`Mata pelajaran "${name}" ditambahkan & dipilih.`);
     }
 
     function openResetConfirmModal() {
-      openModal('modal-reset');
+      openModal("modal-reset");
     }
 
     function executeResetDemo() {
       localStorage.removeItem(STORAGE_KEY);
       state = getDefaultState();
       saveState();
-      populateHeaderSelectors();
-      resetJurnalForm();
-      renderAll();
-      closeModal('modal-reset');
-      showToast('Data berhasil dikembalikan ke pengaturan awal.');
+      if (typeof populateHeaderSelectors === "function") populateHeaderSelectors();
+      if (typeof resetJurnalForm === "function") resetJurnalForm();
+      if (typeof renderAll === "function") renderAll();
+      closeModal("modal-reset");
+      showToast("Data berhasil dikembalikan ke pengaturan awal.");
     }
 
-  // Helper Functions
+    // Helper Functions
     function openModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -1791,138 +1821,6 @@
         .replace(/'/g, "&#039;");
     }
   </script>
-  function ensureClassStudents(kelas) {
-  const targetClass = kelas || state.selectedKelas || "Kelas IX-A";
-  if (!state.studentsByClass || typeof state.studentsByClass !== "object") {
-    state.studentsByClass = {};
-  }
-  if (!Array.isArray(state.studentsByClass[targetClass])) {
-    state.studentsByClass[targetClass] = [];
-  }
-  return state.studentsByClass[targetClass];
-}
-
-function normalizeStudentName(rawName) {
-  return String(rawName || "")
-    .replace(/^\s*\d+[\.\)\-:]\s*/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function createStudentRecord(name) {
-  return {
-    id: `std_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    nama: name
-  };
-}
-
-function appendStudentsToActiveClass(rawNames) {
-  const list = ensureClassStudents(state.selectedKelas);
-  const existingSet = new Set(
-    list.map((item) =>
-      String(typeof item === "string" ? item : item?.nama || "")
-        .trim()
-        .toLowerCase()
-    )
-  );
-
-  let addedCount = 0;
-  for (const raw of rawNames) {
-    const cleanName = normalizeStudentName(raw);
-    if (!cleanName) continue;
-    const key = cleanName.toLowerCase();
-    if (existingSet.has(key)) continue;
-
-    existingSet.add(key);
-    list.push(createStudentRecord(cleanName));
-    addedCount += 1;
-  }
-
-  return addedCount;
-}
-
-function afterStudentsUpdated(message) {
-  saveState();
-  renderStudentManagerList();
-  if (typeof renderJournalAttendance === "function") renderJournalAttendance();
-  if (typeof renderGradesTable === "function") renderGradesTable();
-  if (typeof renderAll === "function") renderAll();
-  if (message && typeof showToast === "function") {
-    showToast(message, "success");
-  }
-}
-
-function openStudentManagerModal() {
-  const labelEl = document.getElementById("student-modal-class-label");
-  if (labelEl) labelEl.textContent = state.selectedKelas || "-";
-  renderStudentManagerList();
-  openModal("student-manager-modal");
-}
-
-function addSingleStudentToClass() {
-  const input = document.getElementById("single-student-name");
-  if (!input) return;
-  const added = appendStudentsToActiveClass([input.value]);
-  if (added === 0) {
-    if (typeof showToast === "function") {
-      showToast("Nama siswa kosong atau sudah terdaftar di kelas ini.", "warning");
-    }
-    return;
-  }
-  input.value = "";
-  afterStudentsUpdated(`Berhasil menambahkan ${added} siswa ke ${state.selectedKelas}.`);
-}
-
-function addBulkStudentsToClass() {
-  const textarea = document.getElementById("bulk-student-names");
-  if (!textarea) return;
-  const lines = String(textarea.value || "").split(/\r?\n/);
-  const added = appendStudentsToActiveClass(lines);
-  if (added === 0) {
-    if (typeof showToast === "function") {
-      showToast("Tidak ada nama baru yang valid untuk ditambahkan.", "warning");
-    }
-    return;
-  }
-  textarea.value = "";
-  afterStudentsUpdated(`Berhasil menambahkan ${added} siswa ke ${state.selectedKelas}.`);
-}
-
-function removeStudentFromActiveClass(studentIdOrIndex) {
-  const list = ensureClassStudents(state.selectedKelas);
-  const idx = list.findIndex((item, i) =>
-    typeof item === "string" ? i === Number(studentIdOrIndex) : item?.id === studentIdOrIndex
-  );
-  if (idx === -1) return;
-  list.splice(idx, 1);
-  afterStudentsUpdated("Data siswa dihapus dari kelas ini.");
-}
-
-function renderStudentManagerList() {
-  const list = ensureClassStudents(state.selectedKelas);
-  const badgeEl = document.getElementById("student-count-badge");
-  const container = document.getElementById("student-list-preview");
-  if (badgeEl) badgeEl.textContent = String(list.length);
-  if (!container) return;
-
-  if (list.length === 0) {
-    container.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Belum ada siswa di kelas ${escapeHtml(state.selectedKelas || "-")}.</div>`;
-    return;
-  }
-
-  container.innerHTML = list
-    .map((item, idx) => {
-      const nama = typeof item === "string" ? item : item?.nama || "";
-      const idVal = typeof item === "string" ? idx : item?.id || idx;
-      return `
-        <div class="px-3 py-2 flex items-center justify-between text-xs bg-white">
-          <span class="text-slate-800"><strong class="text-slate-400 mr-2">${idx + 1}.</strong>${escapeHtml(nama)}</span>
-          <button type="button" onclick="removeStudentFromActiveClass('${escapeHtml(String(idVal))}')" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
-        </div>
-      `;
-    })
-    .join("");
-}
 
   <script type="module">
     import { requireRole, bindUserHeader } from "./auth-guard.js";
