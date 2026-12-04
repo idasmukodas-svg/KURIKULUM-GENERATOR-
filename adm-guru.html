@@ -2575,6 +2575,9 @@ document.addEventListener('DOMContentLoaded', () => {
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+  const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
+  const ADM_GURU_COLLECTION = "adm_guru";
+
   const { profile, db } = await requireRole(["guru", "wakasek", "admin"], {
     loginPath: "./login.html"
   });
@@ -2593,13 +2596,143 @@ document.addEventListener('DOMContentLoaded', () => {
     btnKembaliKosp.classList.remove("hidden");
   }
 
-  const ADM_GURU_COLLECTION = "adm_guru";
   let isSyncingAdmGuru = false;
 
+  function normalizeNameKey(name) {
+    return String(name ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+  }
+
+  function toList(val) {
+    if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+    return String(val ?? "")
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+
   function getAdmGuruDocId() {
-    const uid = profile?.uid || "anonymous";
-    const ta = String(state?.tahunAjaran || "2026/2027").replace(/\//g, "-");
+    const uid = String(profile?.uid || "anonymous").trim();
+    const tahunRaw = typeof state !== "undefined" ? state?.tahunAjaran : "2026/2027";
+    const ta = String(tahunRaw || "2026/2027").trim().replace(/\//g, "-");
     return `${uid}__${ta}`;
+  }
+
+  function readGtkFromSharedSync() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || "null");
+      if (!raw || !Array.isArray(raw.gtk)) return null;
+
+      return raw.gtk.map((item, idx) => {
+        const mapelList = toList(item.mapel);
+        const kelasList = toList(item.kelas);
+        return {
+          no: idx + 1,
+          id: item.id || `gtk-${idx + 1}`,
+          nama: String(item.nama ?? "").trim(),
+          nip: String(item.nip ?? "-").trim() || "-",
+          mapelList,
+          kelasList,
+          mapel: mapelList.join(", "),
+          kelas: kelasList.join(", "),
+          tugasTambahan: String(item.tugasTambahan ?? item.tugas ?? "-").trim() || "-",
+          jp: Number(item.jp ?? 0) || 0,
+          checked: Boolean(item.checked ?? true)
+        };
+      });
+    } catch (err) {
+      console.warn("Gagal membaca trihira_kosp_adm_sync_v1:", err);
+      return null;
+    }
+  }
+
+  function saveGtkCheckboxToSharedSync(gtkList) {
+    try {
+      let existing = {};
+      try {
+        existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || "{}") || {};
+      } catch (_) {
+        existing = {};
+      }
+
+      const tahunAktif =
+        (typeof state !== "undefined" && state?.tahunAjaran) ||
+        existing.tahunAjaran ||
+        "2026/2027";
+
+      const normalized = (Array.isArray(gtkList) ? gtkList : []).map((g, idx) => {
+        const mapelList = Array.isArray(g.mapelList) ? g.mapelList : toList(g.mapel);
+        const kelasList = Array.isArray(g.kelasList) ? g.kelasList : toList(g.kelas);
+        return {
+          no: idx + 1,
+          id: g.id || `gtk-${idx + 1}`,
+          nama: String(g.nama ?? "").trim(),
+          nip: String(g.nip ?? "-").trim() || "-",
+          mapel: mapelList,
+          kelas: kelasList,
+          tugasTambahan: String(g.tugasTambahan ?? g.tugas ?? "-").trim() || "-",
+          jp: Number(g.jp ?? 0) || 0,
+          checked: Boolean(g.checked)
+        };
+      });
+
+      localStorage.setItem(
+        SHARED_KOSP_ADMIN_KEY,
+        JSON.stringify({
+          ...existing,
+          source: "adm-guru",
+          tahunAjaran: String(tahunAktif).trim(),
+          updatedAt: new Date().toISOString(),
+          gtk: normalized
+        })
+      );
+    } catch (err) {
+      console.warn("Gagal menyimpan status checkbox ke trihira_kosp_adm_sync_v1:", err);
+    }
+  }
+
+  function mergeGtkWithSharedSync(currentGtkList = []) {
+    const syncedList = readGtkFromSharedSync();
+    if (!syncedList) return currentGtkList;
+
+    const currentMap = new Map(
+      (Array.isArray(currentGtkList) ? currentGtkList : []).map((g) => [
+        normalizeNameKey(g.nama),
+        g
+      ])
+    );
+
+    const merged = syncedList.map((item, idx) => {
+      const prev = currentMap.get(normalizeNameKey(item.nama)) || {};
+      return {
+        ...prev,
+        ...item,
+        no: idx + 1,
+        checked: Boolean(item.checked)
+      };
+    });
+
+    const syncedNames = new Set(syncedList.map((s) => normalizeNameKey(s.nama)));
+    (Array.isArray(currentGtkList) ? currentGtkList : []).forEach((oldItem) => {
+      const key = normalizeNameKey(oldItem.nama);
+      if (key && !syncedNames.has(key)) {
+        merged.push({
+          ...oldItem,
+          no: merged.length + 1,
+          checked: Boolean(oldItem.checked ?? true)
+        });
+      }
+    });
+
+    return merged;
+  }
+
+  function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
+    if (!Array.isArray(gtkList) || !gtkList[index]) return;
+    gtkList[index].checked = Boolean(isChecked);
+    saveGtkCheckboxToSharedSync(gtkList);
   }
 
   async function syncAdmGuruToFirestore(force = false) {
@@ -2611,27 +2744,36 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const docId = getAdmGuruDocId();
       const uid = profile?.uid || "";
+      const payload = {
+        uid,
+        guruUid: uid,
+        tahunAjaran: state.tahunAjaran,
+        selectedKelas: state.selectedKelas,
+        selectedMapel: state.selectedMapel,
+        journals: state.journals || {},
+        grades: state.grades || {},
+        studentsByClass: state.studentsByClass || {},
+        updatedAt: serverTimestamp()
+      };
+
+      // Pertahankan field konteks mapel (bobotFormatif, bobotSas, bobotSlm, kktp, scores) jika sudah ada
+      if (state.activeContextKey && state.activeContextData) {
+        payload[state.activeContextKey] = state.activeContextData;
+      }
+
       await setDoc(
         doc(db, ADM_GURU_COLLECTION, docId),
-        {
-          uid,
-          guruUid: uid,
-          tahunAjaran: state.tahunAjaran,
-          selectedKelas: state.selectedKelas,
-          selectedMapel: state.selectedMapel,
-          journals: state.journals || {},
-          grades: state.grades || {},
-          studentsByClass: state.studentsByClass || {},
-          updatedAt: serverTimestamp()
-        },
+        payload,
         { merge: true }
       );
 
       state.syncStatus = "synced";
       state.lastSyncedAt = new Date().toISOString();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {}
+      if (typeof STORAGE_KEY !== "undefined") {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
     } catch (err) {
       console.warn("Sinkronisasi Firestore tertunda:", err);
     } finally {
@@ -2640,6 +2782,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   window.syncAdmGuruToFirestore = syncAdmGuruToFirestore;
+  window.readGtkFromSharedSync = readGtkFromSharedSync;
+  window.saveGtkCheckboxToSharedSync = saveGtkCheckboxToSharedSync;
+  window.mergeGtkWithSharedSync = mergeGtkWithSharedSync;
+  window.handleAdmGtkCheckboxChange = handleAdmGtkCheckboxChange;
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
+      if (typeof window.onSharedGtkSyncUpdated === "function") {
+        window.onSharedGtkSyncUpdated(readGtkFromSharedSync() || []);
+      }
+    }
+    if (event.key === SHARED_KOSP_ADMIN_KEY || !event.key) {
+      if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
+        syncAdmGuruToFirestore(false);
+      }
+    }
+  });
 
   window.addEventListener("online", () => {
     syncAdmGuruToFirestore(false);
