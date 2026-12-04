@@ -1055,301 +1055,388 @@ function terapkanPayloadNilaiCBT(payload) {
 
   return matchedCount;
 }
-  </script>
+<script>
 (function initCbtHashReceiver() {
   const hash = window.location.hash || '';
   if (!hash.startsWith('#cbt=')) return;
 
   try {
     const payload = decodeBase64UrlUtf8(hash.slice(5));
-    const count = terapkanPayloadNilaiCBT(payload);
+    const count = typeof terapkanPayloadNilaiCBT === 'function' ? terapkanPayloadNilaiCBT(payload) : 0;
     history.replaceState(null, '', window.location.pathname + window.location.search);
 
     const msg = count > 0
       ? `Berhasil memasukkan ${count} nilai (${payload.mapel || '-'} - ${payload.kelas || '-'}) ke daftar nilai.`
       : 'Data CBT diterima, namun belum ada siswa yang cocok di kelas aktif.';
-    showToast(msg, count > 0 ? 'success' : 'warning');
+    if (typeof showToast === 'function') {
+      showToast(msg, count > 0 ? 'success' : 'warning');
+    }
   } catch (err) {
     console.error('Gagal memproses hash nilai CBT:', err);
     history.replaceState(null, '', window.location.pathname + window.location.search);
-    showToast('Format data nilai CBT pada URL tidak valid.', 'error');
+    if (typeof showToast === 'function') {
+      showToast('Format data nilai CBT pada URL tidak valid.', 'error');
+    }
   }
 })();
 
-    // =========================================================================
-    // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
-    // =========================================================================
-    function initDraftAttendanceForClass(existingMap = null) {
-      const students = getStudentsForSelectedClass();
-      currentAttendanceDraft = {};
-      students.forEach(s => {
-        currentAttendanceDraft[s.id] = (existingMap && existingMap[s.id]) ? existingMap[s.id] : 'H';
-      });
+function formatTanggalAman(tgl) {
+  if (typeof formatDateIndo === 'function') return formatDateIndo(tgl);
+  return escapeHtml(String(tgl || '-'));
+}
+
+function beriNotifikasiAman(pesan, tipe = 'info') {
+  if (typeof showToast === 'function') {
+    showToast(pesan, tipe);
+  }
+}
+
+// =========================================================================
+// TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
+// =========================================================================
+function initDraftAttendanceForClass(existingMap = null) {
+  const students = getStudentsForSelectedClass();
+  currentAttendanceDraft = {};
+  students.forEach((s) => {
+    const sid = String(s.id);
+    currentAttendanceDraft[sid] = (existingMap && existingMap[sid]) ? existingMap[sid] : 'H';
+  });
+}
+
+function setDefaultJurnalFormValues() {
+  const journals = getJournalsForContext();
+  const nextMeeting = journals.length > 0
+    ? Math.max(...journals.map((j) => Number(j.pertemuan || 0))) + 1
+    : 1;
+  const today = new Date().toISOString().split('T')[0];
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+
+  setVal('jurnal-edit-id', '');
+  setVal('jurnal-tanggal', today);
+  setVal('jurnal-pertemuan', nextMeeting);
+  setVal('jurnal-jam', '1 - 2');
+  setVal('jurnal-materi', '');
+  setVal('jurnal-kegiatan', '');
+  setVal('jurnal-catatan', '');
+
+  const headingEl = document.getElementById('form-jurnal-heading');
+  if (headingEl) {
+    headingEl.innerHTML = `
+      <i class="fa-solid fa-pen-to-square text-emerald-600"></i>
+      <span>Input Jurnal Mengajar Baru</span>
+    `;
+  }
+  const submitTextEl = document.getElementById('btn-submit-jurnal-text');
+  if (submitTextEl) submitTextEl.textContent = 'Simpan Jurnal & Kehadiran';
+
+  const cancelBtn = document.getElementById('btn-cancel-edit-jurnal');
+  if (cancelBtn) cancelBtn.classList.add('hidden');
+}
+
+function resetJurnalForm() {
+  initDraftAttendanceForClass();
+  setDefaultJurnalFormValues();
+  renderAttendanceChecklist();
+}
+
+function renderAttendanceChecklist() {
+  const students = getStudentsForSelectedClass();
+  const labelEl = document.getElementById('checklist-kelas-label');
+  if (labelEl) labelEl.textContent = state.selectedKelas || '-';
+
+  const container = document.getElementById('attendance-checklist-container');
+  if (!container) return;
+
+  if (students.length === 0) {
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di ${escapeHtml(state.selectedKelas || '-')}. Tambahkan siswa melalui Tab Daftar Nilai.</div>`;
+    updateAttendanceSummaryBox();
+    return;
+  }
+
+  container.innerHTML = students.map((s, idx) => {
+    const sid = String(s.id);
+    const safeSid = escapeHtml(sid);
+    const status = currentAttendanceDraft[sid] || 'H';
+    const btnBase = 'w-7 h-7 rounded-lg text-xs font-bold transition border';
+    const nisText = escapeHtml(s.nis || s.nisn || '-');
+    return `
+      <div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-slate-900 truncate">${idx + 1}. ${escapeHtml(s.nama || '')}</div>
+          <div class="text-[10px] text-slate-400">NIS: ${nisText}</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="setStudentAttendance('${safeSid}', 'H')" class="${btnBase} ${status === 'H' ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-emerald-50'}">H</button>
+          <button type="button" onclick="setStudentAttendance('${safeSid}', 'S')" class="${btnBase} ${status === 'S' ? 'bg-amber-500 text-white border-amber-500 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-amber-50'}">S</button>
+          <button type="button" onclick="setStudentAttendance('${safeSid}', 'I')" class="${btnBase} ${status === 'I' ? 'bg-sky-500 text-white border-sky-500 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-sky-50'}">I</button>
+          <button type="button" onclick="setStudentAttendance('${safeSid}', 'A')" class="${btnBase} ${status === 'A' ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-rose-50'}">A</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  updateAttendanceSummaryBox();
+}
+
+function setStudentAttendance(studentId, status) {
+  currentAttendanceDraft[String(studentId)] = status;
+  renderAttendanceChecklist();
+}
+
+function markAllPresent() {
+  const students = getStudentsForSelectedClass();
+  students.forEach((s) => {
+    currentAttendanceDraft[String(s.id)] = 'H';
+  });
+  renderAttendanceChecklist();
+  beriNotifikasiAman('Semua siswa ditandai Hadir (H).');
+}
+
+function calculateAttendanceStats(attendanceMap, students) {
+  let h = 0;
+  let s = 0;
+  let i = 0;
+  let a = 0;
+  const absentDetails = [];
+
+  (students || []).forEach((st) => {
+    const sid = String(st.id);
+    const val = (attendanceMap && attendanceMap[sid]) ? attendanceMap[sid] : 'H';
+    if (val === 'H') h++;
+    else if (val === 'S') {
+      s++;
+      absentDetails.push(`${st.nama} (S)`);
+    } else if (val === 'I') {
+      i++;
+      absentDetails.push(`${st.nama} (I)`);
+    } else if (val === 'A') {
+      a++;
+      absentDetails.push(`${st.nama} (A)`);
     }
+  });
 
-    function setDefaultJurnalFormValues() {
-      const journals = getJournalsForContext();
-      const nextMeeting = journals.length > 0
-        ? Math.max(...journals.map(j => Number(j.pertemuan || 0))) + 1
-        : 1;
-      const today = new Date().toISOString().split('T')[0];
+  return { h, s, i, a, total: (students || []).length, absentDetails };
+}
 
-      document.getElementById('jurnal-edit-id').value = '';
-      document.getElementById('jurnal-tanggal').value = today;
-      document.getElementById('jurnal-pertemuan').value = nextMeeting;
-      document.getElementById('jurnal-jam').value = '1 - 2';
-      document.getElementById('jurnal-materi').value = '';
-      document.getElementById('jurnal-kegiatan').value = '';
-      document.getElementById('jurnal-catatan').value = '';
+function updateAttendanceSummaryBox() {
+  const students = getStudentsForSelectedClass();
+  const stats = calculateAttendanceStats(currentAttendanceDraft, students);
 
-      document.getElementById('form-jurnal-heading').innerHTML = `
-        <i class="fa-solid fa-pen-to-square text-emerald-600"></i>
-        <span>Input Jurnal Mengajar Baru</span>
-      `;
-      document.getElementById('btn-submit-jurnal-text').textContent = 'Simpan Jurnal & Kehadiran';
-      document.getElementById('btn-cancel-edit-jurnal').classList.add('hidden');
-    }
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
 
-    function resetJurnalForm() {
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      renderAttendanceChecklist();
-    }
+  setText('rekap-total-siswa-label', `Total: ${stats.total} Siswa`);
+  setText('count-hadir', stats.h);
+  setText('count-sakit', stats.s);
+  setText('count-izin', stats.i);
+  setText('count-alpa', stats.a);
 
-    function renderAttendanceChecklist() {
-      const students = getStudentsForSelectedClass();
-      document.getElementById('checklist-kelas-label').textContent = state.selectedKelas;
-      const container = document.getElementById('attendance-checklist-container');
+  const summaryEl = document.getElementById('absen-names-summary');
+  if (summaryEl) {
+    summaryEl.textContent = stats.absentDetails.length === 0
+      ? 'Seluruh siswa hadir.'
+      : `Tidak hadir: ${stats.absentDetails.join(', ')}`;
+  }
+}
 
-      if (students.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di ${escapeHtml(state.selectedKelas)}. Tambahkan siswa melalui Tab Daftar Nilai.</div>`;
-        updateAttendanceSummaryBox();
-        return;
-      }
+function saveJurnalEntry(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
-      container.innerHTML = students.map((s, idx) => {
-        const status = currentAttendanceDraft[s.id] || 'H';
-        const btnBase = 'w-7 h-7 rounded-lg text-xs font-bold transition border';
-        return `
-          <div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
-            <div class="min-w-0">
-              <div class="text-xs font-semibold text-slate-900 truncate">${idx + 1}. ${escapeHtml(s.nama)}</div>
-              <div class="text-[10px] text-slate-400">NIS: ${escapeHtml(s.nis)}</div>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="setStudentAttendance('${s.id}', 'H')" class="${btnBase} ${status === 'H' ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-emerald-50'}">H</button>
-              <button type="button" onclick="setStudentAttendance('${s.id}', 'S')" class="${btnBase} ${status === 'S' ? 'bg-amber-500 text-white border-amber-500 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-amber-50'}">S</button>
-              <button type="button" onclick="setStudentAttendance('${s.id}', 'I')" class="${btnBase} ${status === 'I' ? 'bg-sky-500 text-white border-sky-500 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-sky-50'}">I</button>
-              <button type="button" onclick="setStudentAttendance('${s.id}', 'A')" class="${btnBase} ${status === 'A' ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-white text-slate-500 border-slate-200 hover:bg-rose-50'}">A</button>
-            </div>
+  const editId = document.getElementById('jurnal-edit-id')?.value || '';
+  const tanggal = document.getElementById('jurnal-tanggal')?.value || '';
+  const pertemuan = Number(document.getElementById('jurnal-pertemuan')?.value || 1);
+  const jam = (document.getElementById('jurnal-jam')?.value || '').trim();
+  const materi = (document.getElementById('jurnal-materi')?.value || '').trim();
+  const kegiatan = (document.getElementById('jurnal-kegiatan')?.value || '').trim();
+  const catatan = (document.getElementById('jurnal-catatan')?.value || '').trim();
+
+  const journals = getJournalsForContext();
+  const entryData = {
+    id: editId || `j-${Date.now()}`,
+    tanggal,
+    pertemuan,
+    jam,
+    materi,
+    kegiatan,
+    attendanceMap: { ...currentAttendanceDraft },
+    catatan
+  };
+
+  if (editId) {
+    const idx = journals.findIndex((j) => j.id === editId);
+    if (idx >= 0) journals[idx] = entryData;
+    beriNotifikasiAman('Entri jurnal mengajar berhasil diperbarui.');
+  } else {
+    journals.push(entryData);
+    beriNotifikasiAman('Jurnal mengajar & kehadiran berhasil disimpan!');
+  }
+
+  journals.sort((a, b) => Number(a.pertemuan) - Number(b.pertemuan));
+  saveState();
+  resetJurnalForm();
+  renderJurnalHistory();
+}
+
+function renderJurnalHistory() {
+  const journals = getJournalsForContext();
+  const students = getStudentsForSelectedClass();
+
+  const titleEl = document.getElementById('riwayat-kelas-mapel-title');
+  if (titleEl) titleEl.textContent = `${state.selectedKelas || '-'} (${state.selectedMapel || '-'})`;
+
+  const badgeEl = document.getElementById('badge-count-jurnal');
+  if (badgeEl) badgeEl.textContent = String(journals.length);
+
+  const tbody = document.getElementById('jurnal-history-tbody');
+  if (!tbody) return;
+
+  if (journals.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
+          Belum ada catatan jurnal mengajar untuk <strong>${escapeHtml(state.selectedKelas || '-')} — ${escapeHtml(state.selectedMapel || '-')}</strong>.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = journals.map((j) => {
+    const stats = calculateAttendanceStats(j.attendanceMap, students);
+    const safeId = escapeHtml(String(j.id));
+    return `
+      <tr class="hover:bg-slate-50/80 transition align-top">
+        <td class="py-3 px-4 whitespace-nowrap">
+          <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1">Pertemuan ${escapeHtml(String(j.pertemuan))}</span>
+          <div class="text-xs text-slate-600 font-medium">${formatTanggalAman(j.tanggal)}</div>
+        </td>
+        <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700">${escapeHtml(j.jam || '-')}</td>
+        <td class="py-3 px-4 text-xs font-semibold text-slate-900">${escapeHtml(j.materi || '-')}</td>
+        <td class="py-3 px-4 text-xs text-slate-600 leading-relaxed">${escapeHtml(j.kegiatan || '-')}</td>
+        <td class="py-3 px-4 text-center">
+          <div class="inline-flex items-center gap-1 text-[11px] font-bold">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700" title="Hadir">H:${stats.h}</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700" title="Sakit">S:${stats.s}</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700" title="Izin">I:${stats.i}</span>
+            <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700" title="Alpa">A:${stats.a}</span>
           </div>
-        `;
-      }).join('');
+          ${stats.absentDetails.length > 0
+            ? `<div class="text-[10px] text-slate-500 mt-1">${escapeHtml(stats.absentDetails.join(', '))}</div>`
+            : `<div class="text-[10px] text-emerald-600 mt-1">Nihil</div>`
+          }
+        </td>
+        <td class="py-3 px-4 text-xs text-slate-600 italic">${escapeHtml(j.catatan || '-')}</td>
+        <td class="py-3 px-4 text-center">
+          <div class="inline-flex items-center gap-1">
+            <button type="button" onclick="copyToNextMeeting('${safeId}')" title="Salin ke Pertemuan Berikutnya" class="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition">
+              <i class="fa-solid fa-copy"></i>
+            </button>
+            <button type="button" onclick="editJurnalEntry('${safeId}')" title="Edit Jurnal" class="p-1.5 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button type="button" onclick="deleteJurnalEntry('${safeId}')" title="Hapus Jurnal" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
-      updateAttendanceSummaryBox();
-    }
+function editJurnalEntry(id) {
+  const journals = getJournalsForContext();
+  const item = journals.find((j) => j.id === id);
+  if (!item) return;
 
-    function setStudentAttendance(studentId, status) {
-      currentAttendanceDraft[studentId] = status;
-      renderAttendanceChecklist();
-    }
+  const setVal = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.value = val;
+  };
 
-    function markAllPresent() {
-      const students = getStudentsForSelectedClass();
-      students.forEach(s => { currentAttendanceDraft[s.id] = 'H'; });
-      renderAttendanceChecklist();
-      showToast('Semua siswa ditandai Hadir (H).');
-    }
+  setVal('jurnal-edit-id', item.id);
+  setVal('jurnal-tanggal', item.tanggal);
+  setVal('jurnal-pertemuan', item.pertemuan);
+  setVal('jurnal-jam', item.jam);
+  setVal('jurnal-materi', item.materi);
+  setVal('jurnal-kegiatan', item.kegiatan);
+  setVal('jurnal-catatan', item.catatan || '');
 
-    function calculateAttendanceStats(attendanceMap, students) {
-      let h = 0, s = 0, i = 0, a = 0;
-      const absentDetails = [];
-      students.forEach(st => {
-        const val = (attendanceMap && attendanceMap[st.id]) ? attendanceMap[st.id] : 'H';
-        if (val === 'H') h++;
-        else if (val === 'S') { s++; absentDetails.push(`${st.nama} (S)`); }
-        else if (val === 'I') { i++; absentDetails.push(`${st.nama} (I)`); }
-        else if (val === 'A') { a++; absentDetails.push(`${st.nama} (A)`); }
-      });
-      return { h, s, i, a, total: students.length, absentDetails };
-    }
+  initDraftAttendanceForClass(item.attendanceMap);
+  renderAttendanceChecklist();
 
-    function updateAttendanceSummaryBox() {
-      const students = getStudentsForSelectedClass();
-      const stats = calculateAttendanceStats(currentAttendanceDraft, students);
-      document.getElementById('rekap-total-siswa-label').textContent = `Total: ${stats.total} Siswa`;
-      document.getElementById('count-hadir').textContent = stats.h;
-      document.getElementById('count-sakit').textContent = stats.s;
-      document.getElementById('count-izin').textContent = stats.i;
-      document.getElementById('count-alpa').textContent = stats.a;
+  const headingEl = document.getElementById('form-jurnal-heading');
+  if (headingEl) {
+    headingEl.innerHTML = `
+      <i class="fa-solid fa-pen text-amber-600"></i>
+      <span>Edit Jurnal Pertemuan Ke-${escapeHtml(String(item.pertemuan))}</span>
+    `;
+  }
+  const submitTextEl = document.getElementById('btn-submit-jurnal-text');
+  if (submitTextEl) submitTextEl.textContent = 'Perbarui Jurnal';
 
-      const summaryEl = document.getElementById('absen-names-summary');
-      if (stats.absentDetails.length === 0) {
-        summaryEl.textContent = 'Seluruh siswa hadir.';
-      } else {
-        summaryEl.textContent = `Tidak hadir: ${stats.absentDetails.join(', ')}`;
-      }
-    }
+  const cancelBtn = document.getElementById('btn-cancel-edit-jurnal');
+  if (cancelBtn) cancelBtn.classList.remove('hidden');
 
-    function saveJurnalEntry(e) {
-      e.preventDefault();
-      const editId = document.getElementById('jurnal-edit-id').value;
-      const tanggal = document.getElementById('jurnal-tanggal').value;
-      const pertemuan = Number(document.getElementById('jurnal-pertemuan').value);
-      const jam = document.getElementById('jurnal-jam').value.trim();
-      const materi = document.getElementById('jurnal-materi').value.trim();
-      const kegiatan = document.getElementById('jurnal-kegiatan').value.trim();
-      const catatan = document.getElementById('jurnal-catatan').value.trim();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-      const journals = getJournalsForContext();
-      const entryData = {
-        id: editId || `j-${Date.now()}`,
-        tanggal,
-        pertemuan,
-        jam,
-        materi,
-        kegiatan,
-        attendanceMap: { ...currentAttendanceDraft },
-        catatan
-      };
+function copyToNextMeeting(id) {
+  const journals = getJournalsForContext();
+  const item = journals.find((j) => j.id === id);
+  if (!item) return;
 
-      if (editId) {
-        const idx = journals.findIndex(j => j.id === editId);
-        if (idx >= 0) journals[idx] = entryData;
-        showToast('Entri jurnal mengajar berhasil diperbarui.');
-      } else {
-        journals.push(entryData);
-        showToast('Jurnal mengajar & kehadiran berhasil disimpan!');
-      }
+  const maxMeeting = journals.length > 0 ? Math.max(...journals.map((j) => Number(j.pertemuan || 0))) : 0;
+  const nextMeeting = maxMeeting + 1;
+  const today = new Date().toISOString().split('T')[0];
 
-      // Urutkan berdasarkan pertemuan ke-
-      journals.sort((a, b) => Number(a.pertemuan) - Number(b.pertemuan));
-      saveState();
-      resetJurnalForm();
-      renderJurnalHistory();
-    }
+  const setVal = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.value = val;
+  };
 
-    function renderJurnalHistory() {
-      const journals = getJournalsForContext();
-      const students = getStudentsForSelectedClass();
-      document.getElementById('riwayat-kelas-mapel-title').textContent = `${state.selectedKelas} (${state.selectedMapel})`;
-      document.getElementById('badge-count-jurnal').textContent = journals.length;
+  setVal('jurnal-edit-id', '');
+  setVal('jurnal-tanggal', today);
+  setVal('jurnal-pertemuan', nextMeeting);
+  setVal('jurnal-jam', item.jam);
+  setVal('jurnal-materi', item.materi);
+  setVal('jurnal-kegiatan', item.kegiatan);
+  setVal('jurnal-catatan', '');
 
-      const tbody = document.getElementById('jurnal-history-tbody');
-      if (journals.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-              Belum ada catatan jurnal mengajar untuk <strong>${escapeHtml(state.selectedKelas)} — ${escapeHtml(state.selectedMapel)}</strong>.
-            </td>
-          </tr>
-        `;
-        return;
-      }
+  initDraftAttendanceForClass();
+  renderAttendanceChecklist();
 
-      tbody.innerHTML = journals.map(j => {
-        const stats = calculateAttendanceStats(j.attendanceMap, students);
-        return `
-          <tr class="hover:bg-slate-50/80 transition align-top">
-            <td class="py-3 px-4 whitespace-nowrap">
-              <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1">Pertemuan ${j.pertemuan}</span>
-              <div class="text-xs text-slate-600 font-medium">${formatDateIndo(j.tanggal)}</div>
-            </td>
-            <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700">${escapeHtml(j.jam)}</td>
-            <td class="py-3 px-4 text-xs font-semibold text-slate-900">${escapeHtml(j.materi)}</td>
-            <td class="py-3 px-4 text-xs text-slate-600 leading-relaxed">${escapeHtml(j.kegiatan)}</td>
-            <td class="py-3 px-4 text-center">
-              <div class="inline-flex items-center gap-1 text-[11px] font-bold">
-                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700" title="Hadir">H:${stats.h}</span>
-                <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700" title="Sakit">S:${stats.s}</span>
-                <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700" title="Izin">I:${stats.i}</span>
-                <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700" title="Alpa">A:${stats.a}</span>
-              </div>
-              ${stats.absentDetails.length > 0
-                ? `<div class="text-[10px] text-slate-500 mt-1">${escapeHtml(stats.absentDetails.join(', '))}</div>`
-                : `<div class="text-[10px] text-emerald-600 mt-1">Nihil</div>`
-              }
-            </td>
-            <td class="py-3 px-4 text-xs text-slate-600 italic">${escapeHtml(j.catatan || '-')}</td>
-            <td class="py-3 px-4 text-center">
-              <div class="inline-flex items-center gap-1">
-                <button onclick="copyToNextMeeting('${j.id}')" title="Salin ke Pertemuan Berikutnya" class="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition">
-                  <i class="fa-solid fa-copy"></i>
-                </button>
-                <button onclick="editJurnalEntry('${j.id}')" title="Edit Jurnal" class="p-1.5 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition">
-                  <i class="fa-solid fa-pen"></i>
-                </button>
-                <button onclick="deleteJurnalEntry('${j.id}')" title="Hapus Jurnal" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
+  const headingEl = document.getElementById('form-jurnal-heading');
+  if (headingEl) {
+    headingEl.innerHTML = `
+      <i class="fa-solid fa-copy text-emerald-600"></i>
+      <span>Salinan Agenda untuk Pertemuan Ke-${nextMeeting}</span>
+    `;
+  }
+  const submitTextEl = document.getElementById('btn-submit-jurnal-text');
+  if (submitTextEl) submitTextEl.textContent = 'Simpan Pertemuan Baru';
 
-    function editJurnalEntry(id) {
-      const journals = getJournalsForContext();
-      const item = journals.find(j => j.id === id);
-      if (!item) return;
+  const cancelBtn = document.getElementById('btn-cancel-edit-jurnal');
+  if (cancelBtn) cancelBtn.classList.remove('hidden');
 
-      document.getElementById('jurnal-edit-id').value = item.id;
-      document.getElementById('jurnal-tanggal').value = item.tanggal;
-      document.getElementById('jurnal-pertemuan').value = item.pertemuan;
-      document.getElementById('jurnal-jam').value = item.jam;
-      document.getElementById('jurnal-materi').value = item.materi;
-      document.getElementById('jurnal-kegiatan').value = item.kegiatan;
-      document.getElementById('jurnal-catatan').value = item.catatan || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  beriNotifikasiAman(`Agenda disalin ke Pertemuan Ke-${nextMeeting}. Silakan sesuaikan materi & kehadiran.`);
+}
 
-      initDraftAttendanceForClass(item.attendanceMap);
-      renderAttendanceChecklist();
-
-      document.getElementById('form-jurnal-heading').innerHTML = `
-        <i class="fa-solid fa-pen text-amber-600"></i>
-        <span>Edit Jurnal Pertemuan Ke-${item.pertemuan}</span>
-      `;
-      document.getElementById('btn-submit-jurnal-text').textContent = 'Perbarui Jurnal';
-      document.getElementById('btn-cancel-edit-jurnal').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function copyToNextMeeting(id) {
-      const journals = getJournalsForContext();
-      const item = journals.find(j => j.id === id);
-      if (!item) return;
-
-      const maxMeeting = journals.length > 0 ? Math.max(...journals.map(j => Number(j.pertemuan || 0))) : 0;
-      const today = new Date().toISOString().split('T')[0];
-
-      document.getElementById('jurnal-edit-id').value = '';
-      document.getElementById('jurnal-tanggal').value = today;
-      document.getElementById('jurnal-pertemuan').value = maxMeeting + 1;
-      document.getElementById('jurnal-jam').value = item.jam;
-      document.getElementById('jurnal-materi').value = item.materi;
-      document.getElementById('jurnal-kegiatan').value = item.kegiatan;
-      document.getElementById('jurnal-catatan').value = '';
-
-      initDraftAttendanceForClass(); // Reset kehadiran ke Hadir semua untuk pertemuan baru
-      renderAttendanceChecklist();
-
-      document.getElementById('form-jurnal-heading').innerHTML = `
-        <i class="fa-solid fa-copy text-emerald-600"></i>
-        <span>Salinan Agenda untuk Pertemuan Ke-${maxMeeting + 1}</span>
-      `;
-      document.getElementById('btn-submit-jurnal-text').textContent = 'Simpan Pertemuan Baru';
-      document.getElementById('btn-cancel-edit-jurnal').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`Agenda disalin ke Pertemuan Ke-${maxMeeting + 1}. Silakan sesuaikan materi & kehadiran.`);
-    }
-
-    function deleteJurnalEntry(id) {
-      const key = getContextKey();
-      state.journals[key] = (state.journals[key] || []).filter(j => j.id !== id);
-      saveState();
-      renderJurnalHistory();
-      showToast('Entri jurnal dihapus.');
-    }
+function deleteJurnalEntry(id) {
+  const key = getContextKey();
+  state.journals[key] = (state.journals[key] || []).filter((j) => j.id !== id);
+  saveState();
+  renderJurnalHistory();
+  beriNotifikasiAman('Entri jurnal dihapus.');
+}
+</script>
 
     // =========================================================================
     // TAB 2: DAFTAR NILAI FORMATIF & SUMATIF PER KELAS
