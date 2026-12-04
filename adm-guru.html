@@ -2803,6 +2803,33 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener("online", () => {
     syncAdmGuruToFirestore(false);
   });
+  function markActiveTeacherCheckedInSync() {
+  const syncedList = readGtkFromSharedSync();
+  if (!Array.isArray(syncedList) || syncedList.length === 0) return;
+
+  const activeNameKey = normalizeNameKey(
+    profile?.nama ||
+    document.getElementById("userNama")?.textContent ||
+    ""
+  );
+  if (!activeNameKey) return;
+
+  let changed = false;
+  const updated = syncedList.map((item) => {
+    if (normalizeNameKey(item.nama) === activeNameKey && item.checked !== true) {
+      changed = true;
+      return { ...item, checked: true };
+    }
+    return item;
+  });
+
+  if (changed) {
+    saveGtkCheckboxToSharedSync(updated);
+  }
+}
+
+// Jalankan setelah profile dimuat dan setiap kali sync ke Firestore berhasil
+markActiveTeacherCheckedInSync();
 
   if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
     syncAdmGuruToFirestore(false);
