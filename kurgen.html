@@ -677,22 +677,7 @@
       </div>
     </div>
   </div>
-
-  <div id="reset-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between">
-        <h3 class="font-display font-bold text-base flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i>Reset Data ke Pengaturan Awal?</h3>
-        <button type="button" onclick="closeModal('reset-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-600 leading-relaxed">Tindakan ini akan mengembalikan data ke pengaturan awal <strong>SMP Plus An Nuur Singaparna Tahun Pelajaran 2026/2027</strong>. Lanjutkan?</p>
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
+      
   <!-- MAIN APPLICATION SCRIPT -->
   <script>
     const KURGEN_STORAGE_KEY = "kurgen_kosp_v1_data";
@@ -2111,26 +2096,7 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
-
-    function hideResetDemoButton() {
-      document.querySelectorAll('button').forEach((btn) => {
-        if (/reset\s*demo/i.test(btn.textContent || '')) {
-          btn.remove();
-        }
-      });
-    }
-
-    async function initKurgenApp() {
-      if (isAppInitialized) return;
-      isAppInitialized = true;
-      hideResetDemoButton();
-      await loadState();
-      pushGtkToAdminGuru();
-      renderYearSelector();
-      renderAllViews();
-      switchTab('master');
-    }
-
+   
     Object.assign(window, {
       initKurgenApp,
       switchTab,
