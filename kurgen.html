@@ -673,119 +673,9 @@
     </div>
   </div>
 
-  <!-- AUTH & FIRESTORE MODULE -->
-  <script type="module">
-    import { requireRole, bindUserHeader } from "./auth-guard.js";
-    import {
-      collection,
-      doc,
-      getDoc,
-      getDocs,
-      setDoc,
-      deleteDoc,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const COLLECTION_NAME = "kurgen_tahun_ajaran";
-
-    function toDocId(yearLabel) {
-      return String(yearLabel || "").replace(/\//g, "-").trim();
-    }
-
-    function toYearLabel(docId) {
-      return String(docId || "").replace(/-/g, "/").trim();
-    }
-
-    async function loadKurgenFromFirestore(db, defaultAppDataFactory) {
-      const snap = await getDocs(collection(db, COLLECTION_NAME));
-      if (snap.empty) {
-        const initialState = defaultAppDataFactory();
-        const defaultLabel = initialState.activeYear;
-        await saveYearToFirestore(db, defaultLabel, initialState.years[defaultLabel]);
-        return initialState;
-      }
-
-      const years = {};
-      snap.forEach((docSnap) => {
-        const data = docSnap.data();
-        const label = data.label || toYearLabel(docSnap.id);
-        years[label] = {
-          identity: data.identity || {},
-          gtk: Array.isArray(data.gtk) ? data.gtk : [],
-          struktur: Array.isArray(data.struktur) ? data.struktur : [],
-          kalender: Array.isArray(data.kalender) ? data.kalender : [],
-          chapters: Array.isArray(data.chapters) ? data.chapters : []
-        };
-      });
-
-      const sortedLabels = Object.keys(years).sort();
-      const activeYear = sortedLabels[sortedLabels.length - 1];
-      return { activeYear, years };
-    }
-
-    async function saveYearToFirestore(db, yearLabel, yearPayload) {
-      const docId = toDocId(yearLabel);
-      if (!docId || !yearPayload) return;
-
-      const ref = doc(db, COLLECTION_NAME, docId);
-      const existing = await getDoc(ref);
-
-      const payload = {
-        label: yearLabel,
-        identity: yearPayload.identity || {},
-        gtk: Array.isArray(yearPayload.gtk) ? yearPayload.gtk : [],
-        struktur: Array.isArray(yearPayload.struktur) ? yearPayload.struktur : [],
-        kalender: Array.isArray(yearPayload.kalender) ? yearPayload.kalender : [],
-        chapters: Array.isArray(yearPayload.chapters) ? yearPayload.chapters : [],
-        updatedAt: serverTimestamp()
-      };
-
-      if (!existing.exists()) {
-        payload.createdAt = serverTimestamp();
-      }
-
-      await setDoc(ref, payload, { merge: true });
-    }
-
-    async function deleteYearFromFirestore(db, yearLabel) {
-      const docId = toDocId(yearLabel);
-      if (!docId) return;
-      await deleteDoc(doc(db, COLLECTION_NAME, docId));
-    }
-
-    const { profile, db } = await requireRole(["wakasek", "admin"], {
-      loginPath: "./login.html"
-    });
-
-    bindUserHeader(profile, {
-      nameSelector: "#userNama",
-      roleSelector: "#userRole",
-      logoutSelector: "#btnLogout"
-    });
-
-    window.kurgenAuthContext = {
-      profile,
-      db,
-      loadKurgenFromFirestore: (factory) => loadKurgenFromFirestore(db, factory),
-      saveYearToFirestore: (yearLabel, payload) => saveYearToFirestore(db, yearLabel, payload),
-      deleteYearFromFirestore: (yearLabel) => deleteYearFromFirestore(db, yearLabel)
-    };
-
-    const role = String(profile?.role || "").toLowerCase();
-    const btnModeGuru = document.getElementById("btn-mode-guru");
-    if (btnModeGuru && ["wakasek", "admin"].includes(role)) {
-      btnModeGuru.classList.remove("hidden");
-    }
-
-    if (typeof initKurgenApp === "function") {
-      initKurgenApp();
-    }
-  </script>
-
-  <!-- MAIN APPLICATION SCRIPT (UNIFIED & CLEANED) -->
+  <!-- MAIN APPLICATION SCRIPT -->
   <script>
     const KURGEN_STORAGE_KEY = "kurgen_kosp_v1_data";
-    const ADM_GURU_STORAGE_KEY = "adm_guru_state_v1";
     const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
 
     const AVAILABLE_VARIABLES = [
@@ -973,7 +863,20 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       };
     }
 
-    // Sinkronisasi data GTK ke Admin Guru & baca status checkbox dari Admin Guru
+    let appState = normalizeKurgenState(getDefaultAppData());
+    let activeChapterIndex = 0;
+    let isAppInitialized = false;
+    let isSyncingKurgen = false;
+
+    function getCurrentYearData() {
+      appState = normalizeKurgenState(appState) || normalizeKurgenState(getDefaultAppData());
+      if (!appState.years[appState.activeYear]) {
+        const fallback = normalizeKurgenState(getDefaultAppData());
+        appState.years[appState.activeYear] = fallback.years['2026/2027'];
+      }
+      return appState.years[appState.activeYear];
+    }
+
     function pushGtkToAdminGuru(gtkList = null) {
       const yearData = getCurrentYearData();
       const sourceList = Array.isArray(gtkList) ? gtkList : (yearData?.gtk || []);
@@ -1044,11 +947,6 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       showToast('Status ceklis dari Admin Guru berhasil disinkronkan.');
     }
 
-    let appState = null;
-    let activeChapterIndex = 0;
-    let isAppInitialized = false;
-    let isSyncingKurgen = false;
-
     function writeLocalAppData(stateObj) {
       try {
         const normalized = normalizeKurgenState(stateObj);
@@ -1085,13 +983,12 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       isSyncingKurgen = true;
       try {
         await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
-        const syncedState = normalizeKurgenState({
+        const syncedState = writeLocalAppData({
           ...normalized,
           activeYear,
           syncStatus: 'synced',
           lastSyncedAt: new Date().toISOString()
-        });
-        writeLocalAppData(syncedState);
+        }) || normalized;
         return syncedState;
       } catch (err) {
         console.warn('Sinkronisasi ke Firestore tertunda:', err);
@@ -1099,16 +996,6 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       } finally {
         isSyncingKurgen = false;
       }
-    }
-
-    async function initKurgenApp() {
-      if (isAppInitialized) return;
-      isAppInitialized = true;
-      await loadState();
-      pushGtkToAdminGuru();
-      renderYearSelector();
-      renderAllViews();
-      switchTab('master');
     }
 
     async function loadState() {
@@ -1124,7 +1011,7 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
           const cloudRaw = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
           const cloudData = normalizeKurgenState(cloudRaw);
           if (cloudData && Object.keys(cloudData.years).length > 0) {
-            appState = writeLocalAppData({ ...cloudData, syncStatus: 'synced' });
+            appState = writeLocalAppData({ ...cloudData, syncStatus: 'synced' }) || cloudData;
             return;
           }
         } catch (err) {
@@ -1143,24 +1030,13 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
         ...normalized,
         syncStatus: 'dirty',
         updatedLocalAt: new Date().toISOString()
-      });
+      }) || normalized;
       appState = dirtyState;
       pushGtkToAdminGuru();
 
       if (navigator.onLine) {
         appState = await flushKurgenSyncQueue(dirtyState);
       }
-    }
-
-    function getCurrentYearData() {
-      const normalized = normalizeKurgenState(appState);
-      if (!normalized) return null;
-      appState = normalized;
-      if (!appState.years[appState.activeYear]) {
-        const fallback = normalizeKurgenState(getDefaultAppData());
-        appState.years[appState.activeYear] = fallback.years['2026/2027'];
-      }
-      return appState.years[appState.activeYear];
     }
 
     function showToast(message, type = 'success') {
@@ -2026,6 +1902,47 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       m.classList.remove('flex');
     }
 
+    async function initKurgenApp() {
+      if (isAppInitialized) return;
+      isAppInitialized = true;
+      await loadState();
+      pushGtkToAdminGuru();
+      renderYearSelector();
+      renderAllViews();
+      switchTab('master');
+    }
+
+    Object.assign(window, {
+      initKurgenApp,
+      switchTab,
+      handleYearChange,
+      updateIdentity,
+      openGtkModal,
+      saveGtk,
+      deleteGtk,
+      openStrukturModal,
+      saveStruktur,
+      deleteStruktur,
+      openKalenderModal,
+      saveKalender,
+      deleteKalender,
+      selectChapter,
+      updateChapterTitle,
+      updateChapterContent,
+      toggleChapterReviewed,
+      insertVariableToEditor,
+      downloadAsWord,
+      openCloneModal,
+      executeCloneYear,
+      openResetModal,
+      executeResetDemo,
+      openModal,
+      closeModal,
+      syncCheckedFromAdminGuru,
+      pushGtkToAdminGuru,
+      applyCheckedFromAdminGuru
+    });
+
     window.addEventListener('online', () => {
       const currentLocal = readLocalAppData();
       if (currentLocal?.syncStatus === 'dirty') {
@@ -2034,6 +1951,128 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
         });
       }
     });
+
+    // Jalankan inisialisasi awal segera agar UI/data tampil walau auth module masih proses atau gagal
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => initKurgenApp());
+    } else {
+      initKurgenApp();
+    }
+  </script>
+
+  <!-- AUTH & FIRESTORE MODULE -->
+  <script type="module">
+    import { requireRole, bindUserHeader } from "./auth-guard.js";
+    import {
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      deleteDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const COLLECTION_NAME = "kurgen_tahun_ajaran";
+
+    function toDocId(yearLabel) {
+      return String(yearLabel || "").replace(/\//g, "-").trim();
+    }
+
+    function toYearLabel(docId) {
+      return String(docId || "").replace(/-/g, "/").trim();
+    }
+
+    async function loadKurgenFromFirestore(db, defaultAppDataFactory) {
+      const snap = await getDocs(collection(db, COLLECTION_NAME));
+      if (snap.empty) {
+        const initialState = defaultAppDataFactory();
+        const defaultLabel = initialState.activeYear;
+        await saveYearToFirestore(db, defaultLabel, initialState.years[defaultLabel]);
+        return initialState;
+      }
+
+      const years = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data();
+        const label = data.label || toYearLabel(docSnap.id);
+        years[label] = {
+          identity: data.identity || {},
+          gtk: Array.isArray(data.gtk) ? data.gtk : [],
+          struktur: Array.isArray(data.struktur) ? data.struktur : [],
+          kalender: Array.isArray(data.kalender) ? data.kalender : [],
+          chapters: Array.isArray(data.chapters) ? data.chapters : []
+        };
+      });
+
+      const sortedLabels = Object.keys(years).sort();
+      const activeYear = sortedLabels[sortedLabels.length - 1];
+      return { activeYear, years };
+    }
+
+    async function saveYearToFirestore(db, yearLabel, yearPayload) {
+      const docId = toDocId(yearLabel);
+      if (!docId || !yearPayload) return;
+
+      const ref = doc(db, COLLECTION_NAME, docId);
+      const existing = await getDoc(ref);
+
+      const payload = {
+        label: yearLabel,
+        identity: yearPayload.identity || {},
+        gtk: Array.isArray(yearPayload.gtk) ? yearPayload.gtk : [],
+        struktur: Array.isArray(yearPayload.struktur) ? yearPayload.struktur : [],
+        kalender: Array.isArray(yearPayload.kalender) ? yearPayload.kalender : [],
+        chapters: Array.isArray(yearPayload.chapters) ? yearPayload.chapters : [],
+        updatedAt: serverTimestamp()
+      };
+
+      if (!existing.exists()) {
+        payload.createdAt = serverTimestamp();
+      }
+
+      await setDoc(ref, payload, { merge: true });
+    }
+
+    async function deleteYearFromFirestore(db, yearLabel) {
+      const docId = toDocId(yearLabel);
+      if (!docId) return;
+      await deleteDoc(doc(db, COLLECTION_NAME, docId));
+    }
+
+    try {
+      const { profile, db } = await requireRole(["wakasek", "admin"], {
+        loginPath: "./login.html"
+      });
+
+      bindUserHeader(profile, {
+        nameSelector: "#userNama",
+        roleSelector: "#userRole",
+        logoutSelector: "#btnLogout"
+      });
+
+      window.kurgenAuthContext = {
+        profile,
+        db,
+        loadKurgenFromFirestore: (factory) => loadKurgenFromFirestore(db, factory),
+        saveYearToFirestore: (yearLabel, payload) => saveYearToFirestore(db, yearLabel, payload),
+        deleteYearFromFirestore: (yearLabel) => deleteYearFromFirestore(db, yearLabel)
+      };
+
+      const role = String(profile?.role || "").toLowerCase();
+      const btnModeGuru = document.getElementById("btn-mode-guru");
+      if (btnModeGuru && ["wakasek", "admin"].includes(role)) {
+        btnModeGuru.classList.remove("hidden");
+      }
+
+      if (typeof loadState === "function" && typeof renderAllViews === "function") {
+        await loadState();
+        renderYearSelector();
+        renderAllViews();
+      }
+    } catch (authErr) {
+      console.warn("Autentikasi/Firestore belum aktif:", authErr);
+    }
   </script>
 </body>
 </html>
