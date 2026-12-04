@@ -5,13 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KurGen — Generator Dokumen 1 KOSP Otomatis</title>
   <link rel="icon" type="image/png" href="./LOGO%20SMP%20PLUS%20AN-NUUR.png" />
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Plus Jakarta Sans + Times New Roman fallback for print -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <!-- Font Awesome untuk Ikon -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <script>
@@ -28,7 +25,6 @@
   </script>
 
   <style>
-    /* Styling khusus untuk pratinjau dokumen A4 & mode cetak */
     .a4-sheet {
       background: #ffffff;
       width: 100%;
@@ -71,7 +67,6 @@
       break-before: page;
     }
 
-    /* Aturan Print / Simpan PDF */
     @media print {
       body {
         background: #ffffff !important;
@@ -104,7 +99,6 @@
       }
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -123,30 +117,24 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
 
-  <!-- Toast Notification Container (Pengganti alert) -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- TOP NAVBAR -->
   <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
-        <!-- Brand -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-md shadow-indigo-200">
-              <i class="fa-solid fa-book-open-reader text-lg"></i>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-md shadow-indigo-200">
+            <i class="fa-solid fa-book-open-reader text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display font-bold text-lg text-slate-900 tracking-tight">KurGen KOSP</h1>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Wakasek Kurikulum</span>
             </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h1 class="font-display font-bold text-lg text-slate-900 tracking-tight">KurGen KOSP</h1>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Wakasek Kurikulum</span>
-              </div>
-              <p class="text-xs text-slate-500">Generator Dokumen 1 KOSP & Administrasi Tahunan</p>
-            </div>
+            <p class="text-xs text-slate-500">Generator Dokumen 1 KOSP &amp; Administrasi Tahunan</p>
           </div>
         </div>
 
-        <!-- Year Selector, Clone Controls & User Session -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 shadow-inner">
             <label for="year-selector" class="text-xs font-semibold text-slate-500 mr-2">
@@ -156,19 +144,20 @@
             </select>
           </div>
 
-          <button onclick="openCloneModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <button type="button" onclick="openCloneModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
             <i class="fa-solid fa-clone"></i>
             <span>Clone Tahun Baru</span>
           </button>
 
-          <button onclick="openResetModal()" title="Reset ke Data Awal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-medium transition">
+          <button type="button" onclick="openResetModal()" title="Reset ke Data Awal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-medium transition">
             <i class="fa-solid fa-rotate-left"></i>
             <span class="hidden sm:inline">Reset Demo</span>
           </button>
+
           <a id="btn-mode-guru" href="./adm-guru.html" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
-  <i class="fa-solid fa-chalkboard-user"></i>
-  <span>Mode Guru</span>
-</a>
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <span>Mode Guru</span>
+          </a>
 
           <div class="flex items-center gap-2 border-l border-slate-200 pl-2.5 ml-1">
             <span id="userNama" class="text-xs font-semibold text-slate-700">Memuat...</span>
@@ -181,26 +170,24 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
       <nav class="flex space-x-1 overflow-x-auto pt-1 -mb-px" aria-label="Tabs">
-        <button onclick="switchTab('master')" id="tab-btn-master" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
+        <button type="button" onclick="switchTab('master')" id="tab-btn-master" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
           <i class="fa-solid fa-database"></i>
-          <span>1. Master Data & GTK</span>
+          <span>1. Master Data &amp; GTK</span>
         </button>
-        <button onclick="switchTab('editor')" id="tab-btn-editor" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
+        <button type="button" onclick="switchTab('editor')" id="tab-btn-editor" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
           <i class="fa-solid fa-pen-to-square"></i>
           <span>2. Editor Bab KOSP</span>
           <span id="review-counter-badge" class="hidden ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">0</span>
         </button>
-        <button onclick="switchTab('preview')" id="tab-btn-preview" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
+        <button type="button" onclick="switchTab('preview')" id="tab-btn-preview" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
           <i class="fa-solid fa-file-lines"></i>
-          <span>3. Pratinjau & Cetak Dokumen 1</span>
+          <span>3. Pratinjau &amp; Cetak Dokumen 1</span>
         </button>
       </nav>
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- Banner Status Tahun Aktif -->
@@ -211,10 +198,10 @@
         </div>
         <div>
           <h2 id="banner-title" class="text-sm font-bold text-slate-900">Tahun Pelajaran 2026/2027 Aktif</h2>
-          <p id="banner-desc" class="text-xs text-slate-600">Seluruh data tersimpan otomatis di browser Anda. Ubah data master sekali, seluruh tabel KOSP terbarui otomatis.</p>
+          <p id="banner-desc" class="text-xs text-slate-600">Seluruh data tersimpan otomatis di browser &amp; tersinkronisasi.</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
         <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
           <i class="fa-solid fa-users text-indigo-600 mr-1"></i>Total Siswa: <strong id="stat-total-siswa">0</strong>
         </span>
@@ -227,12 +214,8 @@
       </div>
     </div>
 
-<!-- ===================================================================== -->
-    <!-- TAB 1: MASTER DATA & GTK                                              -->
-    <!-- ===================================================================== -->
+    <!-- TAB 1: MASTER DATA & GTK -->
     <section id="tab-master" class="tab-panel space-y-6">
-
-      <!-- Card 1: Identitas Sekolah & Pejabat -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -266,10 +249,9 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Penetapan Dokumen</label>
-            <input type="text" data-field="tanggal_penetapan" oninput="updateIdentity(this)" placeholder="Contoh: 14 Juli 2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+            <input type="text" data-field="tanggal_penetapan" oninput="updateIdentity(this)" placeholder="Contoh: 13 Juli 2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
           </div>
 
-          <!-- Pejabat -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Sekolah</label>
             <input type="text" data-field="nama_kepsek" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
@@ -296,7 +278,6 @@
             <input type="text" data-field="nama_pengawas" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
           </div>
 
-          <!-- Jumlah Siswa & Rombel -->
           <div class="lg:col-span-3 pt-2 border-t border-slate-100">
             <p class="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wider">Data Rombongan Belajar &amp; Peserta Didik</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -337,12 +318,22 @@
               <i class="fa-solid fa-chalkboard-user text-indigo-600"></i>
               Master GTK &amp; Pembagian Beban Mengajar
             </h3>
-            <p class="text-xs text-slate-500">Kelola daftar pendidik, mata pelajaran, kelas ampuan, dan jumlah JP/minggu. Otomatis menjadi tabel pada Bab III KOSP.</p>
+            <p class="text-xs text-slate-500">Kelola daftar pendidik, mata pelajaran, kelas ampuan, dan jumlah JP/minggu. Bisa disinkronkan ke Admin Guru atau ditarik dari checkbox Admin Guru.</p>
           </div>
-          <button type="button" onclick="openGtkModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
-            <i class="fa-solid fa-plus"></i>
-            <span>Tambah GTK / Tugas</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="syncGtkToAdminGuru()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i>
+              <span>Kirim ke Admin Guru</span>
+            </button>
+            <button type="button" onclick="pullCheckedFromAdminGuru()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-square-check"></i>
+              <span>Tarik Ceklis Admin</span>
+            </button>
+            <button type="button" onclick="openGtkModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>Tambah GTK / Tugas</span>
+            </button>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -358,9 +349,7 @@
                 <th class="py-3 px-4 text-center w-24 no-print">Aksi</th>
               </tr>
             </thead>
-            <tbody id="gtk-table-body" class="divide-y divide-slate-100 text-sm">
-              <!-- Diisi via JS -->
-            </tbody>
+            <tbody id="gtk-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
             <tfoot>
               <tr class="bg-indigo-50/60 font-bold text-slate-900 border-t border-slate-200">
                 <td colspan="5" class="py-3 px-4 text-right text-xs uppercase tracking-wider">Total Jam Pelajaran (JP) Keseluruhan:</td>
@@ -372,7 +361,7 @@
         </div>
       </div>
 
-      <!-- Card 3: Struktur Kurikulum (Alokasi Waktu per Minggu) -->
+      <!-- Card 3: Struktur Kurikulum -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -401,9 +390,7 @@
                 <th class="py-3 px-4 text-center w-24">Aksi</th>
               </tr>
             </thead>
-            <tbody id="struktur-table-body" class="divide-y divide-slate-100 text-sm">
-              <!-- Diisi via JS -->
-            </tbody>
+            <tbody id="struktur-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -416,7 +403,7 @@
               <i class="fa-regular fa-calendar-days text-indigo-600"></i>
               Kalender Pendidikan Satuan Pendidikan
             </h3>
-            <p class="text-xs text-slate-500">Agenda akademik tahunan (MPLS, STS, SAS, PSAT, Pembagian Rapor, Libur Semester) yang otomatis dirender di Bab III.</p>
+            <p class="text-xs text-slate-500">Agenda akademik tahunan yang otomatis dirender di Bab III.</p>
           </div>
           <button type="button" onclick="openKalenderModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
             <i class="fa-solid fa-plus"></i>
@@ -435,46 +422,37 @@
                 <th class="py-3 px-4 text-center w-24">Aksi</th>
               </tr>
             </thead>
-            <tbody id="kalender-table-body" class="divide-y divide-slate-100 text-sm">
-              <!-- Diisi via JS -->
-            </tbody>
+            <tbody id="kalender-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
         </div>
       </div>
-
     </section>
 
-   <!-- ===================================================================== -->
-    <!-- TAB 2: EDITOR BAB KOSP (MODULAR)                                      -->
-    <!-- ===================================================================== -->
+    <!-- TAB 2: EDITOR BAB KOSP -->
     <section id="tab-editor" class="tab-panel hidden">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- Sidebar Daftar Bab -->
         <div class="lg:col-span-4 space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
             <h3 class="font-display font-bold text-sm text-slate-900 mb-1">Struktur Bab Dokumen 1 KOSP</h3>
             <p class="text-xs text-slate-500 mb-4">Pilih bab untuk menyunting narasi. Bab berlabel <span class="text-amber-700 font-semibold">Dinamis</span> wajib ditinjau saat pergantian tahun ajaran.</p>
-
-            <div id="chapter-list" class="space-y-2">
-              <!-- Diisi via JS -->
-            </div>
+            <div id="chapter-list" class="space-y-2"></div>
           </div>
 
-          <!-- Bantuan Placeholder Variabel -->
+          <!-- Validator Kelengkapan & Pengikat Data -->
           <div class="bg-indigo-50/70 rounded-2xl border border-indigo-200 p-4">
-            <h4 class="text-xs font-bold text-indigo-950 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
-              Variabel Otomatis (Klik untuk Sisipkan)
-            </h4>
-            <p class="text-[11px] text-indigo-800 mb-3">Klik tag di bawah untuk menyisipkan ke posisi kursor di editor teks:</p>
-            <div class="flex flex-wrap gap-1.5" id="variable-chips">
-              <!-- Diisi via JS -->
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-check text-indigo-600"></i>
+                Validator Kelengkapan &amp; Variabel
+              </h4>
+              <button type="button" onclick="runKospValidatorUi()" class="text-[11px] font-semibold text-indigo-700 hover:underline">Cek Ulang</button>
             </div>
+            <div id="kosp-validator-box" class="mb-3 rounded-xl bg-white/90 border border-indigo-200 p-2.5 text-[11px] text-slate-700"></div>
+            <p class="text-[11px] text-indigo-800 mb-2">Sisipkan variabel/blok data ke posisi kursor:</p>
+            <div class="flex flex-wrap gap-1.5" id="variable-chips"></div>
           </div>
         </div>
 
-        <!-- Area Editor Bab Aktif -->
         <div class="lg:col-span-8">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -486,12 +464,10 @@
                 <h3 id="editor-chapter-title" class="font-display font-bold text-lg text-slate-900 mt-1">Bab I</h3>
               </div>
 
-              <div class="flex items-center gap-2">
-                <button type="button" id="btn-mark-reviewed" onclick="toggleChapterReviewed()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
-                  <i class="fa-solid fa-check-double"></i>
-                  <span>Tandai Sudah Direview</span>
-                </button>
-              </div>
+              <button type="button" id="btn-mark-reviewed" onclick="toggleChapterReviewed()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                <i class="fa-solid fa-check-double"></i>
+                <span>Tandai Sudah Direview</span>
+              </button>
             </div>
 
             <div class="p-6 space-y-4">
@@ -509,7 +485,7 @@
               </div>
 
               <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
-                <span><i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-1"></i>Perubahan otomatis tersimpan ke penyimpanan lokal.</span>
+                <span><i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-1"></i>Perubahan otomatis tersimpan &amp; disinkronkan.</span>
                 <button type="button" onclick="switchTab('preview')" class="text-indigo-600 hover:text-indigo-800 font-semibold inline-flex items-center gap-1">
                   <span>Lihat Hasil di Pratinjau</span>
                   <i class="fa-solid fa-arrow-right"></i>
@@ -518,21 +494,15 @@
             </div>
           </div>
         </div>
-
       </div>
     </section>
-    
-    <!-- ===================================================================== -->
-    <!-- ===================================================================== -->
-    <!-- TAB 3: PRATINJAU & CETAK DOKUMEN 1                                    -->
-    <!-- ===================================================================== -->
-    <section id="tab-preview" class="tab-panel hidden">
 
-      <!-- Toolbar Aksi Cetak / Ekspor -->
+    <!-- TAB 3: PRATINJAU & CETAK DOKUMEN 1 -->
+    <section id="tab-preview" class="tab-panel hidden">
       <div class="no-print mb-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 class="font-display font-bold text-base text-slate-900">Pratinjau Dokumen 1 KOSP (Siap Cetak A4)</h3>
-          <p class="text-xs text-slate-500">Seluruh variabel sekolah, tabel GTK, struktur kurikulum, dan kalender pendidikan telah digabungkan secara otomatis.</p>
+          <p class="text-xs text-slate-500">Seluruh variabel sekolah, tabel GTK, struktur kurikulum, dan kalender pendidikan digabungkan otomatis.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <button type="button" onclick="downloadAsWord()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
@@ -546,34 +516,26 @@
         </div>
       </div>
 
-      <!-- Kontainer Kertas A4 -->
       <div id="print-area">
-        <div id="document-render-container">
-          <!-- Dirender lengkap oleh JavaScript -->
-        </div>
+        <div id="document-render-container"></div>
       </div>
-
     </section>
 
   </main>
-  
-<!-- ======================================================================= -->
-  <!-- MODAL 1: CLONE TAHUN PELAJARAN BARU                                     -->
-  <!-- ======================================================================= -->
+
+  <!-- MODAL 1: CLONE TAHUN PELAJARAN BARU -->
   <div id="clone-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
         <h3 class="font-display font-bold text-base flex items-center gap-2">
           <i class="fa-solid fa-clone"></i>
           Clone Tahun Pelajaran Baru
         </h3>
-        <button type="button" onclick="closeModal('clone-modal')" class="text-white/80 hover:text-white">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <button type="button" onclick="closeModal('clone-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-6 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Fitur ini akan menduplikasi seluruh <strong>Master Data Sekolah, Daftar GTK, Struktur Kurikulum, Kalender, dan Narasi Bab</strong> dari tahun sumber ke tahun pelajaran baru. Bab yang bersifat <em>Dinamis</em> otomatis ditandai <strong>Perlu Review</strong>.
+          Menduplikasi seluruh <strong>Master Data Sekolah, Daftar GTK, Struktur Kurikulum, Kalender, dan Narasi Bab</strong> ke tahun pelajaran baru. Bab <em>Dinamis</em> otomatis ditandai <strong>Perlu Review</strong>.
         </p>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Salin Data Dari Tahun Pelajaran (Sumber)</label>
@@ -593,9 +555,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 2: TAMBAH / EDIT GTK                                              -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 2: TAMBAH / EDIT GTK -->
   <div id="gtk-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
@@ -606,26 +566,26 @@
         <input type="hidden" id="gtk-edit-index" value="-1" />
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
-          <input type="text" id="gtk-nama" placeholder="Contoh: Ahmad Fauzi, S.Pd." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          <input type="text" id="gtk-nama" placeholder="Contoh: Idas Mukodas, S.Pd." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">NIP / NIY / NUPTK</label>
-          <input type="text" id="gtk-nip" placeholder="Contoh: 198805122015031002 atau -" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          <input type="text" id="gtk-nip" placeholder="Contoh: NIY. 201807015 atau -" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran Diampu</label>
-            <input type="text" id="gtk-mapel" placeholder="Contoh: Matematika" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+            <input type="text" id="gtk-mapel" placeholder="Contoh: Informatika &amp; PJOK" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas / Rombel Ampuan</label>
-            <input type="text" id="gtk-kelas" placeholder="Contoh: VII A-D, VIII A-B" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+            <input type="text" id="gtk-kelas" placeholder="Contoh: Kelas IX (termasuk IX-C)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Tugas Tambahan</label>
-            <input type="text" id="gtk-tugas" placeholder="Contoh: Wali Kelas VII A / Pembina OSIS" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+            <input type="text" id="gtk-tugas" placeholder="Contoh: Koordinator Lab / Pembina" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Total JP / Minggu</label>
@@ -640,9 +600,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 3: TAMBAH / EDIT STRUKTUR KURIKULUM                              -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 3: TAMBAH / EDIT STRUKTUR KURIKULUM -->
   <div id="struktur-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
@@ -694,9 +652,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 4: TAMBAH / EDIT KALENDER PENDIDIKAN                            -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 4: TAMBAH / EDIT KALENDER PENDIDIKAN -->
   <div id="kalender-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
@@ -707,7 +663,7 @@
         <input type="hidden" id="kalender-edit-index" value="-1" />
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal / Rentang Waktu</label>
-          <input type="text" id="kalender-waktu" placeholder="Contoh: 14 – 16 Juli 2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          <input type="text" id="kalender-waktu" placeholder="Contoh: 13 – 15 Juli 2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Uraian Kegiatan Akademik</label>
@@ -715,7 +671,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Semester / Keterangan</label>
-          <input type="text" id="kalender-ket" placeholder="Contoh: Semester Ganjil (Pekan Efektif 1)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          <input type="text" id="kalender-ket" placeholder="Contoh: Semester Ganjil" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div class="pt-3 flex justify-end gap-2">
           <button type="button" onclick="closeModal('kalender-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
@@ -725,9 +681,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 5: KONFIRMASI RESET DEMO DATA                                     -->
-  <!-- ======================================================================= -->
+  <!-- MODAL 5: KONFIRMASI RESET DEMO DATA -->
   <div id="reset-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between">
@@ -739,7 +693,7 @@
       </div>
       <div class="p-6 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Tindakan ini akan menghapus seluruh tahun pelajaran tambahan dan mengembalikan data default <strong>SMP Plus An Nuur Singaparna Tahun Pelajaran 2026/2027</strong>. Lanjutkan?
+          Tindakan ini akan mengembalikan data default <strong>SMP Plus An-Nuur Kabupaten Tasikmalaya Tahun Pelajaran 2026/2027</strong>. Lanjutkan?
         </p>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
@@ -748,10 +702,8 @@
       </div>
     </div>
   </div>
-  
-<!-- ======================================================================= -->
-  <!-- AUTH GUARD & JAVASCRIPT APPLICATION LOGIC                               -->
-  <!-- ======================================================================= -->
+
+  <!-- AUTH & FIRESTORE BRIDGE -->
   <script type="module">
     import { requireRole, bindUserHeader } from "./auth-guard.js";
     import {
@@ -774,13 +726,8 @@
       return String(docId || "").replace(/-/g, "/").trim();
     }
 
-    /**
-     * Memuat seluruh tahun ajaran yang tersimpan di Firestore.
-     * Jika masih kosong, otomatis mengunggah data default awal (2026/2027).
-     */
     async function loadKurgenFromFirestore(db, defaultAppDataFactory) {
       const snap = await getDocs(collection(db, COLLECTION_NAME));
-
       if (snap.empty) {
         const initialState = defaultAppDataFactory();
         const defaultLabel = initialState.activeYear;
@@ -803,13 +750,9 @@
 
       const sortedLabels = Object.keys(years).sort();
       const activeYear = sortedLabels[sortedLabels.length - 1];
-
       return { activeYear, years };
     }
 
-    /**
-     * Menyimpan satu paket tahun pelajaran (identity, gtk, struktur, kalender, chapters) ke Firestore.
-     */
     async function saveYearToFirestore(db, yearLabel, yearPayload) {
       const docId = toDocId(yearLabel);
       if (!docId || !yearPayload) return;
@@ -834,9 +777,6 @@
       await setDoc(ref, payload, { merge: true });
     }
 
-    /**
-     * Menghapus satu dokumen tahun ajaran dari Firestore (misalnya saat Reset Demo).
-     */
     async function deleteYearFromFirestore(db, yearLabel) {
       const docId = toDocId(yearLabel);
       if (!docId) return;
@@ -853,7 +793,6 @@
       logoutSelector: "#btnLogout"
     });
 
-    // Sediakan referensi Firestore & helper cloud untuk skrip utama aplikasi
     window.kurgenAuthContext = {
       profile,
       db,
@@ -869,173 +808,101 @@
     }
 
     if (typeof initKurgenApp === "function") {
-      initKurgenApp();
+      await initKurgenApp();
     }
   </script>
 
-<script>
-    const STORAGE_KEY = "kurgen_kosp_v1_data";
+  <!-- CORE APPLICATION LOGIC -->
+  <script>
+    const KURGEN_STORAGE_KEY = "kurgen_kosp_v1_data";
+    const ADM_GURU_STORAGE_KEY = "adm_guru_state_v1";
+    const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
+
+    const AVAILABLE_VARIABLES = [
+      '{{tahun_ajaran}}',
+      '{{nama_sekolah}}',
+      '{{npsn}}',
+      '{{alamat}}',
+      '{{kabupaten}}',
+      '{{nama_kepsek}}',
+      '{{nama_wakasek}}',
+      '{{nama_komite}}',
+      '{{nama_pengawas}}',
+      '{{total_siswa}}',
+      '{{total_rombel}}',
+      '{{rombel_7}}',
+      '{{rombel_8}}',
+      '{{rombel_9}}',
+      '{{tabel_struktur_kurikulum}}',
+      '{{tabel_gtk}}',
+      '{{tabel_kalender}}'
+    ];
+
+    let appState = null;
+    let activeChapterIndex = 0;
+    let isAppInitialized = false;
     let isSyncingKurgen = false;
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function normalizeText(val) {
       return String(val ?? "").trim();
+    }
+
+    function normalizeContextText(val) {
+      return String(val ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/^kelas\s+/i, "")
+        .replace(/\s+/g, " ");
     }
 
     function normalizeKurgenState(stateObj) {
       if (!stateObj || typeof stateObj !== "object" || Array.isArray(stateObj)) {
         return null;
       }
-
-      const normalizedYears =
-        stateObj.years && typeof stateObj.years === "object" && !Array.isArray(stateObj.years)
-          ? stateObj.years
-          : {};
-
-      const cleanActiveYear = normalizeText(stateObj.activeYear);
-      const fallbackYear = Object.keys(normalizedYears)[0] || "";
-      const activeYear = cleanActiveYear || fallbackYear;
-
+      const years = stateObj.years && typeof stateObj.years === "object" && !Array.isArray(stateObj.years)
+        ? stateObj.years
+        : {};
+      const cleanYear = normalizeText(stateObj.activeYear);
+      const activeYear = cleanYear || Object.keys(years)[0] || "2026/2027";
       const rawStatus = normalizeText(stateObj.syncStatus).toLowerCase();
       const syncStatus = rawStatus === "dirty" ? "dirty" : "synced";
 
       return {
         ...stateObj,
         activeYear,
-        years: normalizedYears,
+        years,
         syncStatus,
         updatedLocalAt: stateObj.updatedLocalAt ? normalizeText(stateObj.updatedLocalAt) : undefined,
         lastSyncedAt: stateObj.lastSyncedAt ? normalizeText(stateObj.lastSyncedAt) : undefined
       };
     }
 
-    function readLocalAppData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        return normalizeKurgenState(JSON.parse(raw));
-      } catch (err) {
-        console.warn("Gagal membaca localStorage:", err);
-        return null;
-      }
-    }
-
-    function writeLocalAppData(stateObj) {
-      try {
-        const normalized = normalizeKurgenState(stateObj);
-        if (!normalized) return;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-      } catch (err) {
-        console.warn("Gagal menyimpan ke localStorage:", err);
-      }
-    }
-
-    async function flushKurgenSyncQueue(stateObj) {
-      const normalized = normalizeKurgenState(stateObj);
-      if (!normalized || isSyncingKurgen) return normalized;
-      if (!navigator.onLine) return normalized;
-      if (typeof window.kurgenAuthContext?.saveYearToFirestore !== "function") return normalized;
-
-      const activeYear = normalizeText(normalized.activeYear);
-      const yearPayload = activeYear ? normalized.years?.[activeYear] : null;
-      if (!activeYear || !yearPayload) return normalized;
-
-      isSyncingKurgen = true;
-      try {
-        await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
-        const syncedState = normalizeKurgenState({
-          ...normalized,
-          activeYear,
-          syncStatus: "synced",
-          lastSyncedAt: new Date().toISOString()
-        });
-        writeLocalAppData(syncedState);
-        return syncedState;
-      } catch (err) {
-        console.warn("Sinkronisasi KurGen ke Firestore tertunda:", err);
-        return normalized;
-      } finally {
-        isSyncingKurgen = false;
-      }
-    }
-
-    async function loadAppData() {
-      const localData = readLocalAppData();
-
-      if (localData && localData.syncStatus === "dirty") {
-        if (navigator.onLine) {
-          return await flushKurgenSyncQueue(localData);
-        }
-        return localData;
-      }
-
-      if (typeof window.kurgenAuthContext?.loadKurgenFromFirestore === "function") {
-        try {
-          const cloudRaw = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
-          const cloudData = normalizeKurgenState(cloudRaw);
-          if (cloudData && Object.keys(cloudData.years).length > 0) {
-            const syncedCloud = normalizeKurgenState({
-              ...cloudData,
-              syncStatus: "synced"
-            });
-            writeLocalAppData(syncedCloud);
-            return syncedCloud;
-          }
-        } catch (err) {
-          console.warn("Gagal memuat dari Firestore, memakai data lokal/default:", err);
-        }
-      }
-
-      return localData || normalizeKurgenState(getDefaultAppData());
-    }
-
-    async function saveAppData(stateObj) {
-      const normalized = normalizeKurgenState(stateObj);
-      if (!normalized) return;
-
-      const dirtyState = normalizeKurgenState({
-        ...normalized,
-        syncStatus: "dirty",
-        updatedLocalAt: new Date().toISOString()
-      });
-      writeLocalAppData(dirtyState);
-
-      if (navigator.onLine) {
-        return await flushKurgenSyncQueue(dirtyState);
-      }
-      return dirtyState;
-    }
-
-    window.addEventListener("online", () => {
-      const currentLocal = readLocalAppData();
-      if (currentLocal?.syncStatus === "dirty") {
-        flushKurgenSyncQueue(currentLocal).catch((err) => {
-          console.warn("Gagal memproses antrean saat online:", err);
-        });
-      }
-    });
-  </script>
-
-<script>
-    const KURGEN_STORAGE_KEY = "kurgen_kosp_v1_data";
-    const ADM_GURU_STORAGE_KEY = "adm_guru_state_v1";
-
-    // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
     function getDefaultAppData() {
       return {
         activeYear: '2026/2027',
         years: {
           '2026/2027': {
             identity: {
-              nama_sekolah: 'SMP PLUS AN NUUR SINGAPARNA',
+              nama_sekolah: 'SMP PLUS AN-NUUR',
               npsn: '20268941',
               kabupaten: 'Kabupaten Tasikmalaya, Jawa Barat',
-              alamat: 'Jl. Raya Singaparna - Garut Km. 4, Cintaraja, Kec. Singaparna, Kab. Tasikmalaya 46417',
+              alamat: 'Jl. Raya Singaparna - Garut, Kec. Sukarame, Kab. Tasikmalaya, Jawa Barat',
               tanggal_penetapan: '13 Juli 2026',
               nama_kepsek: 'H. Drs. Dadang Hermawan, M.Pd.',
               nip_kepsek: '19690415 199512 1 002',
               nama_komite: 'KH. Asep Saepuloh, S.Ag.',
-              nama_wakasek: 'Rina Marlina, S.Pd., Gr.',
-              nip_wakasek: '19870821 201402 2 003',
+              nama_wakasek: 'Idas Mukodas, S.Pd.',
+              nip_wakasek: 'NIY. 201807015',
               nama_pengawas: 'Dra. Hj. Euis Kartika, M.M.Pd.',
               siswa_7: 128,
               siswa_8: 122,
@@ -1045,16 +912,12 @@
               rombel_9: 4
             },
             gtk: [
-              { nama: 'H. Drs. Dadang Hermawan, M.Pd.', nip: '19690415 199512 1 002', mapel: 'Manajerial / Kepala Sekolah', kelas: '-', tugas: 'Kepala Satuan Pendidikan', jp: 24 },
-              { nama: 'Rina Marlina, S.Pd., Gr.', nip: '19870821 201402 2 003', mapel: 'Matematika', kelas: 'IX A - IX D', tugas: 'Wakasek Bidang Kurikulum', jp: 20 },
-              { nama: 'Ust. Muhammad Ridwan, S.Pd.I.', nip: 'NIY. 201607014', mapel: 'Pendidikan Agama Islam & Budi Pekerti', kelas: 'VII A-D, VIII A-D', tugas: 'Wakasek Kesiswaan & Pembina Rohis', jp: 24 },
-              { nama: 'Siti Nurhasanah, S.Pd.', nip: '19900312 201903 2 008', mapel: 'Bahasa Indonesia', kelas: 'VII A - VII D', tugas: 'Wali Kelas VII A & Kepala Perpustakaan', jp: 24 },
-              { nama: 'Dedi Kurniawan, S.Pd.', nip: '19851109 201101 1 004', mapel: 'Ilmu Pengetahuan Alam (IPA)', kelas: 'VIII A-D, IX A', tugas: 'Kepala Laboratorium IPA', jp: 25 },
-              { nama: 'Neng Fitria Rahmawati, S.Pd.', nip: 'NIY. 201807022', mapel: 'Bahasa Inggris', kelas: 'VIII A-D, IX A-B', tugas: 'Wali Kelas VIII B & Koordinator P5', jp: 24 },
-              { nama: 'Arief Budiman, S.Kom.', nip: 'NIY. 202007031', mapel: 'Informatika', kelas: 'VII A-D, VIII A-D, IX A-D', tugas: 'Operator Dapodik & Lab Komputer', jp: 24 },
-              { nama: 'Yusuf Maulana, S.Pd.', nip: 'NIY. 201907027', mapel: 'PJOK', kelas: 'VII A-D, VIII A-D', tugas: 'Pembina Ekstrakurikuler Olahraga', jp: 24 },
-              { nama: 'Dewi Anggraeni, S.Pd.', nip: '19920618 202012 2 011', mapel: 'Ilmu Pengetahuan Sosial (IPS)', kelas: 'VII A-D, IX A-D', tugas: 'Wali Kelas IX A', jp: 24 },
-              { nama: 'Cecep Supriatna, S.Pd.', nip: 'NIY. 201707019', mapel: 'Bahasa Sunda (Muatan Lokal)', kelas: 'VII A-D, VIII A-D, IX A-D', tugas: 'Pembina Kesenian & Pramuka', jp: 24 }
+              { nama: 'Idas Mukodas, S.Pd.', nip: 'NIY. 201807015', mapel: 'Informatika & PJOK', kelas: 'Kelas IX (termasuk IX-C)', tugas: 'Guru Informatika & PJOK', jp: 24, checked: true },
+              { nama: 'H. Drs. Dadang Hermawan, M.Pd.', nip: '19690415 199512 1 002', mapel: 'Manajerial / Kepala Sekolah', kelas: '-', tugas: 'Kepala Satuan Pendidikan', jp: 24, checked: true },
+              { nama: 'Ust. Muhammad Ridwan, S.Pd.I.', nip: 'NIY. 201607014', mapel: 'Pendidikan Agama Islam & Budi Pekerti', kelas: 'VII A-D, VIII A-D', tugas: 'Pembina Keagamaan', jp: 24, checked: true },
+              { nama: 'Siti Nurhasanah, S.Pd.', nip: '19900312 201903 2 008', mapel: 'Bahasa Indonesia', kelas: 'VII A - VII D', tugas: 'Wali Kelas VII A', jp: 24, checked: true },
+              { nama: 'Dedi Kurniawan, S.Pd.', nip: '19851109 201101 1 004', mapel: 'Ilmu Pengetahuan Alam (IPA)', kelas: 'VIII A-D, IX A', tugas: 'Kepala Lab IPA', jp: 25, checked: true },
+              { nama: 'Neng Fitria Rahmawati, S.Pd.', nip: 'NIY. 201807022', mapel: 'Bahasa Inggris', kelas: 'VIII A-D, IX A-B', tugas: 'Koordinator P5', jp: 24, checked: true }
             ],
             struktur: [
               { mapel: 'Pendidikan Agama Islam dan Budi Pekerti', kelompok: 'Wajib', intra7: 2, p5_7: 1, intra8: 2, p5_8: 1, intra9: 2, p5_9: 1 },
@@ -1064,23 +927,19 @@
               { mapel: 'Ilmu Pengetahuan Alam (IPA)', kelompok: 'Wajib', intra7: 4, p5_7: 1, intra8: 4, p5_8: 1, intra9: 4, p5_9: 1 },
               { mapel: 'Ilmu Pengetahuan Sosial (IPS)', kelompok: 'Wajib', intra7: 3, p5_7: 1, intra8: 3, p5_8: 1, intra9: 3, p5_9: 1 },
               { mapel: 'Bahasa Inggris', kelompok: 'Wajib', intra7: 3, p5_7: 1, intra8: 3, p5_8: 1, intra9: 3, p5_9: 1 },
-              { mapel: 'Pendidikan Jasmani, Olahraga, dan Kesehatan', kelompok: 'Wajib', intra7: 2, p5_7: 1, intra8: 2, p5_8: 1, intra9: 2, p5_9: 1 },
+              { mapel: 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', kelompok: 'Wajib', intra7: 2, p5_7: 1, intra8: 2, p5_8: 1, intra9: 2, p5_9: 1 },
               { mapel: 'Informatika', kelompok: 'Wajib', intra7: 2, p5_7: 1, intra8: 2, p5_8: 1, intra9: 2, p5_9: 1 },
-              { mapel: 'Seni Budaya dan Prakarya', kelompok: 'Pilihan', intra7: 2, p5_7: 1, intra8: 2, p5_8: 1, intra9: 2, p5_9: 1 },
-              { mapel: 'Bahasa Sunda', kelompok: 'Muatan Lokal', intra7: 2, p5_7: 0, intra8: 2, p5_8: 0, intra9: 2, p5_9: 0 }
+              { mapel: 'Seni dan Prakarya', kelompok: 'Pilihan', intra7: 2, p5_7: 1, intra8: 2, p5_8: 1, intra9: 2, p5_9: 1 },
+              { mapel: 'Muatan Lokal: Bahasa Sunda', kelompok: 'Muatan Lokal', intra7: 2, p5_7: 0, intra8: 2, p5_8: 0, intra9: 2, p5_9: 0 }
             ],
             kalender: [
-              { waktu: '13 – 15 Juli 2026', kegiatan: 'Hari Pertama Masuk Sekolah & Masa Pengenalan Lingkungan Sekolah (MPLS)', ket: 'Semester Ganjil' },
+              { waktu: '13 – 15 Juli 2026', kegiatan: 'Hari Pertama Masuk Sekolah & MPLS', ket: 'Semester Ganjil' },
               { waktu: '21 – 26 September 2026', kegiatan: 'Asesmen Sumatif Tengah Semester (ASTS) Ganjil', ket: 'Semester Ganjil' },
-              { waktu: '19 – 24 Oktober 2026', kegiatan: 'Pekan Panen Karya Kokurikuler / Projek Penguatan Profil Pelajar Pancasila (Tema 1)', ket: 'Semester Ganjil' },
               { waktu: '30 Nov – 5 Des 2026', kegiatan: 'Asesmen Sumatif Akhir Semester (ASAS) Ganjil', ket: 'Semester Ganjil' },
-              { waktu: '18 Desember 2026', kegiatan: 'Pembagian Laporan Hasil Belajar (Rapor) Semester Ganjil', ket: 'Semester Ganjil' },
-              { waktu: '21 Des 2026 – 2 Jan 2027', kegiatan: 'Libur Semester Ganjil Tahun Pelajaran 2026/2027', ket: 'Libur Semester' },
+              { waktu: '18 Desember 2026', kegiatan: 'Pembagian Rapor Semester Ganjil', ket: 'Semester Ganjil' },
               { waktu: '4 Januari 2027', kegiatan: 'Hari Pertama Masuk Semester Genap', ket: 'Semester Genap' },
-              { waktu: '8 – 13 Maret 2027', kegiatan: 'Asesmen Sumatif Tengah Semester (ASTS) Genap', ket: 'Semester Genap' },
               { waktu: '3 – 8 Mei 2027', kegiatan: 'Asesmen Sumatif Akhir Jenjang (ASAJ) Kelas IX', ket: 'Semester Genap' },
-              { waktu: '31 Mei – 5 Juni 2027', kegiatan: 'Asesmen Sumatif Akhir Tahun (ASAT) Kelas VII & VIII', ket: 'Semester Genap' },
-              { waktu: '18 Juni 2027', kegiatan: 'Pembagian Laporan Hasil Belajar (Rapor) Semester Genap / Kenaikan Kelas', ket: 'Semester Genap' }
+              { waktu: '18 Juni 2027', kegiatan: 'Pembagian Rapor Semester Genap / Kenaikan Kelas', ket: 'Semester Genap' }
             ],
             chapters: [
               {
@@ -1089,12 +948,12 @@
                 type: 'dinamis',
                 needsReview: false,
                 content: `A. Analisis Konteks dan Karakteristik {{nama_sekolah}}
-{{nama_sekolah}} (NPSN: {{npsn}}) merupakan satuan pendidikan jenjang Sekolah Menengah Pertama yang berlokasi di {{alamat}}, {{kabupaten}}. Pada Tahun Pelajaran {{tahun_ajaran}}, sekolah ini melayani sebanyak {{total_siswa}} peserta didik yang terbagi ke dalam {{total_rombel}} rombongan belajar (Kelas VII: {{rombel_7}} rombel, Kelas VIII: {{rombel_8}} rombel, dan Kelas IX: {{rombel_9}} rombel).
+{{nama_sekolah}} (NPSN: {{npsn}}) berlokasi di {{alamat}}, {{kabupaten}}. Pada Tahun Pelajaran {{tahun_ajaran}}, satuan pendidikan melayani {{total_siswa}} peserta didik dalam {{total_rombel}} rombongan belajar (Kelas VII: {{rombel_7}} rombel, Kelas VIII: {{rombel_8}} rombel, dan Kelas IX: {{rombel_9}} rombel).
 
-Lingkungan sosial dan budaya masyarakat sekitar Singaparna memiliki tradisi keagamaan (pesantren) dan nilai kearifan lokal budaya Sunda yang sangat kuat. Hal ini menjadi modal utama dalam mengintegrasikan penguatan karakter religius, akhlak mulia, dan literasi digital dalam pembelajaran sehari-hari.
+B. Karakteristik Pendidik dan Tenaga Kependidikan
+Pendidik dan tenaga kependidikan bertugas sesuai kualifikasi dan beban mengajar pada Tahun Pelajaran {{tahun_ajaran}}:
 
-B. Analisis Rapor Pendidikan Tahun Berjalan
-Berdasarkan hasil evaluasi Rapor Pendidikan satuan pendidikan untuk Tahun Pelajaran {{tahun_ajaran}}, capaian kemampuan literasi dan numerasi peserta didik menunjukkan tren peningkatan pada kategori Baik. Fokus pembenahan pada tahun pelajaran ini diarahkan pada penguatan pembelajaran terdiferensiasi, pemanfaatan teknologi informasi dalam asesmen formatif, serta penguatan iklim kebinekaan dan pencegahan perundungan di lingkungan sekolah.`
+{{tabel_gtk}}`
               },
               {
                 id: 'bab2',
@@ -1102,37 +961,31 @@ Berdasarkan hasil evaluasi Rapor Pendidikan satuan pendidikan untuk Tahun Pelaja
                 type: 'statis',
                 needsReview: false,
                 content: `A. Visi Satuan Pendidikan
-"Terwujudnya Peserta Didik {{nama_sekolah}} yang Berakhlakul Karimah, Unggul dalam Prestasi Akademik maupun Non-Akademik, Terampil Berliterasi Digital, serta Berwawasan Lingkungan."
+"Terwujudnya Generasi {{nama_sekolah}} yang Berakhlak Mulia, Unggul dalam Prestasi Akademik dan Non-Akademik, Terampil dalam Literasi Digital, serta Berwawasan Lingkungan."
 
 B. Misi Satuan Pendidikan
-1. Menanamkan keimanan, ketakwaan, dan pembiasaan ibadah serta akhlakul karimah dalam seluruh aktivitas warga sekolah.
-2. Melaksanakan pembelajaran aktif, kreatif, kolaboratif, dan berpusat pada peserta didik sesuai Kurikulum Merdeka.
-3. Mengembangkan potensi literasi, numerasi, dan penguasaan teknologi informasi untuk menghadapi tantangan global.
-4. Menumbuhkan kecintaan terhadap seni, budaya lokal Sunda, dan kepedulian terhadap kelestarian lingkungan hidup.
-5. Membangun tata kelola sekolah yang transparan, partisipatif, dan bersinergi dengan komite serta orang tua peserta didik.
-
-C. Tujuan Satuan Pendidikan
-1. Menghasilkan lulusan yang mampu mengamalkan nilai-nilai religius dan karakter Profil Pelajar Pancasila dalam kehidupan bermasyarakat.
-2. Meningkatkan rata-rata capaian literasi dan numerasi peserta didik pada Rapor Pendidikan setiap tahunnya.
-3. Mengoptimalkan program kokurikuler dan ekstrakurikuler sebagai wadah pengembangan bakat dan minat siswa.`
+1. Menyelenggarakan pembiasaan nilai keislaman, adab, dan akhlakul karimah.
+2. Melaksanakan pembelajaran berdiferensiasi dan berbasis literasi serta numerasi.
+3. Mengintegrasikan teknologi digital dalam pembelajaran, asesmen, dan administrasi sekolah.
+4. Menumbuhkan kepedulian terhadap kearifan lokal dan kelestarian lingkungan.`
               },
               {
                 id: 'bab3',
                 title: 'BAB III. PENGORGANISASIAN PEMBELAJARAN',
                 type: 'dinamis',
                 needsReview: false,
-                content: `A. Struktur Kurikulum dan Alokasi Waktu Intrakurikuler & Kokurikuler
-Pengorganisasian pembelajaran di {{nama_sekolah}} pada Tahun Pelajaran {{tahun_ajaran}} mengacu pada struktur Kurikulum Merdeka jenjang SMP. Setiap jam pelajaran (JP) memiliki alokasi waktu 40 menit. Adapun rincian beban belajar per minggu disajikan pada tabel berikut:
+                content: `A. Struktur Kurikulum dan Alokasi Waktu
+Struktur pembelajaran di {{nama_sekolah}} Tahun Pelajaran {{tahun_ajaran}} disajikan pada tabel berikut:
 
 {{tabel_struktur_kurikulum}}
 
-B. Distribusi Pendidik dan Pembagian Beban Mengajar (GTK)
-Untuk menjamin kelancaran proses pembelajaran di {{total_rombel}} rombongan belajar, berikut adalah daftar pendidik dan pembagian tugas mengajar pada Tahun Pelajaran {{tahun_ajaran}}:
+B. Distribusi Tugas Mengajar Pendidik
+Rincian pembagian beban mengajar guru Tahun Pelajaran {{tahun_ajaran}}:
 
 {{tabel_gtk}}
 
-C. Kalender Pendidikan Satuan Pendidikan Tahun Pelajaran {{tahun_ajaran}}
-Kalender pendidikan disusun berdasarkan kalender akademik Dinas Pendidikan {{kabupaten}} yang diselaraskan dengan program kerja {{nama_sekolah}}:
+C. Kalender Pendidikan Tahun Pelajaran {{tahun_ajaran}}
+Agenda utama kalender pendidikan {{nama_sekolah}} di {{kabupaten}}:
 
 {{tabel_kalender}}`
               },
@@ -1141,16 +994,11 @@ Kalender pendidikan disusun berdasarkan kalender akademik Dinas Pendidikan {{kab
                 title: 'BAB IV. PERENCANAAN PEMBELAJARAN DAN ASESMEN',
                 type: 'statis',
                 needsReview: false,
-                content: `A. Perencanaan Pembelajaran Ruang Lingkup Satuan Pendidikan
-Alur Tujuan Pembelajaran (ATP) dikembangkan oleh guru mata pelajaran melalui forum Musyawarah Guru Mata Pelajaran (MGMP) tingkat sekolah dengan memperhatikan Capaian Pembelajaran (CP) pada Fase D. Setiap pendidik menyusun Modul Ajar atau Rencana Pelaksanaan Pembelajaran (RPP) yang memuat tujuan pembelajaran, langkah kegiatan berdiferensiasi, serta instrumen asesmen.
+                content: `A. Perencanaan Pembelajaran
+Guru menyusun CP, TP, ATP, serta Modul Ajar berdiferensiasi sesuai kebutuhan peserta didik di {{nama_sekolah}}.
 
-B. Pelaksanaan Asesmen Diagnostik, Formatif, dan Sumatif
-1. Asesmen Awal (Diagnostik): Dilaksanakan pada awal tahun pelajaran atau awal lingkup materi untuk memetakan kesiapan belajar, minat, dan profil belajar peserta didik.
-2. Asesmen Formatif: Dilakukan selama proses pembelajaran berlangsung untuk memberikan umpan balik langsung kepada siswa dan memperbaiki strategi mengajar guru.
-3. Asesmen Sumatif: Dilaksanakan pada akhir lingkup materi, tengah semester (ASTS), dan akhir semester (ASAS/ASAT) untuk mengukur ketercapaian tujuan pembelajaran sebagai dasar pengolahan nilai rapor.
-
-C. Kriteria Kenaikan Kelas dan Kelulusan
-Peserta didik dinyatakan naik kelas atau lulus dari {{nama_sekolah}} apabila telah menyelesaikan seluruh program pembelajaran dari semester ganjil hingga genap, memperoleh nilai sikap/perilaku minimal Baik, serta memenuhi persentase kehadiran minimal 85% di luar ketidakhadiran karena sakit atau izin resmi.`
+B. Asesmen dan KKTP
+Penilaian mencakup asesmen diagnostik, formatif, sumatif lingkup materi (SLM), dan sumatif akhir semester/jenjang (SAS/ASAJ) dengan kriteria ketuntasan yang ditetapkan satuan pendidikan.`
               },
               {
                 id: 'bab5',
@@ -1158,15 +1006,10 @@ Peserta didik dinyatakan naik kelas atau lulus dari {{nama_sekolah}} apabila tel
                 type: 'dinamis',
                 needsReview: false,
                 content: `A. Pendampingan dan Supervisi Akademik
-Pendampingan implementasi kurikulum di {{nama_sekolah}} pada Tahun Pelajaran {{tahun_ajaran}} dilaksanakan melalui supervisi klinis dan observasi kelas oleh Kepala Sekolah ({{nama_kepsek}}) bersama Wakil Kepala Sekolah Bidang Kurikulum ({{nama_wakasek}}) serta tim guru senior minimal satu kali dalam setiap semester.
+Dilaksanakan oleh Kepala Sekolah ({{nama_kepsek}}) dan Wakasek Kurikulum ({{nama_wakasek}}) pada Tahun Pelajaran {{tahun_ajaran}}.
 
-B. Evaluasi Kurikulum Operasional Satuan Pendidikan
-Evaluasi KOSP dilakukan secara berkala dalam dua tahap:
-1. Evaluasi Jangka Pendek (Per Semester): Meninjau keterlaksanaan alur tujuan pembelajaran, efektivitas projek kokurikuler, dan hasil asesmen sumatif peserta didik.
-2. Evaluasi Jangka Panjang (Tahunan): Dilaksanakan pada akhir Tahun Pelajaran {{tahun_ajaran}} bersama Tim Pengembang Kurikulum (TPK), Komite Sekolah ({{nama_komite}}), dan Pengawas Pembina ({{nama_pengawas}}) sebagai dasar penyusunan Dokumen 1 KOSP tahun pelajaran berikutnya.
-
-C. Program Pengembangan Profesional Pendidik
-Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Training (IHT) penyusunan perangkat ajar berbasis teknologi, optimalisasi Komunitas Belajar (Kombel) sekolah setiap hari Sabtu, serta keikutsertaan guru dalam pelatihan mandiri Platform Merdeka Mengajar (PMM).`
+B. Evaluasi KOSP dan Pengembangan GTK
+Dievaluasi per semester dan tahunan bersama Komite Sekolah ({{nama_komite}}) dan Pengawas Pembina ({{nama_pengawas}}), disertai Kombel sekolah dan pelatihan profesi berkelanjutan.`
               }
             ]
           }
@@ -1174,1263 +1017,20 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
       };
     }
 
-    // Helper Normalisasi & Escape HTML
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function normalizeContextText(val) {
-      return String(val ?? '')
-        .trim()
-        .toLowerCase()
-        .replace(/^kelas\s+/i, '')
-        .replace(/\s+/g, ' ');
-    }
-
-    function getAdmGuruContextKey(tahunAjaran, kelas, mapel) {
-      return `${String(tahunAjaran || '2026/2027').trim()}__${String(kelas || '').trim()}__${String(mapel || '').trim()}`;
-    }
-
-    function normalizeKurgenState(stateObj) {
-      if (!stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj)) {
-        return null;
-      }
-      const years = stateObj.years && typeof stateObj.years === 'object' && !Array.isArray(stateObj.years)
-        ? stateObj.years
-        : {};
-      const cleanYear = String(stateObj.activeYear ?? '').trim();
-      const activeYear = cleanYear || Object.keys(years)[0] || '2026/2027';
-      return {
-        ...stateObj,
-        activeYear,
-        years
-      };
-    }
-
-    // State Global Aplikasi
-    let appState = null;
-    let activeChapterIndex = 0;
-    let isAppInitialized = false;
-
-    function writeLocalState() {
-      try {
-        const normalized = normalizeKurgenState(appState);
-        if (!normalized) return;
-        appState = normalized;
-        localStorage.setItem(KURGEN_STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
-      }
-    }
-
     function readLocalState() {
       try {
         const raw = localStorage.getItem(KURGEN_STORAGE_KEY);
         if (!raw) return null;
         return normalizeKurgenState(JSON.parse(raw));
-      } catch (e) {
-        console.error('Gagal memuat state lokal:', e);
+      } catch (err) {
+        console.warn("Gagal membaca localStorage:", err);
         return null;
       }
     }
 
-    // Dipanggil oleh blok module autentikasi setelah requireRole selesai
-    async function initKurgenApp() {
-      if (isAppInitialized) return;
-      isAppInitialized = true;
-      await loadState();
-      renderYearSelector();
-      renderAllViews();
-      switchTab('master');
-    }
-
-    async function loadState() {
-      const localState = readLocalState();
-
-      if (typeof window.kurgenAuthContext?.loadKurgenFromFirestore === 'function') {
-        try {
-          const cloudState = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
-          const normalizedCloud = normalizeKurgenState(cloudState);
-          if (normalizedCloud && Object.keys(normalizedCloud.years).length > 0) {
-            appState = normalizedCloud;
-            writeLocalState();
-            return;
-          }
-        } catch (err) {
-          console.warn('Gagal memuat dari Firestore, memakai data lokal/default:', err);
-        }
-      }
-
-      if (localState && Object.keys(localState.years).length > 0) {
-        appState = localState;
-      } else {
-        appState = normalizeKurgenState(getDefaultAppData());
-        await saveState();
-      }
-    }
-
-    async function saveState() {
-      const normalized = normalizeKurgenState(appState);
-      if (!normalized) return;
-      appState = normalized;
-      writeLocalState();
-
-      const activeYear = appState.activeYear;
-      const yearPayload = appState.years?.[activeYear];
-
-      if (activeYear && yearPayload && typeof window.kurgenAuthContext?.saveYearToFirestore === 'function') {
-        try {
-          await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
-        } catch (err) {
-          console.error('Gagal menyinkronkan ke Firestore:', err);
-        }
-      }
-    }
-
-    function getCurrentYearData() {
-      const normalized = normalizeKurgenState(appState);
-      if (!normalized) return null;
-      appState = normalized;
-      if (!appState.years[appState.activeYear]) {
-        const fallback = normalizeKurgenState(getDefaultAppData());
-        appState.years[appState.activeYear] = fallback.years['2026/2027'];
-      }
-      return appState.years[appState.activeYear];
-    }
-
-    // Notifikasi Toast (Pengganti alert)
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const colors = type === 'success'
-        ? 'bg-slate-900 text-white border-slate-700'
-        : type === 'warning'
-        ? 'bg-amber-600 text-white border-amber-500'
-        : 'bg-rose-600 text-white border-rose-500';
-      const icon = type === 'success'
-        ? 'fa-circle-check text-emerald-400'
-        : type === 'warning'
-        ? 'fa-triangle-exclamation text-amber-200'
-        : 'fa-circle-xmark text-rose-200';
-
-      toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-medium transition-all duration-300 ${colors}`;
-      toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${escapeHtml(message)}</span>`;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    // Navigasi Tab sesuai struktur #tab-master, #tab-editor, #tab-preview
-    function switchTab(tabKey) {
-      const rawKey = String(tabKey || '').trim().toLowerCase();
-      const aliasMap = {
-        master: 'master',
-        editor: 'editor',
-        preview: 'preview',
-        pratinjau: 'preview',
-        cetak: 'preview'
-      };
-      const key = aliasMap[rawKey] || rawKey;
-      if (!key) return;
-
-      document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.add('hidden');
-      });
-
-      const targetPanel = document.getElementById(`tab-${key}`) || document.getElementById(key);
-      if (targetPanel) {
-        targetPanel.classList.remove('hidden');
-      }
-
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.classList.remove('bg-indigo-600', 'bg-blue-600', 'bg-emerald-600', 'text-white', 'shadow-sm');
-        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
-      });
-
-      const activeBtn = document.getElementById(`tab-btn-${key}`) || document.querySelector(`[data-tab="${key}"]`);
-      if (activeBtn) {
-        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
-        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
-      }
-
-      if (key === 'preview') {
-        if (typeof renderDocumentPreview === 'function') {
-          renderDocumentPreview();
-        } else if (typeof renderOfficialPrintDocument === 'function') {
-          renderOfficialPrintDocument();
-        }
-      } else if (key === 'editor' && typeof renderChapterEditor === 'function') {
-        renderChapterEditor();
-      }
-    }
-
-    window.switchTab = switchTab;
-
-    // Render Dropdown Tahun Pelajaran
-    function renderYearSelector() {
-      const selector = document.getElementById('year-selector');
-      if (!selector || !appState?.years) return;
-      const years = Object.keys(appState.years).sort();
-      selector.innerHTML = years.map(y =>
-        `<option value="${escapeHtml(y)}" ${y === appState.activeYear ? 'selected' : ''}>${escapeHtml(y)}</option>`
-      ).join('');
-    }
-
-    async function handleYearChange(newYear) {
-      appState.activeYear = String(newYear || '').trim();
-      await saveState();
-      renderAllViews();
-      showToast(`Beralih ke Tahun Pelajaran ${appState.activeYear}`);
-    }
-
-    function renderAllViews() {
-      updateStatusBanner();
-      renderIdentityForm();
-      renderGtkTable();
-      renderStrukturTable();
-      renderKalenderTable();
-      if (typeof renderChapterEditor === 'function') renderChapterEditor();
-      if (typeof renderDocumentPreview === 'function') renderDocumentPreview();
-    }
-
-    function updateStatusBanner() {
-      const data = getCurrentYearData();
-      if (!data) return;
-      const id = data.identity || {};
-      const totalSiswa = Number(id.siswa_7 || 0) + Number(id.siswa_8 || 0) + Number(id.siswa_9 || 0);
-      const totalJp = (data.gtk || []).reduce((sum, item) => sum + Number(item.jp || 0), 0);
-      const pendingReviewCount = (data.chapters || []).filter(c => c.needsReview).length;
-
-      const elSiswa = document.getElementById('stat-total-siswa');
-      const elGtk = document.getElementById('stat-total-gtk');
-      const elJp = document.getElementById('stat-total-jp');
-      if (elSiswa) elSiswa.textContent = totalSiswa;
-      if (elGtk) elGtk.textContent = (data.gtk || []).length;
-      if (elJp) elJp.textContent = `${totalJp} JP`;
-
-      const badge = document.getElementById('review-counter-badge');
-      const bannerTitle = document.getElementById('banner-title');
-      const bannerDesc = document.getElementById('banner-desc');
-      const bannerIcon = document.getElementById('banner-icon');
-      if (!badge || !bannerTitle || !bannerDesc || !bannerIcon) return;
-
-      if (pendingReviewCount > 0) {
-        badge.textContent = `${pendingReviewCount} Perlu Review`;
-        badge.classList.remove('hidden');
-        bannerTitle.textContent = `Tahun Pelajaran ${appState.activeYear} — Ada ${pendingReviewCount} Bab Dinamis Perlu Direview`;
-        bannerDesc.textContent = `Tahun ajaran ini hasil duplikasi. Silakan periksa bab bertanda 'Perlu Review' di Tab 2 setelah memperbarui data master.`;
-        bannerIcon.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0';
-        bannerIcon.innerHTML = '<i class="fa-solid fa-bell text-lg"></i>';
-      } else {
-        badge.classList.add('hidden');
-        bannerTitle.textContent = `Tahun Pelajaran ${appState.activeYear} Aktif & Siap Cetak`;
-        bannerDesc.textContent = `Seluruh data master dan bab KOSP untuk tahun pelajaran ${appState.activeYear} sudah lengkap dan tersinkronisasi.`;
-        bannerIcon.className = 'w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0';
-        bannerIcon.innerHTML = '<i class="fa-solid fa-circle-check text-lg"></i>';
-      }
-    }
-
-    // =========================================================================
-    // TAB 1: IDENTITAS, GTK, STRUKTUR KURIKULUM, KALENDER
-    // =========================================================================
-    function renderIdentityForm() {
-      const data = getCurrentYearData();
-      if (!data) return;
-      const id = data.identity || {};
-      document.querySelectorAll('[data-field]').forEach(input => {
-        const field = input.getAttribute('data-field');
-        input.value = id[field] !== undefined ? id[field] : '';
-      });
-    }
-
-    function updateIdentity(inputEl) {
-      const data = getCurrentYearData();
-      if (!data || !inputEl) return;
-      const field = inputEl.getAttribute('data-field');
-      const val = inputEl.type === 'number' ? Number(inputEl.value) : inputEl.value;
-      data.identity[field] = val;
-      saveState();
-      updateStatusBanner();
-    }
-
-    // GTK CRUD
-    function renderGtkTable() {
-      const data = getCurrentYearData();
-      const tbody = document.getElementById('gtk-table-body');
-      const totalCell = document.getElementById('gtk-total-jp-cell');
-      if (!data || !tbody) return;
-      const gtkList = data.gtk || [];
-      let totalJp = 0;
-
-      if (gtkList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">Belum ada data GTK. Klik tombol "Tambah GTK / Tugas" di atas.</td></tr>`;
-      } else {
-        tbody.innerHTML = gtkList.map((g, idx) => {
-          totalJp += Number(g.jp || 0);
-          return `
-            <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 px-4 text-center text-slate-500 font-medium">${idx + 1}</td>
-              <td class="py-3 px-4">
-                <div class="font-semibold text-slate-900">${escapeHtml(g.nama)}</div>
-                <div class="text-xs text-slate-500">NIP/NIY: ${escapeHtml(g.nip || '-')}</div>
-              </td>
-              <td class="py-3 px-4 text-slate-700 font-medium">${escapeHtml(g.mapel)}</td>
-              <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(g.kelas)}</td>
-              <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(g.tugas || '-')}</td>
-              <td class="py-3 px-4 text-center">
-                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs">${Number(g.jp || 0)} JP</span>
-              </td>
-              <td class="py-3 px-4 text-center">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="openGtkModal(${idx})" title="Edit" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"><i class="fa-solid fa-pen"></i></button>
-                  <button type="button" onclick="deleteGtk(${idx})" title="Hapus" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-      if (totalCell) totalCell.textContent = `${totalJp} JP`;
-    }
-
-    function openGtkModal(index = -1) {
-      const data = getCurrentYearData();
-      if (!data) return;
-      document.getElementById('gtk-edit-index').value = index;
-      if (index >= 0 && data.gtk[index]) {
-        const g = data.gtk[index];
-        document.getElementById('gtk-modal-title').textContent = 'Edit Data GTK & Beban Mengajar';
-        document.getElementById('gtk-nama').value = g.nama;
-        document.getElementById('gtk-nip').value = g.nip;
-        document.getElementById('gtk-mapel').value = g.mapel;
-        document.getElementById('gtk-kelas').value = g.kelas;
-        document.getElementById('gtk-tugas').value = g.tugas;
-        document.getElementById('gtk-jp').value = g.jp;
-      } else {
-        document.getElementById('gtk-modal-title').textContent = 'Tambah Data GTK & Beban Mengajar';
-        document.getElementById('gtk-nama').value = '';
-        document.getElementById('gtk-nip').value = '';
-        document.getElementById('gtk-mapel').value = '';
-        document.getElementById('gtk-kelas').value = '';
-        document.getElementById('gtk-tugas').value = '';
-        document.getElementById('gtk-jp').value = 24;
-      }
-      if (typeof openModal === 'function') openModal('gtk-modal');
-    }
-
-    function saveGtk() {
-      const data = getCurrentYearData();
-      if (!data) return;
-      const idx = Number(document.getElementById('gtk-edit-index').value);
-      const nama = document.getElementById('gtk-nama').value.trim();
-      const mapel = document.getElementById('gtk-mapel').value.trim();
-      if (!nama || !mapel) {
-        showToast('Nama pendidik dan mata pelajaran wajib diisi.', 'warning');
-        return;
-      }
-      const item = {
-        nama,
-        nip: document.getElementById('gtk-nip').value.trim() || '-',
-        mapel,
-        kelas: document.getElementById('gtk-kelas').value.trim() || '-',
-        tugas: document.getElementById('gtk-tugas').value.trim() || '-',
-        jp: Number(document.getElementById('gtk-jp').value || 0)
-      };
-      if (idx >= 0) {
-        data.gtk[idx] = item;
-        showToast('Data GTK berhasil diperbarui.');
-      } else {
-        data.gtk.push(item);
-        showToast('Data GTK baru berhasil ditambahkan.');
-      }
-      saveState();
-      renderGtkTable();
-      updateStatusBanner();
-      if (typeof closeModal === 'function') closeModal('gtk-modal');
-    }
-
-    function deleteGtk(idx) {
-      const data = getCurrentYearData();
-      if (!data) return;
-      data.gtk.splice(idx, 1);
-      saveState();
-      renderGtkTable();
-      updateStatusBanner();
-      showToast('Data GTK dihapus.');
-    }
-
-    // STRUKTUR KURIKULUM CRUD
-    function renderStrukturTable() {
-      const data = getCurrentYearData();
-      const tbody = document.getElementById('struktur-table-body');
-      if (!data || !tbody) return;
-      const list = data.struktur || [];
-      let sumI7 = 0, sumP7 = 0, sumI8 = 0, sumP8 = 0, sumI9 = 0, sumP9 = 0;
-
-      tbody.innerHTML = list.map((s, idx) => {
-        sumI7 += Number(s.intra7 || 0); sumP7 += Number(s.p5_7 || 0);
-        sumI8 += Number(s.intra8 || 0); sumP8 += Number(s.p5_8 || 0);
-        sumI9 += Number(s.intra9 || 0); sumP9 += Number(s.p5_9 || 0);
-        return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-2.5 px-4 text-center text-slate-500">${idx + 1}</td>
-            <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(s.mapel)}</td>
-            <td class="py-2.5 px-4 text-center">
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">${escapeHtml(s.kelompok)}</span>
-            </td>
-            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${Number(s.intra7 || 0)}</strong> + <span class="text-indigo-600 font-semibold">${Number(s.p5_7 || 0)}</span> = <strong>${Number(s.intra7 || 0) + Number(s.p5_7 || 0)} JP</strong></td>
-            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${Number(s.intra8 || 0)}</strong> + <span class="text-indigo-600 font-semibold">${Number(s.p5_8 || 0)}</span> = <strong>${Number(s.intra8 || 0) + Number(s.p5_8 || 0)} JP</strong></td>
-            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${Number(s.intra9 || 0)}</strong> + <span class="text-indigo-600 font-semibold">${Number(s.p5_9 || 0)}</span> = <strong>${Number(s.intra9 || 0) + Number(s.p5_9 || 0)} JP</strong></td>
-            <td class="py-2.5 px-4 text-center">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="openStrukturModal(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" onclick="deleteStruktur(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('') + `
-        <tr class="bg-slate-50 font-bold text-xs text-slate-900 border-t border-slate-200">
-          <td colspan="3" class="py-3 px-4 text-right uppercase">Total Beban Belajar per Minggu:</td>
-          <td class="py-3 px-4 text-center text-indigo-700">${sumI7} Intra + ${sumP7} P5 (${sumI7 + sumP7} JP)</td>
-          <td class="py-3 px-4 text-center text-indigo-700">${sumI8} Intra + ${sumP8} P5 (${sumI8 + sumP8} JP)</td>
-          <td class="py-3 px-4 text-center text-indigo-700">${sumI9} Intra + ${sumP9} P5 (${sumI9 + sumP9} JP)</td>
-          <td></td>
-        </tr>
-      `;
-    }
-
-    function openStrukturModal(idx = -1) {
-      const data = getCurrentYearData();
-      if (!data) return;
-      document.getElementById('struktur-edit-index').value = idx;
-      if (idx >= 0 && data.struktur[idx]) {
-        const s = data.struktur[idx];
-        document.getElementById('struktur-modal-title').textContent = 'Edit Mata Pelajaran';
-        document.getElementById('struktur-mapel').value = s.mapel;
-        document.getElementById('struktur-kelompok').value = s.kelompok;
-        document.getElementById('struktur-intra-7').value = s.intra7;
-        document.getElementById('struktur-p5-7').value = s.p5_7;
-        document.getElementById('struktur-intra-8').value = s.intra8;
-        document.getElementById('struktur-p5-8').value = s.p5_8;
-        document.getElementById('struktur-intra-9').value = s.intra9;
-        document.getElementById('struktur-p5-9').value = s.p5_9;
-      } else {
-        document.getElementById('struktur-modal-title').textContent = 'Tambah Mata Pelajaran';
-        document.getElementById('struktur-mapel').value = '';
-        document.getElementById('struktur-kelompok').value = 'Wajib';
-        ['7', '8', '9'].forEach(k => {
-          document.getElementById(`struktur-intra-${k}`).value = 2;
-          document.getElementById(`struktur-p5-${k}`).value = 1;
-        });
-      }
-      if (typeof openModal === 'function') openModal('struktur-modal');
-    }
-
-    function saveStruktur() {
-      const data = getCurrentYearData();
-      if (!data) return;
-      const idx = Number(document.getElementById('struktur-edit-index').value);
-      const mapel = document.getElementById('struktur-mapel').value.trim();
-      if (!mapel) {
-        showToast('Nama mata pelajaran wajib diisi.', 'warning');
-        return;
-      }
-      const item = {
-        mapel,
-        kelompok: document.getElementById('struktur-kelompok').value,
-        intra7: Number(document.getElementById('struktur-intra-7').value || 0),
-        p5_7: Number(document.getElementById('struktur-p5-7').value || 0),
-        intra8: Number(document.getElementById('struktur-intra-8').value || 0),
-        p5_8: Number(document.getElementById('struktur-p5-8').value || 0),
-        intra9: Number(document.getElementById('struktur-intra-9').value || 0),
-        p5_9: Number(document.getElementById('struktur-p5-9').value || 0)
-      };
-      if (idx >= 0) {
-        data.struktur[idx] = item;
-        showToast('Struktur kurikulum diperbarui.');
-      } else {
-        data.struktur.push(item);
-        showToast('Mata pelajaran ditambahkan ke struktur kurikulum.');
-      }
-      saveState();
-      renderStrukturTable();
-      if (typeof closeModal === 'function') closeModal('struktur-modal');
-    }
-
-    function deleteStruktur(idx) {
-      const data = getCurrentYearData();
-      if (!data) return;
-      data.struktur.splice(idx, 1);
-      saveState();
-      renderStrukturTable();
-      showToast('Mata pelajaran dihapus dari struktur.');
-    }
-
-    // KALENDER PENDIDIKAN CRUD
-    function renderKalenderTable() {
-      const data = getCurrentYearData();
-      const tbody = document.getElementById('kalender-table-body');
-      if (!data || !tbody) return;
-      const list = data.kalender || [];
-      tbody.innerHTML = list.map((k, idx) => `
-        <tr class="hover:bg-slate-50/80 transition">
-          <td class="py-2.5 px-4 text-center text-slate-500">${idx + 1}</td>
-          <td class="py-2.5 px-4 font-semibold text-indigo-900 whitespace-nowrap">${escapeHtml(k.waktu)}</td>
-          <td class="py-2.5 px-4 text-slate-800">${escapeHtml(k.kegiatan)}</td>
-          <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(k.ket)}</td>
-          <td class="py-2.5 px-4 text-center">
-            <div class="inline-flex items-center gap-1">
-              <button type="button" onclick="openKalenderModal(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"><i class="fa-solid fa-pen"></i></button>
-              <button type="button" onclick="deleteKalender(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function openKalenderModal(idx = -1) {
-      const data = getCurrentYearData();
-      if (!data) return;
-      document.getElementById('kalender-edit-index').value = idx;
-      if (idx >= 0 && data.kalender[idx]) {
-        const k = data.kalender[idx];
-        document.getElementById('kalender-modal-title').textContent = 'Edit Agenda Kalender';
-        document.getElementById('kalender-waktu').value = k.waktu;
-        document.getElementById('kalender-kegiatan').value = k.kegiatan;
-        document.getElementById('kalender-ket').value = k.ket;
-      } else {
-        document.getElementById('kalender-modal-title').textContent = 'Tambah Agenda Kalender';
-        document.getElementById('kalender-waktu').value = '';
-        document.getElementById('kalender-kegiatan').value = '';
-        document.getElementById('kalender-ket').value = 'Semester Ganjil';
-      }
-      if (typeof openModal === 'function') openModal('kalender-modal');
-    }
-
-    function saveKalender() {
-      const data = getCurrentYearData();
-      if (!data) return;
-      const idx = Number(document.getElementById('kalender-edit-index').value);
-      const waktu = document.getElementById('kalender-waktu').value.trim();
-      const kegiatan = document.getElementById('kalender-kegiatan').value.trim();
-      if (!waktu || !kegiatan) {
-        showToast('Waktu dan uraian kegiatan wajib diisi.', 'warning');
-        return;
-      }
-      const item = {
-        waktu,
-        kegiatan,
-        ket: document.getElementById('kalender-ket').value.trim() || '-'
-      };
-      if (idx >= 0) {
-        data.kalender[idx] = item;
-        showToast('Agenda kalender diperbarui.');
-      } else {
-        data.kalender.push(item);
-        showToast('Agenda kalender ditambahkan.');
-      }
-      saveState();
-      renderKalenderTable();
-      if (typeof closeModal === 'function') closeModal('kalender-modal');
-    }
-
-    function deleteKalender(idx) {
-      const data = getCurrentYearData();
-      if (!data) return;
-      data.kalender.splice(idx, 1);
-      saveState();
-      renderKalenderTable();
-      showToast('Agenda kalender dihapus.');
-    }
-
-    // Distribusi Rekap Nilai CBT ke Penyimpanan Admin Guru (adm_guru_state_v1)
-    function distribusikanNilaiKeAdmGuruStorage(rows, tahunAjaran = null) {
-      if (!Array.isArray(rows) || !rows.length) {
-        return { updated: 0, keys: [] };
-      }
-      const ta = String(tahunAjaran || appState?.activeYear || '2026/2027').trim();
-      let currentState = {};
+    function writeLocalState(stateObj) {
       try {
-        const raw = localStorage.getItem(ADM_GURU_STORAGE_KEY);
-        currentState = raw ? JSON.parse(raw) : {};
-      } catch (err) {
-        console.error('Gagal membaca state adm-guru dari localStorage:', err);
-        currentState = {};
-      }
-
-      currentState.grades = currentState.grades || {};
-      currentState.studentsByClass = currentState.studentsByClass || {};
-      const touchedKeys = new Set();
-      let updatedCount = 0;
-
-      rows.forEach((row) => {
-        const kelas = String(row.kelas ?? row['Kelas'] ?? '').trim();
-        const mapel = String(row.mataPelajaran ?? row.mapel ?? row['Mata Pelajaran'] ?? '').trim();
-        const nisnKey = String(row.nisn ?? row['NISN'] ?? '').trim();
-        const namaKey = normalizeContextText(row.namaSiswa ?? row.nama ?? row['Nama Siswa']);
-        const nilaiAngka = Number(row.nilai ?? row['Nilai']);
-        if (!kelas || !mapel || Number.isNaN(nilaiAngka)) return;
-
-        const ctxKey = getAdmGuruContextKey(ta, kelas, mapel);
-        touchedKeys.add(ctxKey);
-
-        if (!currentState.grades[ctxKey]) {
-          currentState.grades[ctxKey] = {
-            kktp: 75,
-            bobotFormatif: 40,
-            bobotSlm: 30,
-            bobotSas: 30,
-            scores: {}
-          };
-        }
-
-        const bundle = currentState.grades[ctxKey];
-        bundle.scores = bundle.scores || {};
-
-        const classKey = Object.keys(currentState.studentsByClass).find(
-          (k) => normalizeContextText(k) === normalizeContextText(kelas)
-        );
-        const students = classKey && Array.isArray(currentState.studentsByClass[classKey])
-          ? currentState.studentsByClass[classKey]
-          : [];
-
-        const matchedStudent = students.find((s) => {
-          const sNisn = String(s.nisn || s.nis || '').trim();
-          const sNama = normalizeContextText(s.nama || s.namaSiswa);
-          if (nisnKey && sNisn && nisnKey === sNisn) return true;
-          if (namaKey && sNama && namaKey === sNama) return true;
-          return false;
-        });
-
-        const studentKey = matchedStudent
-          ? String(matchedStudent.id ?? matchedStudent.nisn ?? matchedStudent.nama)
-          : (nisnKey || namaKey);
-        if (!studentKey) return;
-
-        const judulKey = normalizeContextText(row.judulUjian ?? row['Judul Ujian'] ?? 'SAS');
-        const isSas = judulKey.includes('sas') || judulKey.includes('pas') || judulKey.includes('akhir');
-        const isSlm = judulKey.includes('slm') || judulKey.includes('sts') || judulKey.includes('tengah') || judulKey.includes('lingkup');
-
-        const prev = bundle.scores[studentKey];
-        const entry = (prev && typeof prev === 'object' && !Array.isArray(prev))
-          ? prev
-          : { formatif: [], slm: null, sas: null, nilai: null };
-
-        if (isSas) {
-          entry.sas = nilaiAngka;
-        } else if (isSlm) {
-          entry.slm = nilaiAngka;
-        } else {
-          entry.formatif = Array.isArray(entry.formatif) ? entry.formatif : [];
-          entry.formatif.push(nilaiAngka);
-        }
-        entry.nilai = nilaiAngka;
-        bundle.scores[studentKey] = entry;
-        updatedCount++;
-      });
-
-      localStorage.setItem(ADM_GURU_STORAGE_KEY, JSON.stringify(currentState));
-      return { updated: updatedCount, keys: Array.from(touchedKeys) };
-    }
-  </script>
-  <script>
-    // =========================================================================
-    // TAB 2: EDITOR BAB KOSP (MODULAR)
-    // =========================================================================
-   
-    const AVAILABLE_VARIABLES = [
-  '{{tahun_ajaran}}',
-  '{{nama_sekolah}}',
-  '{{npsn}}',
-  '{{alamat}}',
-  '{{kabupaten}}',
-  '{{nama_kepsek}}',
-  '{{nama_wakasek}}',
-  '{{nama_komite}}',
-  '{{nama_pengawas}}',
-  '{{total_siswa}}',
-  '{{total_rombel}}',
-  '{{rombel_7}}',
-  '{{rombel_8}}',
-  '{{rombel_9}}',
-  '{{tabel_struktur_kurikulum}}',
-  '{{tabel_gtk}}',
-  '{{tabel_kalender}}'
-];
-
-function renderChapterSidebarList(chapters) {
-  const listEl = document.getElementById('chapter-list');
-  if (!listEl) return;
-
-  listEl.innerHTML = chapters.map((ch, idx) => {
-    const isActive = idx === activeChapterIndex;
-    const typeBadge = ch.type === 'dinamis'
-      ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Dinamis</span>`
-      : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Statis</span>`;
-    const reviewDot = ch.needsReview
-      ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600"><i class="fa-solid fa-circle text-[7px]"></i> Perlu Review</span>`
-      : `<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><i class="fa-solid fa-check"></i> Siap</span>`;
-
-    return `
-      <button type="button" data-chapter-btn="${idx}" onclick="selectChapter(${idx})" class="w-full text-left p-3 rounded-xl border transition ${isActive ? 'bg-indigo-50/80 border-indigo-400 shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          ${typeBadge}
-          ${reviewDot}
-        </div>
-        <div data-chapter-label="${idx}" class="text-xs font-bold ${isActive ? 'text-indigo-950' : 'text-slate-800'} line-clamp-2">${escapeHtml(ch.title || '')}</div>
-      </button>
-    `;
-  }).join('');
-}
-
-function renderChapterEditor() {
-  const yearData = typeof getCurrentYearData === 'function' ? getCurrentYearData() : null;
-  const chapters = Array.isArray(yearData?.chapters) ? yearData.chapters : [];
-  if (!chapters.length) return;
-
-  if (activeChapterIndex < 0 || activeChapterIndex >= chapters.length) {
-    activeChapterIndex = 0;
-  }
-
-  renderChapterSidebarList(chapters);
-
-  const chipsEl = document.getElementById('variable-chips');
-  if (chipsEl) {
-    chipsEl.innerHTML = AVAILABLE_VARIABLES.map((v) => {
-      const safeAttr = escapeHtml(v);
-      return `<button type="button" onclick="insertVariableToEditor('${safeAttr}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-600 text-indigo-800 hover:text-white border border-indigo-200 text-[11px] font-mono font-medium transition shadow-2xs">${safeAttr}</button>`;
-    }).join('');
-  }
-
-  const activeCh = chapters[activeChapterIndex];
-  const headingEl = document.getElementById('editor-chapter-title');
-  const titleInput = document.getElementById('editor-title-input');
-  const contentTextarea = document.getElementById('editor-content-textarea');
-
-  if (headingEl) headingEl.textContent = activeCh.title || '';
-  if (titleInput && document.activeElement !== titleInput) {
-    titleInput.value = activeCh.title || '';
-  }
-  if (contentTextarea && document.activeElement !== contentTextarea) {
-    contentTextarea.value = activeCh.content || '';
-  }
-
-  const chBadge = document.getElementById('editor-chapter-badge');
-  if (chBadge) {
-    if (activeCh.type === 'dinamis') {
-      chBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
-      chBadge.textContent = 'Bab Dinamis (Wajib Tinjau Tahunan)';
-    } else {
-      chBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
-      chBadge.textContent = 'Bab Statis (Tetap)';
-    }
-  }
-
-  const revBadge = document.getElementById('editor-review-status');
-  const revBtn = document.getElementById('btn-mark-reviewed');
-  if (revBadge && revBtn) {
-    if (activeCh.needsReview) {
-      revBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200';
-      revBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Perlu Review Tahun Ini';
-      revBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition';
-      revBtn.innerHTML = '<i class="fa-solid fa-check-double"></i><span>Tandai Sudah Direview</span>';
-    } else {
-      revBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
-      revBadge.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>Sudah Direview';
-      revBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition';
-      revBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span>Tandai Perlu Review</span>';
-    }
-  }
-}
-
-function selectChapter(idx) {
-  const chapters = getCurrentYearData()?.chapters || [];
-  if (idx < 0 || idx >= chapters.length) return;
-  activeChapterIndex = idx;
-  renderChapterEditor();
-}
-
-function updateChapterTitle(val) {
-  const chapters = getCurrentYearData()?.chapters || [];
-  const ch = chapters[activeChapterIndex];
-  if (!ch) return;
-  ch.title = val;
-
-  const headingEl = document.getElementById('editor-chapter-title');
-  if (headingEl) headingEl.textContent = val;
-
-  const sidebarLabel = document.querySelector(`[data-chapter-label="${activeChapterIndex}"]`);
-  if (sidebarLabel) sidebarLabel.textContent = val;
-
-  saveState();
-}
-
-function updateChapterContent(val) {
-  const chapters = getCurrentYearData()?.chapters || [];
-  const ch = chapters[activeChapterIndex];
-  if (!ch) return;
-  ch.content = val;
-  saveState();
-}
-
-function toggleChapterReviewed() {
-  const chapters = getCurrentYearData()?.chapters || [];
-  const ch = chapters[activeChapterIndex];
-  if (!ch) return;
-  ch.needsReview = !ch.needsReview;
-  saveState();
-  renderChapterEditor();
-  if (typeof updateStatusBanner === 'function') updateStatusBanner();
-  showToast(ch.needsReview ? 'Bab ditandai perlu direview.' : 'Bab ditandai sudah direview!');
-}
-
-function insertVariableToEditor(tag) {
-  const textarea = document.getElementById('editor-content-textarea');
-  if (!textarea) return;
-  const start = textarea.selectionStart ?? textarea.value.length;
-  const end = textarea.selectionEnd ?? textarea.value.length;
-  const text = textarea.value;
-  textarea.value = text.substring(0, start) + tag + text.substring(end);
-  textarea.focus();
-  textarea.selectionStart = textarea.selectionEnd = start + tag.length;
-  updateChapterContent(textarea.value);
-  showToast(`Variabel ${tag} disisipkan.`);
-}
-    // =========================================================================
-    // TAB 3: RENDER DOKUMEN 1 LENGKAP & EXPORT WORD
-    // =========================================================================
-    function generateStrukturTableHtml(strukturList) {
-      let sumI7 = 0, sumP7 = 0, sumI8 = 0, sumP8 = 0, sumI9 = 0, sumP9 = 0;
-      const rows = strukturList.map((s, i) => {
-        sumI7 += Number(s.intra7); sumP7 += Number(s.p5_7);
-        sumI8 += Number(s.intra8); sumP8 += Number(s.p5_8);
-        sumI9 += Number(s.intra9); sumP9 += Number(s.p5_9);
-        return `
-          <tr>
-            <td style="text-align:center;">${i + 1}</td>
-            <td>${escapeHtml(s.mapel)} <span style="font-size:9pt;color:#4b5563;">(${escapeHtml(s.kelompok)})</span></td>
-            <td style="text-align:center;">${s.intra7}</td>
-            <td style="text-align:center;">${s.p5_7}</td>
-            <td style="text-align:center;font-weight:bold;">${Number(s.intra7)+Number(s.p5_7)}</td>
-            <td style="text-align:center;">${s.intra8}</td>
-            <td style="text-align:center;">${s.p5_8}</td>
-            <td style="text-align:center;font-weight:bold;">${Number(s.intra8)+Number(s.p5_8)}</td>
-            <td style="text-align:center;">${s.intra9}</td>
-            <td style="text-align:center;">${s.p5_9}</td>
-            <td style="text-align:center;font-weight:bold;">${Number(s.intra9)+Number(s.p5_9)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      return `
-        <table class="doc-table">
-          <thead>
-            <tr>
-              <th rowspan="2" style="width:32px;">No</th>
-              <th rowspan="2">Mata Pelajaran</th>
-              <th colspan="3">Kelas VII (JP/Minggu)</th>
-              <th colspan="3">Kelas VIII (JP/Minggu)</th>
-              <th colspan="3">Kelas IX (JP/Minggu)</th>
-            </tr>
-            <tr>
-              <th>Intra</th><th>P5</th><th>Jml</th>
-              <th>Intra</th><th>P5</th><th>Jml</th>
-              <th>Intra</th><th>P5</th><th>Jml</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows}
-            <tr style="background:#f3f4f6;font-weight:bold;">
-              <td colspan="2" style="text-align:right;">Total JP per Minggu</td>
-              <td style="text-align:center;">${sumI7}</td>
-              <td style="text-align:center;">${sumP7}</td>
-              <td style="text-align:center;">${sumI7+sumP7}</td>
-              <td style="text-align:center;">${sumI8}</td>
-              <td style="text-align:center;">${sumP8}</td>
-              <td style="text-align:center;">${sumI8+sumP8}</td>
-              <td style="text-align:center;">${sumI9}</td>
-              <td style="text-align:center;">${sumP9}</td>
-              <td style="text-align:center;">${sumI9+sumP9}</td>
-            </tr>
-          </tbody>
-        </table>
-      `;
-    }
-
-    function generateGtkTableHtml(gtkList) {
-      let totalJp = 0;
-      const rows = gtkList.map((g, i) => {
-        totalJp += Number(g.jp || 0);
-        return `
-          <tr>
-            <td style="text-align:center;">${i + 1}</td>
-            <td><strong>${escapeHtml(g.nama)}</strong><br/><span style="font-size:9.5pt;">NIP/NIY: ${escapeHtml(g.nip || '-')}</span></td>
-            <td>${escapeHtml(g.mapel)}</td>
-            <td>${escapeHtml(g.kelas)}</td>
-            <td>${escapeHtml(g.tugas || '-')}</td>
-            <td style="text-align:center;font-weight:bold;">${g.jp}</td>
-          </tr>
-        `;
-      }).join('');
-
-      return `
-        <table class="doc-table">
-          <thead>
-            <tr>
-              <th style="width:32px;">No</th>
-              <th>Nama Pendidik & NIP/NIY</th>
-              <th>Mata Pelajaran</th>
-              <th>Kelas Ampuan</th>
-              <th>Tugas Tambahan</th>
-              <th style="width:65px;">Jml JP</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows}
-            <tr style="background:#f3f4f6;font-weight:bold;">
-              <td colspan="5" style="text-align:right;">Total Keseluruhan Jam Pelajaran (JP) per Minggu</td>
-              <td style="text-align:center;">${totalJp} JP</td>
-            </tr>
-          </tbody>
-        </table>
-      `;
-    }
-
-    function generateKalenderTableHtml(kalenderList) {
-      const rows = kalenderList.map((k, i) => `
-        <tr>
-          <td style="text-align:center;">${i + 1}</td>
-          <td style="white-space:nowrap;font-weight:bold;">${escapeHtml(k.waktu)}</td>
-          <td>${escapeHtml(k.kegiatan)}</td>
-          <td>${escapeHtml(k.ket)}</td>
-        </tr>
-      `).join('');
-
-      return `
-        <table class="doc-table">
-          <thead>
-            <tr>
-              <th style="width:32px;">No</th>
-              <th style="width:165px;">Waktu Pelaksanaan</th>
-              <th>Uraian Kegiatan Akademik</th>
-              <th style="width:130px;">Keterangan</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows}
-          </tbody>
-        </table>
-      `;
-    }
-
-    function compileTextWithVariables(rawText, yearKey, yearData) {
-      const id = yearData.identity;
-      const totalSiswa = Number(id.siswa_7 || 0) + Number(id.siswa_8 || 0) + Number(id.siswa_9 || 0);
-      const totalRombel = Number(id.rombel_7 || 0) + Number(id.rombel_8 || 0) + Number(id.rombel_9 || 0);
-
-      // Ubah baris teks menjadi paragraf HTML rapi sebelum menyisipkan tabel HTML
-      const paragraphs = rawText.split(/\n\s*\n/).map(block => {
-        const trimmed = block.trim();
-        if (!trimmed) return '';
-        if (
-          trimmed === '{{tabel_struktur_kurikulum}}' ||
-          trimmed === '{{tabel_gtk}}' ||
-          trimmed === '{{tabel_kalender}}'
-        ) {
-          return trimmed;
-        }
-        // Deteksi sub-judul huruf kapital (misal: "A. Analisis Konteks...")
-        if (/^[A-Z]\.\s+/.test(trimmed) && !trimmed.includes('\n')) {
-          return `<h3 style="font-size:12pt;font-weight:bold;margin-top:14px;margin-bottom:6px;">${escapeHtml(trimmed)}</h3>`;
-        }
-        return `<p style="text-align:justify;margin-bottom:10px;text-indent:24px;">${escapeHtml(trimmed).replace(/\n/g, '<br/>')}</p>`;
-      }).join('\n');
-
-      const replacements = {
-        '{{tahun_ajaran}}': escapeHtml(yearKey),
-        '{{nama_sekolah}}': escapeHtml(id.nama_sekolah),
-        '{{npsn}}': escapeHtml(id.npsn),
-        '{{alamat}}': escapeHtml(id.alamat),
-        '{{kabupaten}}': escapeHtml(id.kabupaten),
-        '{{nama_kepsek}}': escapeHtml(id.nama_kepsek),
-        '{{nip_kepsek}}': escapeHtml(id.nip_kepsek),
-        '{{nama_wakasek}}': escapeHtml(id.nama_wakasek),
-        '{{nip_wakasek}}': escapeHtml(id.nip_wakasek),
-        '{{nama_komite}}': escapeHtml(id.nama_komite),
-        '{{nama_pengawas}}': escapeHtml(id.nama_pengawas),
-        '{{tanggal_penetapan}}': escapeHtml(id.tanggal_penetapan),
-        '{{siswa_7}}': id.siswa_7,
-        '{{siswa_8}}': id.siswa_8,
-        '{{siswa_9}}': id.siswa_9,
-        '{{rombel_7}}': id.rombel_7,
-        '{{rombel_8}}': id.rombel_8,
-        '{{rombel_9}}': id.rombel_9,
-        '{{total_siswa}}': totalSiswa,
-        '{{total_rombel}}': totalRombel,
-        '{{tabel_struktur_kurikulum}}': generateStrukturTableHtml(yearData.struktur),
-        '{{tabel_gtk}}': generateGtkTableHtml(yearData.gtk),
-        '{{tabel_kalender}}': generateKalenderTableHtml(yearData.kalender)
-      };
-
-      let compiled = paragraphs;
-      for (const [key, val] of Object.entries(replacements)) {
-        compiled = compiled.split(key).join(val);
-      }
-      return compiled;
-    }
-
-    function renderDocumentPreview() {
-      const yearKey = appState.activeYear;
-      const yearData = getCurrentYearData();
-      const id = yearData.identity;
-
-      // 1. Halaman Sampul (Cover)
-      const coverHtml = `
-        <div class="a4-sheet flex flex-col justify-between text-center">
-          <div style="margin-top:20px;">
-            <div style="font-size:14pt;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">DOKUMEN 1</div>
-            <h1 style="font-size:18pt;font-weight:bold;margin-top:12px;line-height:1.35;text-transform:uppercase;">
-              KURIKULUM OPERASIONAL SATUAN PENDIDIKAN<br/>(KOSP)
-            </h1>
-            <div style="font-size:14pt;font-weight:bold;margin-top:14px;">
-              TAHUN PELAJARAN ${escapeHtml(yearKey)}
-            </div>
-          </div>
-
-         <div style="margin:40px auto;">
-          <!-- Logo Resmi Sekolah pada Sampul Dokumen KOSP -->
-          <img
-            src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
-            alt="Logo SMP Plus An Nuur"
-            style="width:120px;height:120px;object-fit:contain;margin:0 auto;"
-            onerror="this.style.display='none'"
-          />
-          <div style="margin-top:18px;font-size:12pt;font-weight:bold;">NPSN: ${escapeHtml(id.npsn)}</div>
-        </div>
-
-          <div style="margin-bottom:20px;">
-            <div style="font-size:15pt;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;">
-              ${escapeHtml(id.nama_sekolah)}
-            </div>
-            <div style="font-size:11pt;margin-top:6px;">
-              ${escapeHtml(id.alamat)}<br/>
-              ${escapeHtml(id.kabupaten)}
-            </div>
-            <div style="margin-top:24px;padding-top:12px;border-top:2px solid #111827;font-size:12pt;font-weight:bold;">
-              TAHUN ${escapeHtml(yearKey.split('/')[0])}
-            </div>
-          </div>
-        </div>
-      `;
-
-      // 2. Halaman Lembar Pengesahan
-      const pengesahanHtml = `
-        <div class="a4-sheet page-break">
-          <h2 style="text-align:center;font-size:14pt;font-weight:bold;text-transform:uppercase;margin-bottom:20px;text-decoration:underline;">
-            LEMBAR PENGESAHAN
-          </h2>
-
-          <p style="text-align:justify;text-indent:28px;margin-bottom:16px;">
-            Berdasarkan hasil rapat dewan pendidik bersama Tim Pengembang Kurikulum (TPK) dan Komite Sekolah, dengan memperhatikan pertimbangan dan masukan dari Pengawas Pembina serta Dinas Pendidikan ${escapeHtml(id.kabupaten)}, maka <strong>Dokumen 1 Kurikulum Operasional Satuan Pendidikan (KOSP) ${escapeHtml(id.nama_sekolah)} Tahun Pelajaran ${escapeHtml(yearKey)}</strong> ditetapkan dan disahkan untuk diberlakukan mulai tanggal ${escapeHtml(id.tanggal_penetapan)}.
-          </p>
-
-          <table style="width:100%;margin-top:32px;border:none;font-size:11.5pt;">
-            <tr>
-              <td style="width:50%;vertical-align:top;padding-right:16px;">
-                Menyetujui,<br/>
-                Ketua Komite Sekolah,
-                <div style="height:68px;"></div>
-                <strong><u>${escapeHtml(id.nama_komite)}</u></strong>
-              </td>
-              <td style="width:50%;vertical-align:top;padding-left:16px;">
-                Ditetapkan di: ${escapeHtml(id.kabupaten.split(',')[0])}<br/>
-                Pada tanggal: ${escapeHtml(id.tanggal_penetapan)}<br/>
-                Kepala ${escapeHtml(id.nama_sekolah)},
-                <div style="height:52px;"></div>
-                <strong><u>${escapeHtml(id.nama_kepsek)}</u></strong><br/>
-                NIP/NIY. ${escapeHtml(id.nip_kepsek)}
-              </td>
-            </tr>
-            <tr>
-              <td colspan="2" style="padding-top:34px;text-align:center;">
-                Mengetahui,<br/>
-                Wakil Kepala Sekolah Bidang Kurikulum,
-                <div style="height:64px;"></div>
-                <strong><u>${escapeHtml(id.nama_wakasek)}</u></strong><br/>
-                NIP/NIY. ${escapeHtml(id.nip_wakasek)}
-              </td>
-            </tr>
-          </table>
-        </div>
-      `;
-
-      // 3. Render Seluruh Bab
-      const chaptersHtml = yearData.chapters.map((ch) => {
-        const compiledBody = compileTextWithVariables(ch.content, yearKey, yearData);
-        return `
-          <div class="a4-sheet page-break">
-            <h2 style="text-align:center;font-size:13.5pt;font-weight:bold;text-transform:uppercase;margin-bottom:18px;border-bottom:1.5px solid #1f2937;padding-bottom:8px;">
-              ${escapeHtml(ch.title)}
-            </h2>
-            <div>
-              ${compiledBody}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('document-render-container').innerHTML = coverHtml + pengesahanHtml + chaptersHtml;
-    }
-
-    // Download sebagai file .doc (kompatibel langsung dibuka & diedit di Microsoft Word)
-    function downloadAsWord() {
-      renderDocumentPreview();
-      const yearKey = appState.activeYear.replace('/', '-');
-      const schoolName = getCurrentYearData().identity.nama_sekolah.replace(/\s+/g, '_');
-      const content = document.getElementById('document-render-container').innerHTML;
-
-      const preHtml = `
-        <html xmlns:o='urn:schemas-microsoft-com:office:office'
-              xmlns:w='urn:schemas-microsoft-com:office:word'
-              xmlns='http://www.w3.org/TR/REC-html40'>
-        <head>
-          <meta charset='utf-8'>
-          <title>Dokumen 1 KOSP ${appState.activeYear}</title>
-          <style>
-            body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; }
-            .a4-sheet { margin-bottom: 24pt; }
-            .page-break { page-break-before: always; }
-            .doc-table { width: 100%; border-collapse: collapse; margin: 10pt 0; font-size: 10.5pt; }
-            .doc-table th, .doc-table td { border: 1px solid #000000; padding: 5pt; }
-            .doc-table th { background-color: #f0f0f0; font-weight: bold; }
-          </style>
-        </head>
-        <body>
-      `;
-      const postHtml = `</body></html>`;
-      const fullHtml = preHtml + content + postHtml;
-
-      const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Dokumen_1_KOSP_${schoolName}_${yearKey}.doc`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast('File Word (.doc) Dokumen 1 KOSP berhasil diunduh!');
-    }
-
-// =========================================================================
-    // CLONE TAHUN PELAJARAN BARU & RESET DEMO
-    // =========================================================================
-    function persistKurgenState() {
-      if (typeof saveAppData === "function" && typeof appState !== "undefined") {
-        saveAppData(appState);
-      } else if (typeof saveState === "function") {
-        saveState();
-      }
-    }
-
-    function openCloneModal() {
-      const years = Object.keys(appState.years).sort();
-      const sourceSelect = document.getElementById("clone-source-year");
-      sourceSelect.innerHTML = years
-        .map((y) => `<option value="${escapeHtml(y)}" ${y === appState.activeYear ? "selected" : ""}>${escapeHtml(y)}</option>`)
-        .join("");
-
-      const parts = String(appState.activeYear || "").split("/");
-      if (parts.length === 2 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1]))) {
-        document.getElementById("clone-target-year").value = `${Number(parts[0]) + 1}/${Number(parts[1]) + 1}`;
-      } else {
-        document.getElementById("clone-target-year").value = "";
-      }
-      openModal("clone-modal");
-    }
-
-    function executeCloneYear() {
-      const sourceYear = document.getElementById("clone-source-year").value;
-      const targetYear = document.getElementById("clone-target-year").value.trim();
-
-      if (!targetYear) {
-        showToast("Masukkan nama tahun pelajaran target (misal: 2027/2028).", "warning");
-        return;
-      }
-      if (appState.years[targetYear]) {
-        showToast(`Tahun pelajaran ${targetYear} sudah ada! Gunakan nama lain.`, "error");
-        return;
-      }
-
-      const clonedData = JSON.parse(JSON.stringify(appState.years[sourceYear]));
-      if (Array.isArray(clonedData.chapters)) {
-        clonedData.chapters.forEach((ch) => {
-          if (ch.type === "dinamis") {
-            ch.needsReview = true;
-          }
-        });
-      }
-
-      appState.years[targetYear] = clonedData;
-      appState.activeYear = targetYear;
-      persistKurgenState();
-
-      renderYearSelector();
-      renderAllViews();
-      closeModal("clone-modal");
-      showToast(`Berhasil menduplikasi ke Tahun Pelajaran ${targetYear}! Bab dinamis ditandai 'Perlu Review'.`);
-    }
-
-    function openResetModal() {
-      openModal("reset-modal");
-    }
-
-    function executeResetDemo() {
-      localStorage.removeItem(STORAGE_KEY);
-      appState = getDefaultAppData();
-      persistKurgenState();
-
-      renderYearSelector();
-      renderAllViews();
-      closeModal("reset-modal");
-      showToast("Data berhasil dikembalikan ke pengaturan awal.");
-    }
-
-    // Helper Modal & Escape HTML
-    function openModal(id) {
-      const m = document.getElementById(id);
-      if (!m) return;
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-    }
-
-    function closeModal(id) {
-      const m = document.getElementById(id);
-      if (!m) return;
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-    }
-
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
-  </script>
-</body>
-</html>
+        const normalized = normalizeKurgenState(stateObj);
+        if (!normalized) return;
+        appState = normalized;
+        localStorage
