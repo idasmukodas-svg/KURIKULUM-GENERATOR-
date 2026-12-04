@@ -1864,105 +1864,164 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
       '{{tabel_kalender}}'
     ];
 
-    function renderChapterEditor() {
-      const chapters = getCurrentYearData().chapters;
-      if (activeChapterIndex >= chapters.length) activeChapterIndex = 0;
+    const AVAILABLE_VARIABLES = [
+  '{{tahun_ajaran}}',
+  '{{nama_sekolah}}',
+  '{{npsn}}',
+  '{{alamat}}',
+  '{{kabupaten}}',
+  '{{nama_kepsek}}',
+  '{{nama_wakasek}}',
+  '{{nama_komite}}',
+  '{{nama_pengawas}}',
+  '{{total_siswa}}',
+  '{{total_rombel}}',
+  '{{rombel_7}}',
+  '{{rombel_8}}',
+  '{{rombel_9}}',
+  '{{tabel_struktur_kurikulum}}',
+  '{{tabel_gtk}}',
+  '{{tabel_kalender}}'
+];
 
-      // Render Daftar Bab di Sidebar
-      const listEl = document.getElementById('chapter-list');
-      listEl.innerHTML = chapters.map((ch, idx) => {
-        const isActive = idx === activeChapterIndex;
-        const typeBadge = ch.type === 'dinamis'
-          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Dinamis</span>`
-          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Statis</span>`;
-        const reviewDot = ch.needsReview
-          ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600"><i class="fa-solid fa-circle text-[7px]"></i> Perlu Review</span>`
-          : `<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><i class="fa-solid fa-check"></i> Siap</span>`;
+function renderChapterSidebarList(chapters) {
+  const listEl = document.getElementById('chapter-list');
+  if (!listEl) return;
 
-        return `
-          <button onclick="selectChapter(${idx})" class="w-full text-left p-3 rounded-xl border transition ${isActive ? 'bg-indigo-50/80 border-indigo-400 shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              ${typeBadge}
-              ${reviewDot}
-            </div>
-            <div class="text-xs font-bold ${isActive ? 'text-indigo-950' : 'text-slate-800'} line-clamp-2">${escapeHtml(ch.title)}</div>
-          </button>
-        `;
-      }).join('');
+  listEl.innerHTML = chapters.map((ch, idx) => {
+    const isActive = idx === activeChapterIndex;
+    const typeBadge = ch.type === 'dinamis'
+      ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Dinamis</span>`
+      : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Statis</span>`;
+    const reviewDot = ch.needsReview
+      ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600"><i class="fa-solid fa-circle text-[7px]"></i> Perlu Review</span>`
+      : `<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><i class="fa-solid fa-check"></i> Siap</span>`;
 
-      // Render Variable Chips
-      document.getElementById('variable-chips').innerHTML = AVAILABLE_VARIABLES.map(v =>
-        `<button type="button" onclick="insertVariableToEditor('${v}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-600 text-indigo-800 hover:text-white border border-indigo-200 text-[11px] font-mono font-medium transition shadow-2xs">${v}</button>`
-      ).join('');
+    return `
+      <button type="button" data-chapter-btn="${idx}" onclick="selectChapter(${idx})" class="w-full text-left p-3 rounded-xl border transition ${isActive ? 'bg-indigo-50/80 border-indigo-400 shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          ${typeBadge}
+          ${reviewDot}
+        </div>
+        <div data-chapter-label="${idx}" class="text-xs font-bold ${isActive ? 'text-indigo-950' : 'text-slate-800'} line-clamp-2">${escapeHtml(ch.title || '')}</div>
+      </button>
+    `;
+  }).join('');
+}
 
-      // Populate Active Chapter Form
-      const activeCh = chapters[activeChapterIndex];
-      document.getElementById('editor-chapter-title').textContent = activeCh.title;
-      document.getElementById('editor-title-input').value = activeCh.title;
-      document.getElementById('editor-content-textarea').value = activeCh.content;
+function renderChapterEditor() {
+  const yearData = typeof getCurrentYearData === 'function' ? getCurrentYearData() : null;
+  const chapters = Array.isArray(yearData?.chapters) ? yearData.chapters : [];
+  if (!chapters.length) return;
 
-      const chBadge = document.getElementById('editor-chapter-badge');
-      if (activeCh.type === 'dinamis') {
-        chBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
-        chBadge.textContent = 'Bab Dinamis (Wajib Tinjau Tahunan)';
-      } else {
-        chBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
-        chBadge.textContent = 'Bab Statis (Tetap)';
-      }
+  if (activeChapterIndex < 0 || activeChapterIndex >= chapters.length) {
+    activeChapterIndex = 0;
+  }
 
-      const revBadge = document.getElementById('editor-review-status');
-      const revBtn = document.getElementById('btn-mark-reviewed');
-      if (activeCh.needsReview) {
-        revBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200';
-        revBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Perlu Review Tahun Ini';
-        revBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition';
-        revBtn.innerHTML = '<i class="fa-solid fa-check-double"></i><span>Tandai Sudah Direview</span>';
-      } else {
-        revBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
-        revBadge.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>Sudah Direview';
-        revBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition';
-        revBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span>Tandai Perlu Review</span>';
-      }
+  renderChapterSidebarList(chapters);
+
+  const chipsEl = document.getElementById('variable-chips');
+  if (chipsEl) {
+    chipsEl.innerHTML = AVAILABLE_VARIABLES.map((v) => {
+      const safeAttr = escapeHtml(v);
+      return `<button type="button" onclick="insertVariableToEditor('${safeAttr}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-600 text-indigo-800 hover:text-white border border-indigo-200 text-[11px] font-mono font-medium transition shadow-2xs">${safeAttr}</button>`;
+    }).join('');
+  }
+
+  const activeCh = chapters[activeChapterIndex];
+  const headingEl = document.getElementById('editor-chapter-title');
+  const titleInput = document.getElementById('editor-title-input');
+  const contentTextarea = document.getElementById('editor-content-textarea');
+
+  if (headingEl) headingEl.textContent = activeCh.title || '';
+  if (titleInput && document.activeElement !== titleInput) {
+    titleInput.value = activeCh.title || '';
+  }
+  if (contentTextarea && document.activeElement !== contentTextarea) {
+    contentTextarea.value = activeCh.content || '';
+  }
+
+  const chBadge = document.getElementById('editor-chapter-badge');
+  if (chBadge) {
+    if (activeCh.type === 'dinamis') {
+      chBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+      chBadge.textContent = 'Bab Dinamis (Wajib Tinjau Tahunan)';
+    } else {
+      chBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+      chBadge.textContent = 'Bab Statis (Tetap)';
     }
+  }
 
-    function selectChapter(idx) {
-      activeChapterIndex = idx;
-      renderChapterEditor();
+  const revBadge = document.getElementById('editor-review-status');
+  const revBtn = document.getElementById('btn-mark-reviewed');
+  if (revBadge && revBtn) {
+    if (activeCh.needsReview) {
+      revBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200';
+      revBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Perlu Review Tahun Ini';
+      revBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition';
+      revBtn.innerHTML = '<i class="fa-solid fa-check-double"></i><span>Tandai Sudah Direview</span>';
+    } else {
+      revBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      revBadge.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>Sudah Direview';
+      revBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition';
+      revBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span>Tandai Perlu Review</span>';
     }
+  }
+}
 
-    function updateChapterTitle(val) {
-      getCurrentYearData().chapters[activeChapterIndex].title = val;
-      document.getElementById('editor-chapter-title').textContent = val;
-      saveState();
-      renderChapterEditor();
-    }
+function selectChapter(idx) {
+  const chapters = getCurrentYearData()?.chapters || [];
+  if (idx < 0 || idx >= chapters.length) return;
+  activeChapterIndex = idx;
+  renderChapterEditor();
+}
 
-    function updateChapterContent(val) {
-      getCurrentYearData().chapters[activeChapterIndex].content = val;
-      saveState();
-    }
+function updateChapterTitle(val) {
+  const chapters = getCurrentYearData()?.chapters || [];
+  const ch = chapters[activeChapterIndex];
+  if (!ch) return;
+  ch.title = val;
 
-    function toggleChapterReviewed() {
-      const ch = getCurrentYearData().chapters[activeChapterIndex];
-      ch.needsReview = !ch.needsReview;
-      saveState();
-      renderChapterEditor();
-      updateStatusBanner();
-      showToast(ch.needsReview ? 'Bab ditandai perlu direview.' : 'Bab ditandai sudah direview!');
-    }
+  const headingEl = document.getElementById('editor-chapter-title');
+  if (headingEl) headingEl.textContent = val;
 
-    function insertVariableToEditor(tag) {
-      const textarea = document.getElementById('editor-content-textarea');
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const text = textarea.value;
-      textarea.value = text.substring(0, start) + tag + text.substring(end);
-      textarea.focus();
-      textarea.selectionStart = textarea.selectionEnd = start + tag.length;
-      updateChapterContent(textarea.value);
-      showToast(`Variabel ${tag} disisipkan.`);
-    }
+  const sidebarLabel = document.querySelector(`[data-chapter-label="${activeChapterIndex}"]`);
+  if (sidebarLabel) sidebarLabel.textContent = val;
 
+  saveState();
+}
+
+function updateChapterContent(val) {
+  const chapters = getCurrentYearData()?.chapters || [];
+  const ch = chapters[activeChapterIndex];
+  if (!ch) return;
+  ch.content = val;
+  saveState();
+}
+
+function toggleChapterReviewed() {
+  const chapters = getCurrentYearData()?.chapters || [];
+  const ch = chapters[activeChapterIndex];
+  if (!ch) return;
+  ch.needsReview = !ch.needsReview;
+  saveState();
+  renderChapterEditor();
+  if (typeof updateStatusBanner === 'function') updateStatusBanner();
+  showToast(ch.needsReview ? 'Bab ditandai perlu direview.' : 'Bab ditandai sudah direview!');
+}
+
+function insertVariableToEditor(tag) {
+  const textarea = document.getElementById('editor-content-textarea');
+  if (!textarea) return;
+  const start = textarea.selectionStart ?? textarea.value.length;
+  const end = textarea.selectionEnd ?? textarea.value.length;
+  const text = textarea.value;
+  textarea.value = text.substring(0, start) + tag + text.substring(end);
+  textarea.focus();
+  textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+  updateChapterContent(textarea.value);
+  showToast(`Variabel ${tag} disisipkan.`);
+}
     // =========================================================================
     // TAB 3: RENDER DOKUMEN 1 LENGKAP & EXPORT WORD
     // =========================================================================
