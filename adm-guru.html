@@ -865,103 +865,128 @@
       return state.journals[key];
     }
 
-    function getGradeBundleForContext() {
-      const key = getContextKey();
-      if (!state.grades[key]) {
-        state.grades[key] = {
-          kktp: 75,
-          bobotFormatif: 40,
-          bobotSlm: 30,
-          bobotSas: 30,
-          scores: {}
-        };
-      }
-      return state.grades[key];
+    function decodeBase64UrlUtf8(base64UrlStr) {
+  let base64 = base64UrlStr.replace(/-/g, '+').replace(/_/g, '/');
+  while (base64.length % 4) base64 += '=';
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function normalizeContextText(val) {
+  return String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^kelas\s+/i, '')
+    .replace(/\s+/g, ' ');
+}
+
+function terapkanPayloadNilaiCBT(payload) {
+  if (!payload || !Array.isArray(payload.scores) || !payload.scores.length) return 0;
+
+  if (payload.tahunAjaran && state.tahunAjaran !== payload.tahunAjaran) {
+    const hasTa = Array.from(document.getElementById('select-tahun-ajaran')?.options || [])
+      .some((opt) => opt.value === payload.tahunAjaran);
+    if (hasTa) state.tahunAjaran = payload.tahunAjaran;
+  }
+
+  if (payload.kelas && Array.isArray(state.kelasList)) {
+    const matchKelas = state.kelasList.find(
+      (k) => normalizeContextText(k) === normalizeContextText(payload.kelas)
+    );
+    if (matchKelas) state.selectedKelas = matchKelas;
+  }
+
+  if (payload.mapel && Array.isArray(state.mapelList)) {
+    const matchMapel = state.mapelList.find(
+      (m) => normalizeContextText(m) === normalizeContextText(payload.mapel)
+    );
+    if (matchMapel) state.selectedMapel = matchMapel;
+  }
+
+  if (typeof populateHeaderSelectors === 'function') {
+    populateHeaderSelectors();
+  }
+
+  const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+  const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : null;
+  if (!bundle || !students.length) return 0;
+
+  bundle.scores = bundle.scores || {};
+  const judulKey = normalizeContextText(payload.judulUjian || 'SAS');
+  const isSas = judulKey.includes('sas') || judulKey.includes('pas') || judulKey.includes('akhir');
+  const isSlm = judulKey.includes('slm') || judulKey.includes('sts') || judulKey.includes('tengah') || judulKey.includes('lingkup');
+
+  let matchedCount = 0;
+
+  payload.scores.forEach((item) => {
+    const nisnKey = String(item.nisn || '').trim();
+    const namaKey = normalizeContextText(item.nama);
+    const nilaiAngka = Number(item.nilai);
+    if (Number.isNaN(nilaiAngka)) return;
+
+    const student = students.find((s) => {
+      const sNisn = String(s.nisn || s.nis || '').trim();
+      const sNama = normalizeContextText(s.nama || s.namaSiswa);
+      if (nisnKey && sNisn && nisnKey === sNisn) return true;
+      if (namaKey && sNama && namaKey === sNama) return true;
+      return false;
+    });
+
+    if (!student) return;
+
+    const studentKey = String(student.id ?? student.nisn ?? student.nama);
+    const prev = bundle.scores[studentKey];
+    const entry = (prev && typeof prev === 'object' && !Array.isArray(prev))
+      ? prev
+      : { formatif: [], slm: null, sas: null, nilai: null };
+
+    if (isSas) {
+      entry.sas = nilaiAngka;
+    } else if (isSlm) {
+      entry.slm = nilaiAngka;
+    } else {
+      entry.formatif = Array.isArray(entry.formatif) ? entry.formatif : [];
+      entry.formatif.push(nilaiAngka);
     }
+    entry.nilai = nilaiAngka;
 
-    // Toast Notification
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const style = type === 'success'
-        ? 'bg-slate-900 text-white border-slate-700'
-        : type === 'warning'
-        ? 'bg-amber-600 text-white border-amber-500'
-        : 'bg-rose-600 text-white border-rose-500';
-      const icon = type === 'success'
-        ? 'fa-circle-check text-emerald-400'
-        : type === 'warning'
-        ? 'fa-triangle-exclamation text-amber-200'
-        : 'fa-circle-xmark text-rose-200';
-      el.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-medium transition-all duration-300 ${style}`;
-      el.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${escapeHtml(msg)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(6px)';
-        setTimeout(() => el.remove(), 300);
-      }, 3000);
-    }
+    bundle.scores[studentKey] = entry;
+    matchedCount++;
+  });
 
-    // Populate Header & Dropdowns
-    function populateHeaderSelectors() {
-      document.getElementById('header-guru-nama').textContent = state.teacher.nama;
-      document.getElementById('header-guru-nip').textContent = `NIP/NIY: ${state.teacher.nip || '-'}`;
-      document.getElementById('select-tahun-ajaran').value = state.tahunAjaran;
+  if (typeof saveState === 'function') {
+    saveState();
+  }
+  if (typeof renderAll === 'function') {
+    renderAll();
+  }
 
-      const kelasSelect = document.getElementById('select-kelas');
-      kelasSelect.innerHTML = state.kelasList.map(k =>
-        `<option value="${escapeHtml(k)}" ${k === state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`
-      ).join('');
+  return matchedCount;
+}
 
-      const mapelSelect = document.getElementById('select-mapel');
-      mapelSelect.innerHTML = state.mapelList.map(m =>
-        `<option value="${escapeHtml(m)}" ${m === state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`
-      ).join('');
-    }
+(function initCbtHashReceiver() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#cbt=')) return;
 
-    function changeTahunAjaran(val) {
-      state.tahunAjaran = val;
-      saveState();
-      resetJurnalForm();
-      renderAll();
-      showToast(`Tahun Pelajaran diubah ke ${val}`);
-    }
+  try {
+    const payload = decodeBase64UrlUtf8(hash.slice(5));
+    const count = terapkanPayloadNilaiCBT(payload);
+    history.replaceState(null, '', window.location.pathname + window.location.search);
 
-    function handleFilterChange() {
-      state.selectedKelas = document.getElementById('select-kelas').value;
-      state.selectedMapel = document.getElementById('select-mapel').value;
-      saveState();
-      resetJurnalForm();
-      renderAll();
-      showToast(`Menampilkan ${state.selectedKelas} — ${state.selectedMapel}`);
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
-        b.classList.add('text-slate-600', 'hover:bg-slate-100');
-      });
-
-      document.getElementById(`panel-${tab}`).classList.remove('hidden');
-      const btn = document.getElementById(`tab-btn-${tab}`);
-      btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
-      btn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
-
-      if (tab === 'cetak') {
-        renderOfficialPrintDocument();
-      } else if (tab === 'nilai') {
-        renderGradesTable();
-      }
-    }
-
-    function renderAll() {
-      renderAttendanceChecklist();
-      renderJurnalHistory();
-      renderGradesTable();
-      renderOfficialPrintDocument();
-    }
+    const msg = count > 0
+      ? `Berhasil memasukkan ${count} nilai (${payload.mapel || '-'} - ${payload.kelas || '-'}) ke daftar nilai.`
+      : 'Data CBT diterima, namun belum ada siswa yang cocok di kelas aktif.';
+    showToast(msg, count > 0 ? 'success' : 'warning');
+  } catch (err) {
+    console.error('Gagal memproses hash nilai CBT:', err);
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    showToast('Format data nilai CBT pada URL tidak valid.', 'error');
+  }
+})();
 
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
