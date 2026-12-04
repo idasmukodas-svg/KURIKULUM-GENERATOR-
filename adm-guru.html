@@ -2756,7 +2756,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updatedAt: serverTimestamp()
       };
 
-      // Pertahankan field konteks mapel (bobotFormatif, bobotSas, bobotSlm, kktp, scores) jika sudah ada
+// Pertahankan field konteks mapel (bobotFormatif, bobotSas, bobotSlm, kktp, scores) jika sudah ada
       if (state.activeContextKey && state.activeContextData) {
         payload[state.activeContextKey] = state.activeContextData;
       }
@@ -2774,10 +2774,75 @@ document.addEventListener('DOMContentLoaded', () => {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (_) {}
       }
+
+      markActiveTeacherCheckedInSync();
     } catch (err) {
       console.warn("Sinkronisasi Firestore tertunda:", err);
     } finally {
       isSyncingAdmGuru = false;
+    }
+  }
+
+  function renderSyncIndicator(message = "", isWarning = false) {
+    const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
+    if (!anchor) return;
+
+    let badge = document.getElementById("adm-sync-status-badge");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.id = "adm-sync-status-badge";
+      anchor.appendChild(badge);
+    }
+
+    badge.className = isWarning
+      ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+      : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+    badge.textContent = message || "Sync GTK Aktif";
+  }
+
+  function markActiveTeacherCheckedInSync() {
+    const syncedList =
+      typeof window.readGtkFromSharedSync === "function"
+        ? window.readGtkFromSharedSync()
+        : null;
+
+    if (!Array.isArray(syncedList) || syncedList.length === 0) {
+      renderSyncIndicator("Sync GTK: Kosong", true);
+      return;
+    }
+
+    const rawNama =
+      profile?.nama ||
+      profile?.name ||
+      document.getElementById("userNama")?.textContent ||
+      "";
+    const activeNameKey = normalizeNameKey(rawNama);
+
+    let matched = false;
+    let changed = false;
+
+    const updated = syncedList.map((item) => {
+      if (activeNameKey && normalizeNameKey(item.nama) === activeNameKey) {
+        matched = true;
+        if (item.checked !== true) {
+          changed = true;
+          return { ...item, checked: true };
+        }
+      }
+      return item;
+    });
+
+    if (changed && typeof window.saveGtkCheckboxToSharedSync === "function") {
+      window.saveGtkCheckboxToSharedSync(updated);
+    }
+
+    const checkedCount = updated.filter((g) => Boolean(g.checked)).length;
+    if (!activeNameKey) {
+      renderSyncIndicator(`Sync GTK: ${checkedCount}/${updated.length} aktif`, true);
+    } else if (matched) {
+      renderSyncIndicator(`Sync GTK: ${checkedCount}/${updated.length} aktif`, false);
+    } else {
+      renderSyncIndicator(`Sync GTK: ${checkedCount}/${updated.length} (nama belum cocok)`, true);
     }
   }
 
@@ -2786,14 +2851,14 @@ document.addEventListener('DOMContentLoaded', () => {
   window.saveGtkCheckboxToSharedSync = saveGtkCheckboxToSharedSync;
   window.mergeGtkWithSharedSync = mergeGtkWithSharedSync;
   window.handleAdmGtkCheckboxChange = handleAdmGtkCheckboxChange;
+  window.markActiveTeacherCheckedInSync = markActiveTeacherCheckedInSync;
 
   window.addEventListener("storage", (event) => {
     if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
+      markActiveTeacherCheckedInSync();
       if (typeof window.onSharedGtkSyncUpdated === "function") {
         window.onSharedGtkSyncUpdated(readGtkFromSharedSync() || []);
       }
-    }
-    if (event.key === SHARED_KOSP_ADMIN_KEY || !event.key) {
       if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
         syncAdmGuruToFirestore(false);
       }
@@ -2803,86 +2868,11 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener("online", () => {
     syncAdmGuruToFirestore(false);
   });
-  function markActiveTeacherCheckedInSync() {
-  const syncedList = readGtkFromSharedSync();
-  if (!Array.isArray(syncedList) || syncedList.length === 0) return;
 
-  const activeNameKey = normalizeNameKey(
-    profile?.nama ||
-    document.getElementById("userNama")?.textContent ||
-    ""
-  );
-  if (!activeNameKey) return;
-
-  let changed = false;
-  const updated = syncedList.map((item) => {
-    if (normalizeNameKey(item.nama) === activeNameKey && item.checked !== true) {
-      changed = true;
-      return { ...item, checked: true };
-    }
-    return item;
-  });
-
-  if (changed) {
-    saveGtkCheckboxToSharedSync(updated);
-  }
-}
-  function renderSyncIndicator(message = "") {
-  let badge = document.getElementById("adm-sync-status-badge");
-  if (!badge) {
-    const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
-    if (!anchor) return;
-    badge = document.createElement("span");
-    badge.id = "adm-sync-status-badge";
-    badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-    anchor.appendChild(badge);
-  }
-  badge.textContent = message || "Sync GTK Aktif";
-}
-
-function markActiveTeacherCheckedInSync() {
-  const syncedList = readGtkFromSharedSync();
-  if (!Array.isArray(syncedList) || syncedList.length === 0) {
-    renderSyncIndicator("Sync GTK: Kosong");
-    return;
-  }
-
-  const activeNameKey = normalizeNameKey(
-    profile?.nama ||
-    document.getElementById("userNama")?.textContent ||
-    ""
-  );
-
-  let matched = false;
-  let changed = false;
-  const updated = syncedList.map((item) => {
-    if (activeNameKey && normalizeNameKey(item.nama) === activeNameKey) {
-      matched = true;
-      if (item.checked !== true) {
-        changed = true;
-        return { ...item, checked: true };
-      }
-    }
-    return item;
-  });
-
-  if (changed) {
-    saveGtkCheckboxToSharedSync(updated);
-  }
-
-  const checkedCount = updated.filter((g) => Boolean(g.checked)).length;
-  renderSyncIndicator(
-    matched
-      ? `Sync GTK: ${checkedCount}/${updated.length} aktif`
-      : `Sync GTK: ${checkedCount}/${updated.length} (nama belum cocok)`
-  );
-}
-
-// Jalankan saat halaman siap
-markActiveTeacherCheckedInSync();
-
-// Jalankan setelah profile dimuat dan setiap kali sync ke Firestore berhasil
-markActiveTeacherCheckedInSync();
+  // Jalankan setelah DOM & profil siap agar #userNama dan #btn-kembali-kosp sudah terisi
+  setTimeout(() => {
+    markActiveTeacherCheckedInSync();
+  }, 0);
 
   if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
     syncAdmGuruToFirestore(false);
