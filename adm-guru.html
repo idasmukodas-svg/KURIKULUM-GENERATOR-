@@ -2299,66 +2299,75 @@ function syncStudentIdentityFromCbt(student, cbtItem) {
 }
     
 function importBulkStudents() {
-  const textarea = document.getElementById('bulk-students-textarea') || document.getElementById('bulk-student-names');
+  const textarea = document.getElementById('bulk-student-names') || document.getElementById('bulk-students-textarea');
   const raw = textarea ? textarea.value : '';
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
-  if (lines.length === 0) {
+  if (!lines.length) {
     showToast('Masukkan minimal satu baris nama siswa.', 'warning');
     return;
   }
 
-  const list = ensureClassStudents(state.selectedKelas);
+  const fallbackKelas = state.selectedKelas || 'Kelas IX-A';
   let addedCount = 0;
+
   lines.forEach((line, idx) => {
+    let nisn = '';
     let nis = '-';
-    let nama = line;
-    if (line.includes(' - ')) {
-      const parts = line.split(' - ');
-      nis = parts[0].trim() || '-';
+    let nama = line.replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+
+    if (line.includes('\t')) {
+      const cols = line.split('\t').map((c) => c.trim()).filter(Boolean);
+      const lastCol = cols[cols.length - 1] || '';
+      if (/^\d{5,}$/.test(lastCol)) {
+        nisn = lastCol;
+        nis = lastCol;
+        nama = cols.slice(0, -1).join(' ').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+      } else if (/^\d{5,}$/.test(cols[0] || '')) {
+        nisn = cols[0];
+        nis = cols[0];
+        nama = (cols[1] || '').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+      }
+    } else if (/^(.*?)\s+(\d{5,})$/.test(nama)) {
+      const match = nama.match(/^(.*?)\s+(\d{5,})$/);
+      nama = (match[1] || '').trim();
+      nisn = (match[2] || '').trim();
+      nis = nisn || '-';
+    } else if (nama.includes(' - ')) {
+      const parts = nama.split(' - ');
+      nisn = (parts[0] || '').trim();
+      nis = nisn || '-';
       nama = parts.slice(1).join(' - ').trim();
-    } else if (line.includes('\t')) {
-      const parts = line.split('\t');
-      nis = parts[0].trim() || '-';
-      nama = parts.slice(1).join(' ').trim();
     }
 
-    nama = nama.replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
-    if (nama) {
-      const id = `st-${Date.now()}-${idx}`;
-      list.push({ id, nis, nama });
-      if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
-        currentAttendanceDraft[id] = 'H';
-      }
-      addedCount++;
+    if (!nama) return;
+
+    const list = ensureClassStudents(fallbackKelas);
+    const id = `st-${Date.now()}-${idx}`;
+    list.push({ id, nisn, nis, nama });
+
+    if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
+      currentAttendanceDraft[id] = 'H';
     }
+    addedCount++;
   });
 
-  if (textarea) textarea.value = '';
-
-  markDirtyAndSave();
-  renderModalStudentList();
-  renderStudentManagerList();
-  renderAll();
-  showToast(`${addedCount} siswa berhasil ditambahkan ke ${state.selectedKelas}.`);
-}
-
-function removeStudentFromClass(studentId) {
-  const targetClass = state.selectedKelas || 'Kelas IX-A';
-  state.studentsByClass[targetClass] = (state.studentsByClass[targetClass] || []).filter(
-    (s, idx) => String(s?.id ?? idx) !== String(studentId)
-  );
-  if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
-    delete currentAttendanceDraft[studentId];
+  if (addedCount === 0) {
+    showToast('Tidak ada nama siswa valid yang bisa disimpan.', 'warning');
+    return;
   }
 
-  markDirtyAndSave();
-  renderModalStudentList();
-  renderStudentManagerList();
-  renderAll();
-  showToast('Siswa dihapus dari daftar kelas.');
-}
+  if (textarea) textarea.value = '';
+  if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
+  else saveState();
 
+  populateHeaderSelectors();
+  if (typeof renderModalStudentList === 'function') renderModalStudentList();
+  if (typeof renderStudentManagerList === 'function') renderStudentManagerList();
+  if (typeof renderAll === 'function') renderAll();
+  showToast(`${addedCount} siswa berhasil disimpan ke ${fallbackKelas}.`, 'success');
+}
+    
 function openAddMapelModal() {
   const input = document.getElementById('new-mapel-name');
   if (input) input.value = '';
