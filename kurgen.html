@@ -692,7 +692,6 @@
         <p class="text-xs text-slate-600 leading-relaxed">Tindakan ini akan mengembalikan data ke pengaturan awal <strong>SMP Plus An Nuur Singaparna Tahun Pelajaran 2026/2027</strong>. Lanjutkan?</p>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button type="button" onclick="executeResetDemo()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Reset Data</button>
         </div>
       </div>
     </div>
@@ -2106,17 +2105,7 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       openModal('reset-modal');
     }
 
-    function executeResetDemo() {
-      localStorage.removeItem(KURGEN_STORAGE_KEY);
-      appState = normalizeKurgenState(getDefaultAppData());
-      saveState();
-      renderYearSelector();
-      renderAllViews();
-      closeModal('reset-modal');
-      showToast('Data dikembalikan ke pengaturan awal.');
-    }
-
-    function openModal(id) {
+      function openModal(id) {
       const m = document.getElementById(id);
       if (!m) return;
       m.classList.remove('hidden');
