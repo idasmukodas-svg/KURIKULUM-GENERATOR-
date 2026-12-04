@@ -1014,7 +1014,11 @@
     });
   </script>
 
- // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
+<script>
+    const KURGEN_STORAGE_KEY = "kurgen_kosp_v1_data";
+    const ADM_GURU_STORAGE_KEY = "adm_guru_state_v1";
+
+    // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
     function getDefaultAppData() {
       return {
         activeYear: '2026/2027',
@@ -1169,6 +1173,44 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
       };
     }
 
+    // Helper Normalisasi & Escape HTML
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeContextText(val) {
+      return String(val ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/^kelas\s+/i, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function getAdmGuruContextKey(tahunAjaran, kelas, mapel) {
+      return `${String(tahunAjaran || '2026/2027').trim()}__${String(kelas || '').trim()}__${String(mapel || '').trim()}`;
+    }
+
+    function normalizeKurgenState(stateObj) {
+      if (!stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj)) {
+        return null;
+      }
+      const years = stateObj.years && typeof stateObj.years === 'object' && !Array.isArray(stateObj.years)
+        ? stateObj.years
+        : {};
+      const cleanYear = String(stateObj.activeYear ?? '').trim();
+      const activeYear = cleanYear || Object.keys(years)[0] || '2026/2027';
+      return {
+        ...stateObj,
+        activeYear,
+        years
+      };
+    }
+
     // State Global Aplikasi
     let appState = null;
     let activeChapterIndex = 0;
@@ -1176,7 +1218,10 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
 
     function writeLocalState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const normalized = normalizeKurgenState(appState);
+        if (!normalized) return;
+        appState = normalized;
+        localStorage.setItem(KURGEN_STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
       }
@@ -1184,8 +1229,9 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
 
     function readLocalState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
+        const raw = localStorage.getItem(KURGEN_STORAGE_KEY);
+        if (!raw) return null;
+        return normalizeKurgenState(JSON.parse(raw));
       } catch (e) {
         console.error('Gagal memuat state lokal:', e);
         return null;
@@ -1205,11 +1251,12 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
     async function loadState() {
       const localState = readLocalState();
 
-      if (window.kurgenAuthContext?.loadKurgenFromFirestore) {
+      if (typeof window.kurgenAuthContext?.loadKurgenFromFirestore === 'function') {
         try {
           const cloudState = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
-          if (cloudState && cloudState.years && Object.keys(cloudState.years).length > 0) {
-            appState = cloudState;
+          const normalizedCloud = normalizeKurgenState(cloudState);
+          if (normalizedCloud && Object.keys(normalizedCloud.years).length > 0) {
+            appState = normalizedCloud;
             writeLocalState();
             return;
           }
@@ -1218,22 +1265,24 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
         }
       }
 
-      if (localState && localState.years && Object.keys(localState.years).length > 0) {
+      if (localState && Object.keys(localState.years).length > 0) {
         appState = localState;
       } else {
-        appState = getDefaultAppData();
+        appState = normalizeKurgenState(getDefaultAppData());
         await saveState();
       }
     }
 
     async function saveState() {
-      if (!appState) return;
+      const normalized = normalizeKurgenState(appState);
+      if (!normalized) return;
+      appState = normalized;
       writeLocalState();
 
       const activeYear = appState.activeYear;
       const yearPayload = appState.years?.[activeYear];
 
-      if (activeYear && yearPayload && window.kurgenAuthContext?.saveYearToFirestore) {
+      if (activeYear && yearPayload && typeof window.kurgenAuthContext?.saveYearToFirestore === 'function') {
         try {
           await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
         } catch (err) {
@@ -1243,12 +1292,20 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
     }
 
     function getCurrentYearData() {
+      const normalized = normalizeKurgenState(appState);
+      if (!normalized) return null;
+      appState = normalized;
+      if (!appState.years[appState.activeYear]) {
+        const fallback = normalizeKurgenState(getDefaultAppData());
+        appState.years[appState.activeYear] = fallback.years['2026/2027'];
+      }
       return appState.years[appState.activeYear];
     }
 
     // Notifikasi Toast (Pengganti alert)
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
       const colors = type === 'success'
         ? 'bg-slate-900 text-white border-slate-700'
@@ -1262,7 +1319,7 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
         : 'fa-circle-xmark text-rose-200';
 
       toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-medium transition-all duration-300 ${colors}`;
-      toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${message}</span>`;
+      toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${escapeHtml(message)}</span>`;
       container.appendChild(toast);
 
       setTimeout(() => {
@@ -1272,63 +1329,67 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
       }, 3200);
     }
 
-    // Navigasi Tab
-function switchTab(tabKey) {
-  const targetKey = String(tabKey || '').trim();
-  if (!targetKey) return;
+    // Navigasi Tab sesuai struktur #tab-master, #tab-editor, #tab-preview
+    function switchTab(tabKey) {
+      const rawKey = String(tabKey || '').trim().toLowerCase();
+      const aliasMap = {
+        master: 'master',
+        editor: 'editor',
+        preview: 'preview',
+        pratinjau: 'preview',
+        cetak: 'preview'
+      };
+      const key = aliasMap[rawKey] || rawKey;
+      if (!key) return;
 
-  // Sesuaikan selector panel & tombol tab jika memakai id/class berbeda di kurgen.html
-  const panels = document.querySelectorAll('[id^="panel-"], .tab-panel');
-  panels.forEach((panel) => {
-    panel.classList.add('hidden');
-  });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
 
-  const activePanel =
-    document.getElementById(`panel-${targetKey}`) ||
-    document.getElementById(targetKey);
-  if (activePanel) {
-    activePanel.classList.remove('hidden');
-  }
+      const targetPanel = document.getElementById(`tab-${key}`) || document.getElementById(key);
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+      }
 
-  const buttons = document.querySelectorAll('[id^="tab-btn-"], .tab-btn');
-  buttons.forEach((btn) => {
-    btn.classList.remove('bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'text-white', 'shadow-sm');
-    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
-  });
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.remove('bg-indigo-600', 'bg-blue-600', 'bg-emerald-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+      });
 
-  const activeBtn =
-    document.getElementById(`tab-btn-${targetKey}`) ||
-    document.querySelector(`[data-tab="${targetKey}"]`);
-  if (activeBtn) {
-    activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
-    activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
-  }
+      const activeBtn = document.getElementById(`tab-btn-${key}`) || document.querySelector(`[data-tab="${key}"]`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+      }
 
-  if (targetKey === 'pratinjau' || targetKey === 'cetak') {
-    if (typeof renderOfficialPrintDocument === 'function') {
-      renderOfficialPrintDocument();
-    } else if (typeof renderPrintPreview === 'function') {
-      renderPrintPreview();
+      if (key === 'preview') {
+        if (typeof renderDocumentPreview === 'function') {
+          renderDocumentPreview();
+        } else if (typeof renderOfficialPrintDocument === 'function') {
+          renderOfficialPrintDocument();
+        }
+      } else if (key === 'editor' && typeof renderChapterEditor === 'function') {
+        renderChapterEditor();
+      }
     }
-  }
-}
 
-window.switchTab = switchTab;
+    window.switchTab = switchTab;
 
     // Render Dropdown Tahun Pelajaran
     function renderYearSelector() {
       const selector = document.getElementById('year-selector');
+      if (!selector || !appState?.years) return;
       const years = Object.keys(appState.years).sort();
       selector.innerHTML = years.map(y =>
-        `<option value="${y}" ${y === appState.activeYear ? 'selected' : ''}>${y}</option>`
+        `<option value="${escapeHtml(y)}" ${y === appState.activeYear ? 'selected' : ''}>${escapeHtml(y)}</option>`
       ).join('');
     }
 
     async function handleYearChange(newYear) {
-      appState.activeYear = newYear;
+      appState.activeYear = String(newYear || '').trim();
       await saveState();
       renderAllViews();
-      showToast(`Beralih ke Tahun Pelajaran ${newYear}`);
+      showToast(`Beralih ke Tahun Pelajaran ${appState.activeYear}`);
     }
 
     function renderAllViews() {
@@ -1337,25 +1398,30 @@ window.switchTab = switchTab;
       renderGtkTable();
       renderStrukturTable();
       renderKalenderTable();
-      renderChapterEditor();
-      renderDocumentPreview();
+      if (typeof renderChapterEditor === 'function') renderChapterEditor();
+      if (typeof renderDocumentPreview === 'function') renderDocumentPreview();
     }
 
     function updateStatusBanner() {
       const data = getCurrentYearData();
-      const id = data.identity;
+      if (!data) return;
+      const id = data.identity || {};
       const totalSiswa = Number(id.siswa_7 || 0) + Number(id.siswa_8 || 0) + Number(id.siswa_9 || 0);
-      const totalJp = data.gtk.reduce((sum, item) => sum + Number(item.jp || 0), 0);
-      const pendingReviewCount = data.chapters.filter(c => c.needsReview).length;
+      const totalJp = (data.gtk || []).reduce((sum, item) => sum + Number(item.jp || 0), 0);
+      const pendingReviewCount = (data.chapters || []).filter(c => c.needsReview).length;
 
-      document.getElementById('stat-total-siswa').textContent = totalSiswa;
-      document.getElementById('stat-total-gtk').textContent = data.gtk.length;
-      document.getElementById('stat-total-jp').textContent = `${totalJp} JP`;
+      const elSiswa = document.getElementById('stat-total-siswa');
+      const elGtk = document.getElementById('stat-total-gtk');
+      const elJp = document.getElementById('stat-total-jp');
+      if (elSiswa) elSiswa.textContent = totalSiswa;
+      if (elGtk) elGtk.textContent = (data.gtk || []).length;
+      if (elJp) elJp.textContent = `${totalJp} JP`;
 
       const badge = document.getElementById('review-counter-badge');
       const bannerTitle = document.getElementById('banner-title');
       const bannerDesc = document.getElementById('banner-desc');
       const bannerIcon = document.getElementById('banner-icon');
+      if (!badge || !bannerTitle || !bannerDesc || !bannerIcon) return;
 
       if (pendingReviewCount > 0) {
         badge.textContent = `${pendingReviewCount} Perlu Review`;
@@ -1377,7 +1443,9 @@ window.switchTab = switchTab;
     // TAB 1: IDENTITAS, GTK, STRUKTUR KURIKULUM, KALENDER
     // =========================================================================
     function renderIdentityForm() {
-      const id = getCurrentYearData().identity;
+      const data = getCurrentYearData();
+      if (!data) return;
+      const id = data.identity || {};
       document.querySelectorAll('[data-field]').forEach(input => {
         const field = input.getAttribute('data-field');
         input.value = id[field] !== undefined ? id[field] : '';
@@ -1385,17 +1453,22 @@ window.switchTab = switchTab;
     }
 
     function updateIdentity(inputEl) {
+      const data = getCurrentYearData();
+      if (!data || !inputEl) return;
       const field = inputEl.getAttribute('data-field');
       const val = inputEl.type === 'number' ? Number(inputEl.value) : inputEl.value;
-      getCurrentYearData().identity[field] = val;
+      data.identity[field] = val;
       saveState();
       updateStatusBanner();
     }
 
     // GTK CRUD
     function renderGtkTable() {
-      const gtkList = getCurrentYearData().gtk;
+      const data = getCurrentYearData();
       const tbody = document.getElementById('gtk-table-body');
+      const totalCell = document.getElementById('gtk-total-jp-cell');
+      if (!data || !tbody) return;
+      const gtkList = data.gtk || [];
       let totalJp = 0;
 
       if (gtkList.length === 0) {
@@ -1414,25 +1487,27 @@ window.switchTab = switchTab;
               <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(g.kelas)}</td>
               <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(g.tugas || '-')}</td>
               <td class="py-3 px-4 text-center">
-                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs">${g.jp} JP</span>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs">${Number(g.jp || 0)} JP</span>
               </td>
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1">
-                  <button onclick="openGtkModal(${idx})" title="Edit" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"><i class="fa-solid fa-pen"></i></button>
-                  <button onclick="deleteGtk(${idx})" title="Hapus" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"><i class="fa-solid fa-trash"></i></button>
+                  <button type="button" onclick="openGtkModal(${idx})" title="Edit" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"><i class="fa-solid fa-pen"></i></button>
+                  <button type="button" onclick="deleteGtk(${idx})" title="Hapus" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </td>
             </tr>
           `;
         }).join('');
       }
-      document.getElementById('gtk-total-jp-cell').textContent = `${totalJp} JP`;
+      if (totalCell) totalCell.textContent = `${totalJp} JP`;
     }
 
     function openGtkModal(index = -1) {
+      const data = getCurrentYearData();
+      if (!data) return;
       document.getElementById('gtk-edit-index').value = index;
-      if (index >= 0) {
-        const g = getCurrentYearData().gtk[index];
+      if (index >= 0 && data.gtk[index]) {
+        const g = data.gtk[index];
         document.getElementById('gtk-modal-title').textContent = 'Edit Data GTK & Beban Mengajar';
         document.getElementById('gtk-nama').value = g.nama;
         document.getElementById('gtk-nip').value = g.nip;
@@ -1449,10 +1524,12 @@ window.switchTab = switchTab;
         document.getElementById('gtk-tugas').value = '';
         document.getElementById('gtk-jp').value = 24;
       }
-      openModal('gtk-modal');
+      if (typeof openModal === 'function') openModal('gtk-modal');
     }
 
     function saveGtk() {
+      const data = getCurrentYearData();
+      if (!data) return;
       const idx = Number(document.getElementById('gtk-edit-index').value);
       const nama = document.getElementById('gtk-nama').value.trim();
       const mapel = document.getElementById('gtk-mapel').value.trim();
@@ -1468,22 +1545,23 @@ window.switchTab = switchTab;
         tugas: document.getElementById('gtk-tugas').value.trim() || '-',
         jp: Number(document.getElementById('gtk-jp').value || 0)
       };
-      const list = getCurrentYearData().gtk;
       if (idx >= 0) {
-        list[idx] = item;
+        data.gtk[idx] = item;
         showToast('Data GTK berhasil diperbarui.');
       } else {
-        list.push(item);
+        data.gtk.push(item);
         showToast('Data GTK baru berhasil ditambahkan.');
       }
       saveState();
       renderGtkTable();
       updateStatusBanner();
-      closeModal('gtk-modal');
+      if (typeof closeModal === 'function') closeModal('gtk-modal');
     }
 
     function deleteGtk(idx) {
-      getCurrentYearData().gtk.splice(idx, 1);
+      const data = getCurrentYearData();
+      if (!data) return;
+      data.gtk.splice(idx, 1);
       saveState();
       renderGtkTable();
       updateStatusBanner();
@@ -1492,14 +1570,16 @@ window.switchTab = switchTab;
 
     // STRUKTUR KURIKULUM CRUD
     function renderStrukturTable() {
-      const list = getCurrentYearData().struktur;
+      const data = getCurrentYearData();
       const tbody = document.getElementById('struktur-table-body');
+      if (!data || !tbody) return;
+      const list = data.struktur || [];
       let sumI7 = 0, sumP7 = 0, sumI8 = 0, sumP8 = 0, sumI9 = 0, sumP9 = 0;
 
       tbody.innerHTML = list.map((s, idx) => {
-        sumI7 += Number(s.intra7); sumP7 += Number(s.p5_7);
-        sumI8 += Number(s.intra8); sumP8 += Number(s.p5_8);
-        sumI9 += Number(s.intra9); sumP9 += Number(s.p5_9);
+        sumI7 += Number(s.intra7 || 0); sumP7 += Number(s.p5_7 || 0);
+        sumI8 += Number(s.intra8 || 0); sumP8 += Number(s.p5_8 || 0);
+        sumI9 += Number(s.intra9 || 0); sumP9 += Number(s.p5_9 || 0);
         return `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-2.5 px-4 text-center text-slate-500">${idx + 1}</td>
@@ -1507,13 +1587,13 @@ window.switchTab = switchTab;
             <td class="py-2.5 px-4 text-center">
               <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">${escapeHtml(s.kelompok)}</span>
             </td>
-            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${s.intra7}</strong> + <span class="text-indigo-600 font-semibold">${s.p5_7}</span> = <strong>${Number(s.intra7)+Number(s.p5_7)} JP</strong></td>
-            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${s.intra8}</strong> + <span class="text-indigo-600 font-semibold">${s.p5_8}</span> = <strong>${Number(s.intra8)+Number(s.p5_8)} JP</strong></td>
-            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${s.intra9}</strong> + <span class="text-indigo-600 font-semibold">${s.p5_9}</span> = <strong>${Number(s.intra9)+Number(s.p5_9)} JP</strong></td>
+            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${Number(s.intra7 || 0)}</strong> + <span class="text-indigo-600 font-semibold">${Number(s.p5_7 || 0)}</span> = <strong>${Number(s.intra7 || 0) + Number(s.p5_7 || 0)} JP</strong></td>
+            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${Number(s.intra8 || 0)}</strong> + <span class="text-indigo-600 font-semibold">${Number(s.p5_8 || 0)}</span> = <strong>${Number(s.intra8 || 0) + Number(s.p5_8 || 0)} JP</strong></td>
+            <td class="py-2.5 px-4 text-center text-xs"><strong class="text-slate-900">${Number(s.intra9 || 0)}</strong> + <span class="text-indigo-600 font-semibold">${Number(s.p5_9 || 0)}</span> = <strong>${Number(s.intra9 || 0) + Number(s.p5_9 || 0)} JP</strong></td>
             <td class="py-2.5 px-4 text-center">
               <div class="inline-flex items-center gap-1">
-                <button onclick="openStrukturModal(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"><i class="fa-solid fa-pen"></i></button>
-                <button onclick="deleteStruktur(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" onclick="openStrukturModal(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" onclick="deleteStruktur(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
               </div>
             </td>
           </tr>
@@ -1521,18 +1601,20 @@ window.switchTab = switchTab;
       }).join('') + `
         <tr class="bg-slate-50 font-bold text-xs text-slate-900 border-t border-slate-200">
           <td colspan="3" class="py-3 px-4 text-right uppercase">Total Beban Belajar per Minggu:</td>
-          <td class="py-3 px-4 text-center text-indigo-700">${sumI7} Intra + ${sumP7} P5 (${sumI7+sumP7} JP)</td>
-          <td class="py-3 px-4 text-center text-indigo-700">${sumI8} Intra + ${sumP8} P5 (${sumI8+sumP8} JP)</td>
-          <td class="py-3 px-4 text-center text-indigo-700">${sumI9} Intra + ${sumP9} P5 (${sumI9+sumP9} JP)</td>
+          <td class="py-3 px-4 text-center text-indigo-700">${sumI7} Intra + ${sumP7} P5 (${sumI7 + sumP7} JP)</td>
+          <td class="py-3 px-4 text-center text-indigo-700">${sumI8} Intra + ${sumP8} P5 (${sumI8 + sumP8} JP)</td>
+          <td class="py-3 px-4 text-center text-indigo-700">${sumI9} Intra + ${sumP9} P5 (${sumI9 + sumP9} JP)</td>
           <td></td>
         </tr>
       `;
     }
 
     function openStrukturModal(idx = -1) {
+      const data = getCurrentYearData();
+      if (!data) return;
       document.getElementById('struktur-edit-index').value = idx;
-      if (idx >= 0) {
-        const s = getCurrentYearData().struktur[idx];
+      if (idx >= 0 && data.struktur[idx]) {
+        const s = data.struktur[idx];
         document.getElementById('struktur-modal-title').textContent = 'Edit Mata Pelajaran';
         document.getElementById('struktur-mapel').value = s.mapel;
         document.getElementById('struktur-kelompok').value = s.kelompok;
@@ -1546,15 +1628,17 @@ window.switchTab = switchTab;
         document.getElementById('struktur-modal-title').textContent = 'Tambah Mata Pelajaran';
         document.getElementById('struktur-mapel').value = '';
         document.getElementById('struktur-kelompok').value = 'Wajib';
-        ['7','8','9'].forEach(k => {
+        ['7', '8', '9'].forEach(k => {
           document.getElementById(`struktur-intra-${k}`).value = 2;
           document.getElementById(`struktur-p5-${k}`).value = 1;
         });
       }
-      openModal('struktur-modal');
+      if (typeof openModal === 'function') openModal('struktur-modal');
     }
 
     function saveStruktur() {
+      const data = getCurrentYearData();
+      if (!data) return;
       const idx = Number(document.getElementById('struktur-edit-index').value);
       const mapel = document.getElementById('struktur-mapel').value.trim();
       if (!mapel) {
@@ -1571,21 +1655,22 @@ window.switchTab = switchTab;
         intra9: Number(document.getElementById('struktur-intra-9').value || 0),
         p5_9: Number(document.getElementById('struktur-p5-9').value || 0)
       };
-      const list = getCurrentYearData().struktur;
       if (idx >= 0) {
-        list[idx] = item;
+        data.struktur[idx] = item;
         showToast('Struktur kurikulum diperbarui.');
       } else {
-        list.push(item);
+        data.struktur.push(item);
         showToast('Mata pelajaran ditambahkan ke struktur kurikulum.');
       }
       saveState();
       renderStrukturTable();
-      closeModal('struktur-modal');
+      if (typeof closeModal === 'function') closeModal('struktur-modal');
     }
 
     function deleteStruktur(idx) {
-      getCurrentYearData().struktur.splice(idx, 1);
+      const data = getCurrentYearData();
+      if (!data) return;
+      data.struktur.splice(idx, 1);
       saveState();
       renderStrukturTable();
       showToast('Mata pelajaran dihapus dari struktur.');
@@ -1593,8 +1678,10 @@ window.switchTab = switchTab;
 
     // KALENDER PENDIDIKAN CRUD
     function renderKalenderTable() {
-      const list = getCurrentYearData().kalender;
+      const data = getCurrentYearData();
       const tbody = document.getElementById('kalender-table-body');
+      if (!data || !tbody) return;
+      const list = data.kalender || [];
       tbody.innerHTML = list.map((k, idx) => `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-2.5 px-4 text-center text-slate-500">${idx + 1}</td>
@@ -1603,8 +1690,8 @@ window.switchTab = switchTab;
           <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(k.ket)}</td>
           <td class="py-2.5 px-4 text-center">
             <div class="inline-flex items-center gap-1">
-              <button onclick="openKalenderModal(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"><i class="fa-solid fa-pen"></i></button>
-              <button onclick="deleteKalender(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
+              <button type="button" onclick="openKalenderModal(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" onclick="deleteKalender(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
             </div>
           </td>
         </tr>
@@ -1612,9 +1699,11 @@ window.switchTab = switchTab;
     }
 
     function openKalenderModal(idx = -1) {
+      const data = getCurrentYearData();
+      if (!data) return;
       document.getElementById('kalender-edit-index').value = idx;
-      if (idx >= 0) {
-        const k = getCurrentYearData().kalender[idx];
+      if (idx >= 0 && data.kalender[idx]) {
+        const k = data.kalender[idx];
         document.getElementById('kalender-modal-title').textContent = 'Edit Agenda Kalender';
         document.getElementById('kalender-waktu').value = k.waktu;
         document.getElementById('kalender-kegiatan').value = k.kegiatan;
@@ -1625,10 +1714,12 @@ window.switchTab = switchTab;
         document.getElementById('kalender-kegiatan').value = '';
         document.getElementById('kalender-ket').value = 'Semester Ganjil';
       }
-      openModal('kalender-modal');
+      if (typeof openModal === 'function') openModal('kalender-modal');
     }
 
     function saveKalender() {
+      const data = getCurrentYearData();
+      if (!data) return;
       const idx = Number(document.getElementById('kalender-edit-index').value);
       const waktu = document.getElementById('kalender-waktu').value.trim();
       const kegiatan = document.getElementById('kalender-kegiatan').value.trim();
@@ -1641,25 +1732,117 @@ window.switchTab = switchTab;
         kegiatan,
         ket: document.getElementById('kalender-ket').value.trim() || '-'
       };
-      const list = getCurrentYearData().kalender;
       if (idx >= 0) {
-        list[idx] = item;
+        data.kalender[idx] = item;
         showToast('Agenda kalender diperbarui.');
       } else {
-        list.push(item);
+        data.kalender.push(item);
         showToast('Agenda kalender ditambahkan.');
       }
       saveState();
       renderKalenderTable();
-      closeModal('kalender-modal');
+      if (typeof closeModal === 'function') closeModal('kalender-modal');
     }
 
     function deleteKalender(idx) {
-      getCurrentYearData().kalender.splice(idx, 1);
+      const data = getCurrentYearData();
+      if (!data) return;
+      data.kalender.splice(idx, 1);
       saveState();
       renderKalenderTable();
       showToast('Agenda kalender dihapus.');
     }
+
+    // Distribusi Rekap Nilai CBT ke Penyimpanan Admin Guru (adm_guru_state_v1)
+    function distribusikanNilaiKeAdmGuruStorage(rows, tahunAjaran = null) {
+      if (!Array.isArray(rows) || !rows.length) {
+        return { updated: 0, keys: [] };
+      }
+      const ta = String(tahunAjaran || appState?.activeYear || '2026/2027').trim();
+      let currentState = {};
+      try {
+        const raw = localStorage.getItem(ADM_GURU_STORAGE_KEY);
+        currentState = raw ? JSON.parse(raw) : {};
+      } catch (err) {
+        console.error('Gagal membaca state adm-guru dari localStorage:', err);
+        currentState = {};
+      }
+
+      currentState.grades = currentState.grades || {};
+      currentState.studentsByClass = currentState.studentsByClass || {};
+      const touchedKeys = new Set();
+      let updatedCount = 0;
+
+      rows.forEach((row) => {
+        const kelas = String(row.kelas ?? row['Kelas'] ?? '').trim();
+        const mapel = String(row.mataPelajaran ?? row.mapel ?? row['Mata Pelajaran'] ?? '').trim();
+        const nisnKey = String(row.nisn ?? row['NISN'] ?? '').trim();
+        const namaKey = normalizeContextText(row.namaSiswa ?? row.nama ?? row['Nama Siswa']);
+        const nilaiAngka = Number(row.nilai ?? row['Nilai']);
+        if (!kelas || !mapel || Number.isNaN(nilaiAngka)) return;
+
+        const ctxKey = getAdmGuruContextKey(ta, kelas, mapel);
+        touchedKeys.add(ctxKey);
+
+        if (!currentState.grades[ctxKey]) {
+          currentState.grades[ctxKey] = {
+            kktp: 75,
+            bobotFormatif: 40,
+            bobotSlm: 30,
+            bobotSas: 30,
+            scores: {}
+          };
+        }
+
+        const bundle = currentState.grades[ctxKey];
+        bundle.scores = bundle.scores || {};
+
+        const classKey = Object.keys(currentState.studentsByClass).find(
+          (k) => normalizeContextText(k) === normalizeContextText(kelas)
+        );
+        const students = classKey && Array.isArray(currentState.studentsByClass[classKey])
+          ? currentState.studentsByClass[classKey]
+          : [];
+
+        const matchedStudent = students.find((s) => {
+          const sNisn = String(s.nisn || s.nis || '').trim();
+          const sNama = normalizeContextText(s.nama || s.namaSiswa);
+          if (nisnKey && sNisn && nisnKey === sNisn) return true;
+          if (namaKey && sNama && namaKey === sNama) return true;
+          return false;
+        });
+
+        const studentKey = matchedStudent
+          ? String(matchedStudent.id ?? matchedStudent.nisn ?? matchedStudent.nama)
+          : (nisnKey || namaKey);
+        if (!studentKey) return;
+
+        const judulKey = normalizeContextText(row.judulUjian ?? row['Judul Ujian'] ?? 'SAS');
+        const isSas = judulKey.includes('sas') || judulKey.includes('pas') || judulKey.includes('akhir');
+        const isSlm = judulKey.includes('slm') || judulKey.includes('sts') || judulKey.includes('tengah') || judulKey.includes('lingkup');
+
+        const prev = bundle.scores[studentKey];
+        const entry = (prev && typeof prev === 'object' && !Array.isArray(prev))
+          ? prev
+          : { formatif: [], slm: null, sas: null, nilai: null };
+
+        if (isSas) {
+          entry.sas = nilaiAngka;
+        } else if (isSlm) {
+          entry.slm = nilaiAngka;
+        } else {
+          entry.formatif = Array.isArray(entry.formatif) ? entry.formatif : [];
+          entry.formatif.push(nilaiAngka);
+        }
+        entry.nilai = nilaiAngka;
+        bundle.scores[studentKey] = entry;
+        updatedCount++;
+      });
+
+      localStorage.setItem(ADM_GURU_STORAGE_KEY, JSON.stringify(currentState));
+      return { updated: updatedCount, keys: Array.from(touchedKeys) };
+    }
+  </script>
 
     // =========================================================================
     // TAB 2: EDITOR BAB KOSP (MODULAR)
