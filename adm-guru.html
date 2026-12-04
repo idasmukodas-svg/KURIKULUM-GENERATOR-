@@ -2702,13 +2702,20 @@ function toList(val) {
     .filter(Boolean);
 }
 
+function findPrintActionElement() {
+  return Array.from(document.querySelectorAll('button, a')).find((el) =>
+    /cetak|print/i.test(el.textContent || '')
+  );
+}
+
 function ensureKospBackButton() {
   let btn = document.getElementById('btn-kembali-kosp');
   if (!btn) {
-    const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
-      /cetak\s*\/\s*print/i.test(el.textContent || '')
-    );
-    const parent = printBtn?.parentElement;
+    const printBtn = findPrintActionElement();
+    const parent =
+      printBtn?.parentElement ||
+      document.querySelector('header .flex, nav .flex, body > div > div > div.flex') ||
+      document.body.firstElementChild;
     if (!parent) return null;
 
     btn = document.createElement('a');
@@ -2717,18 +2724,21 @@ function ensureKospBackButton() {
     btn.textContent = 'Kembali ke KOSP';
     btn.className =
       'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100';
-    parent.insertBefore(btn, printBtn);
+
+    if (printBtn && printBtn.parentNode === parent) {
+      parent.insertBefore(btn, printBtn);
+    } else {
+      parent.appendChild(btn);
+    }
   }
   btn.classList.remove('hidden');
-  btn.style.display = '';
+  btn.style.display = 'inline-flex';
   return btn;
 }
 
 function renderSyncIndicator(message = '', isWarning = false) {
   const kospBtn = ensureKospBackButton();
-  const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
-    /cetak\s*\/\s*print/i.test(el.textContent || '')
-  );
+  const printBtn = findPrintActionElement();
   const anchor = kospBtn?.parentElement || printBtn?.parentElement;
   if (!anchor) return;
 
@@ -2748,10 +2758,13 @@ function renderSyncIndicator(message = '', isWarning = false) {
 function ensureLogoutButton() {
   let btn = document.getElementById('btnLogout');
   if (!btn) {
-    const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
-      /cetak|print/i.test(el.textContent || '')
-    );
-    const parent = printBtn?.parentElement;
+    const printBtn = findPrintActionElement();
+    const kospBtn = document.getElementById('btn-kembali-kosp');
+    const parent =
+      printBtn?.parentElement ||
+      kospBtn?.parentElement ||
+      document.querySelector('header .flex, nav .flex, body > div > div > div.flex') ||
+      document.body.firstElementChild;
     if (!parent) return null;
 
     btn = document.createElement('button');
@@ -2772,6 +2785,8 @@ function ensureLogoutButton() {
 
     if (printBtn && printBtn.parentNode === parent) {
       printBtn.insertAdjacentElement('afterend', btn);
+    } else if (kospBtn && kospBtn.parentNode === parent) {
+      kospBtn.insertAdjacentElement('afterend', btn);
     } else {
       parent.appendChild(btn);
     }
@@ -2781,6 +2796,16 @@ function ensureLogoutButton() {
   btn.style.display = 'inline-flex';
   return btn;
 }
+
+function syncAdmHeaderControls() {
+  ensureKospBackButton();
+  ensureLogoutButton();
+  renderSyncIndicator();
+  if (typeof window.markActiveTeacherCheckedInSync === 'function') {
+    window.markActiveTeacherCheckedInSync();
+  }
+}
+
 function readGtkFromSharedSync() {
   try {
     const raw = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
@@ -2905,7 +2930,9 @@ Object.assign(window, {
   mergeGtkWithSharedSync,
   handleAdmGtkCheckboxChange,
   ensureKospBackButton,
+  ensureLogoutButton,
   renderSyncIndicator,
+  syncAdmHeaderControls,
   isTeacherNameMatch
 });
 
@@ -2918,6 +2945,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setDefaultJurnalFormValues();
   renderAll();
   switchTab('jurnal');
+  syncAdmHeaderControls();
 });
 
 function triggerSafeAdmGuruSync(force = false) {
@@ -2963,12 +2991,17 @@ window.addEventListener('online', () => {
   }
 });
 
-setTimeout(() => {
-  triggerSafeMarkTeacherChecked();
-  if (navigator.onLine && isAdmStateDirty()) {
-    triggerSafeAdmGuruSync(false);
-  }
-}, 0);
+(function keepAdmHeaderSyncReady() {
+  let attempts = 0;
+  const timer = setInterval(() => {
+    attempts++;
+    syncAdmHeaderControls();
+    if (navigator.onLine && isAdmStateDirty()) {
+      triggerSafeAdmGuruSync(false);
+    }
+    if (attempts >= 12) clearInterval(timer);
+  }, 300);
+})();
 </script>
 </body>
 </html>
