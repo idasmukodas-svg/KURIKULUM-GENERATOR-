@@ -2708,8 +2708,11 @@ function ensureKospBackButton() {
     const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
       /cetak|print/i.test(el.textContent || '')
     );
-    const parent = printBtn?.parentElement;
-    if (!parent) return null;
+    const fallbackHeader =
+      printBtn?.parentElement ||
+      document.querySelector('header .flex, nav .flex, .header-actions, body > div > div:first-child .flex');
+
+    if (!fallbackHeader) return null;
 
     btn = document.createElement('a');
     btn.id = 'btn-kembali-kosp';
@@ -2718,16 +2721,30 @@ function ensureKospBackButton() {
     btn.className =
       'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100';
 
-    if (printBtn && printBtn.parentNode === parent) {
-      parent.insertBefore(btn, printBtn);
+    if (printBtn && printBtn.parentNode === fallbackHeader) {
+      fallbackHeader.insertBefore(btn, printBtn);
     } else {
-      parent.appendChild(btn);
+      fallbackHeader.appendChild(btn);
     }
   }
+
   btn.classList.remove('hidden');
-  btn.style.display = '';
+  btn.style.display = 'inline-flex';
   return btn;
 }
+
+(function keepAdmHeaderSyncReady() {
+  let attempts = 0;
+  const timer = setInterval(() => {
+    attempts++;
+    if (typeof ensureKospBackButton === 'function') ensureKospBackButton();
+    if (typeof renderSyncIndicator === 'function') renderSyncIndicator();
+    if (typeof window.markActiveTeacherCheckedInSync === 'function') {
+      window.markActiveTeacherCheckedInSync();
+    }
+    if (attempts >= 10) clearInterval(timer);
+  }, 300);
+})();
 
 function renderSyncIndicator(message = '', isWarning = false) {
   const kospBtn = ensureKospBackButton();
