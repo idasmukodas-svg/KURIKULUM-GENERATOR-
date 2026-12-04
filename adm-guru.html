@@ -2776,12 +2776,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       markActiveTeacherCheckedInSync();
-    } catch (err) {
-      console.warn("Sinkronisasi Firestore tertunda:", err);
-    } finally {
-      isSyncingAdmGuru = false;
-    }
-  }
+  function normalizeNameKey(name) {
+  return String(name ?? "")
+    .toLowerCase()
+    .replace(/[.,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
   function renderSyncIndicator(message = "", isWarning = false) {
     const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
