@@ -435,18 +435,33 @@
           </div>
 
           <!-- Tombol Kelola Siswa & Export CSV -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openStudentManagerModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-sm transition">
-              <i class="fa-solid fa-user-plus"></i>
-              <span>Kelola / Impor Siswa</span>
-            </button>
-            <button type="button" onclick="exportGradesToCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
-              <i class="fa-solid fa-file-csv"></i>
-              <span>Ekspor CSV / Excel</span>
-            </button>
-          </div>
-        </div>
-      </div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+  <button
+    type="button"
+    onclick="downloadBukuIndukJsonTemplate()"
+    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200"
+  >
+    Template JSON
+  </button>
+  <button
+    type="button"
+    onclick="exportBukuIndukJson()"
+    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+  >
+    Ekspor JSON
+  </button>
+  <label
+    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer"
+  >
+    Impor JSON
+    <input
+      type="file"
+      accept=".json,application/json"
+      class="hidden"
+      onchange="if (this.files && this.files[0]) { importBukuIndukJsonFile(this.files[0], true); this.value = ''; }"
+    />
+  </label>
+</div>
 
       <!-- Tabel Input Nilai Interaktif -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1044,6 +1059,78 @@ function getDefaultState() {
     showToast(`Kelas "${targetClass}" telah dihapus.`, 'info');
   }
 
+function getActiveClassStudents() {
+  const activeClass =
+    (typeof state !== 'undefined' && state?.selectedKelas) || 'VII-A';
+  if (typeof getBukuIndukStudentsByClass === 'function') {
+    return getBukuIndukStudentsByClass(activeClass);
+  }
+  return [];
+}
+
+function addStudentToBukuIndukFromModal(nisInputId, namaInputId, renderListFn) {
+  const activeClass =
+    (typeof state !== 'undefined' && state?.selectedKelas) || 'VII-A';
+  const nisEl = document.getElementById(nisInputId);
+  const namaEl = document.getElementById(namaInputId);
+  const nama = String(namaEl?.value || '').trim();
+  const nis = String(nisEl?.value || '').trim();
+
+  if (!nama) {
+    if (typeof showToast === 'function') showToast('Masukkan nama siswa terlebih dahulu.', 'warning');
+    return;
+  }
+
+  upsertBukuIndukStudent(activeClass, {
+    id: `st-${Date.now()}`,
+    nis: nis || '-',
+    nisn: '',
+    nama
+  });
+
+  if (nisEl) nisEl.value = '';
+  if (namaEl) namaEl.value = '';
+
+  if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
+  if (typeof renderListFn === 'function') renderListFn();
+  if (typeof renderAll === 'function') renderAll();
+}
+
+function saveBulkStudentsToBukuIndukFromModal(textareaId, renderListFn) {
+  const activeClass =
+    (typeof state !== 'undefined' && state?.selectedKelas) || 'VII-A';
+  const ta = document.getElementById(textareaId);
+  const rawText = String(ta?.value || '');
+
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*\d+[\).\-\s]+/, '').trim())
+    .filter(Boolean);
+
+  if (!lines.length) {
+    if (typeof showToast === 'function') showToast('Tempelkan minimal 1 nama siswa.', 'warning');
+    return;
+  }
+
+  const existing = getBukuIndukStudentsByClass(activeClass);
+  const merged = [...existing];
+  lines.forEach((nama, idx) => {
+    merged.push({
+      id: `st-${Date.now()}-${idx}`,
+      nis: '-',
+      nisn: '',
+      nama
+    });
+  });
+
+  saveBukuIndukStudentsByClass(activeClass, merged);
+  if (ta) ta.value = '';
+
+  if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
+  if (typeof renderListFn === 'function') renderListFn();
+  if (typeof renderAll === 'function') renderAll();
+}
+    
   function getContextKey() {
     return `${state.tahunAjaran}__${state.selectedKelas}__${state.selectedMapel}`;
   }
