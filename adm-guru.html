@@ -2560,6 +2560,13 @@ function addNewMapel() {
   showToast(`Mata pelajaran "${name}" ditambahkan & dipilih.`);
 }
 
+function openResetConfirmModal() {
+  openModal('modal-reset');
+}
+
+function executeResetDemo() {
+  if (typeof STORAGE_KEY !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEY);
   }
   state = getDefaultState();
   ensureTeacherProfile();
@@ -2699,13 +2706,10 @@ function ensureKospBackButton() {
   let btn = document.getElementById('btn-kembali-kosp');
   if (!btn) {
     const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
-      /cetak|print/i.test(el.textContent || '')
+      /cetak\s*\/\s*print/i.test(el.textContent || '')
     );
-    const fallbackHeader =
-      printBtn?.parentElement ||
-      document.querySelector('header .flex, nav .flex, .header-actions, body > div > div:first-child .flex');
-
-    if (!fallbackHeader) return null;
+    const parent = printBtn?.parentElement;
+    if (!parent) return null;
 
     btn = document.createElement('a');
     btn.id = 'btn-kembali-kosp';
@@ -2713,31 +2717,12 @@ function ensureKospBackButton() {
     btn.textContent = 'Kembali ke KOSP';
     btn.className =
       'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100';
-
-    if (printBtn && printBtn.parentNode === fallbackHeader) {
-      fallbackHeader.insertBefore(btn, printBtn);
-    } else {
-      fallbackHeader.appendChild(btn);
-    }
+    parent.insertBefore(btn, printBtn);
   }
-
   btn.classList.remove('hidden');
-  btn.style.display = 'inline-flex';
+  btn.style.display = '';
   return btn;
 }
-
-(function keepAdmHeaderSyncReady() {
-  let attempts = 0;
-  const timer = setInterval(() => {
-    attempts++;
-    if (typeof ensureKospBackButton === 'function') ensureKospBackButton();
-    if (typeof renderSyncIndicator === 'function') renderSyncIndicator();
-    if (typeof window.markActiveTeacherCheckedInSync === 'function') {
-      window.markActiveTeacherCheckedInSync();
-    }
-    if (attempts >= 10) clearInterval(timer);
-  }, 300);
-})();
 
 function renderSyncIndicator(message = '', isWarning = false) {
   const kospBtn = ensureKospBackButton();
@@ -2919,42 +2904,7 @@ const activeSharedSyncKey =
 function isAdmStateDirty() {
   return typeof state !== 'undefined' && state !== null && state.syncStatus === 'dirty';
 }
-function ensureLogoutButton() {
-  let btn = document.getElementById('btnLogout');
-  if (!btn) {
-    const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
-      /cetak|print/i.test(el.textContent || '')
-    );
-    const parent = printBtn?.parentElement;
-    if (!parent) return null;
 
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'btnLogout';
-    btn.textContent = 'Keluar';
-    btn.className =
-      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100';
-
-    btn.addEventListener('click', async () => {
-      try {
-        if (typeof window.logoutUser === 'function') {
-          await window.logoutUser();
-        }
-      } catch (_) {}
-      window.location.href = './login.html';
-    });
-
-    if (printBtn && printBtn.parentNode === parent) {
-      printBtn.insertAdjacentElement('afterend', btn);
-    } else {
-      parent.appendChild(btn);
-    }
-  }
-
-  btn.classList.remove('hidden');
-  btn.style.display = 'inline-flex';
-  return btn;
-}
 window.addEventListener('storage', (event) => {
   if (event.key === activeSharedSyncKey && event.newValue) {
     triggerSafeMarkTeacherChecked();
