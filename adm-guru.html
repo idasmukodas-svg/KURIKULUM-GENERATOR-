@@ -2776,13 +2776,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       markActiveTeacherCheckedInSync();
-  function normalizeNameKey(name) {
-  return String(name ?? "")
-    .toLowerCase()
-    .replace(/[.,]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+    } catch (err) {
+      console.warn("Sinkronisasi Firestore tertunda:", err);
+    } finally {
+      isSyncingAdmGuru = false;
+    }
+  }
 
   function renderSyncIndicator(message = "", isWarning = false) {
     const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
@@ -2870,7 +2869,6 @@ document.addEventListener('DOMContentLoaded', () => {
     syncAdmGuruToFirestore(false);
   });
 
-  // Jalankan setelah DOM & profil siap agar #userNama dan #btn-kembali-kosp sudah terisi
   setTimeout(() => {
     markActiveTeacherCheckedInSync();
   }, 0);
