@@ -2827,6 +2827,59 @@ document.addEventListener('DOMContentLoaded', () => {
     saveGtkCheckboxToSharedSync(updated);
   }
 }
+  function renderSyncIndicator(message = "") {
+  let badge = document.getElementById("adm-sync-status-badge");
+  if (!badge) {
+    const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
+    if (!anchor) return;
+    badge = document.createElement("span");
+    badge.id = "adm-sync-status-badge";
+    badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+    anchor.appendChild(badge);
+  }
+  badge.textContent = message || "Sync GTK Aktif";
+}
+
+function markActiveTeacherCheckedInSync() {
+  const syncedList = readGtkFromSharedSync();
+  if (!Array.isArray(syncedList) || syncedList.length === 0) {
+    renderSyncIndicator("Sync GTK: Kosong");
+    return;
+  }
+
+  const activeNameKey = normalizeNameKey(
+    profile?.nama ||
+    document.getElementById("userNama")?.textContent ||
+    ""
+  );
+
+  let matched = false;
+  let changed = false;
+  const updated = syncedList.map((item) => {
+    if (activeNameKey && normalizeNameKey(item.nama) === activeNameKey) {
+      matched = true;
+      if (item.checked !== true) {
+        changed = true;
+        return { ...item, checked: true };
+      }
+    }
+    return item;
+  });
+
+  if (changed) {
+    saveGtkCheckboxToSharedSync(updated);
+  }
+
+  const checkedCount = updated.filter((g) => Boolean(g.checked)).length;
+  renderSyncIndicator(
+    matched
+      ? `Sync GTK: ${checkedCount}/${updated.length} aktif`
+      : `Sync GTK: ${checkedCount}/${updated.length} (nama belum cocok)`
+  );
+}
+
+// Jalankan saat halaman siap
+markActiveTeacherCheckedInSync();
 
 // Jalankan setelah profile dimuat dan setiap kali sync ke Firestore berhasil
 markActiveTeacherCheckedInSync();
