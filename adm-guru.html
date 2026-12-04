@@ -2794,8 +2794,17 @@ function triggerSafeMarkTeacherChecked() {
   }
 }
 
+const activeSharedSyncKey =
+  typeof SHARED_KOSP_ADMIN_KEY !== 'undefined'
+    ? SHARED_KOSP_ADMIN_KEY
+    : 'trihira_kosp_adm_sync_v1';
+
+function isAdmStateDirty() {
+  return typeof state !== 'undefined' && state !== null && state.syncStatus === 'dirty';
+}
+
 window.addEventListener('storage', (event) => {
-  if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
+  if (event.key === activeSharedSyncKey && event.newValue) {
     triggerSafeMarkTeacherChecked();
     if (typeof window.onSharedGtkSyncUpdated === 'function') {
       window.onSharedGtkSyncUpdated(
@@ -2804,19 +2813,21 @@ window.addEventListener('storage', (event) => {
           : []
       );
     }
-    if (navigator.onLine && typeof state !== 'undefined' && state.syncStatus === 'dirty') {
+    if (navigator.onLine && isAdmStateDirty()) {
       triggerSafeAdmGuruSync(false);
     }
   }
 });
 
 window.addEventListener('online', () => {
-  triggerSafeAdmGuruSync(false);
+  if (isAdmStateDirty()) {
+    triggerSafeAdmGuruSync(false);
+  }
 });
 
 setTimeout(() => {
   triggerSafeMarkTeacherChecked();
-  if (navigator.onLine && typeof state !== 'undefined' && state.syncStatus === 'dirty') {
+  if (navigator.onLine && isAdmStateDirty()) {
     triggerSafeAdmGuruSync(false);
   }
 }, 0);
