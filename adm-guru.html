@@ -796,74 +796,52 @@
             }
           ]
         },
-        // Pengaturan & Nilai per key: `${tahunAjaran}__${kelas}__${mapel}`
-        grades: {
-          '2026/2027__Kelas IX-A__Informatika': {
-            kktp: 75,
-            bobotFormatif: 40,
-            bobotSlm: 30,
-            bobotSas: 30,
-            scores: {
-              's9a-1': { tp1: 84, tp2: 86, tp3: 88, slm: 85, sas: 84 },
-              's9a-2': { tp1: 90, tp2: 92, tp3: 94, slm: 91, sas: 92 },
-              's9a-3': { tp1: 72, tp2: 74, tp3: 70, slm: 72, sas: 74 },
-              's9a-4': { tp1: 80, tp2: 82, tp3: 85, slm: 80, sas: 82 },
-              's9a-5': { tp1: 76, tp2: 78, tp3: 80, slm: 75, sas: 78 },
-              's9a-6': { tp1: 88, tp2: 86, tp3: 90, slm: 89, sas: 87 },
-              's9a-7': { tp1: 78, tp2: 80, tp3: 79, slm: 82, sas: 80 },
-              's9a-8': { tp1: 85, tp2: 88, tp3: 87, slm: 86, sas: 88 }
-            }
-          }
+     const STORAGE_KEY = 'adm_guru_state_v1';
+
+function getDefaultState() {
+  return {
+    tahunAjaran: '2026/2027',
+    selectedKelas: 'Kelas IX-A',
+    selectedMapel: 'Informatika',
+    studentsByClass: {
+      'Kelas IX-A': [
+        { id: 's9a-1', nama: 'Siswa 1' },
+        { id: 's9a-2', nama: 'Siswa 2' },
+        { id: 's9a-3', nama: 'Siswa 3' },
+        { id: 's9a-4', nama: 'Siswa 4' },
+        { id: 's9a-5', nama: 'Siswa 5' },
+        { id: 's9a-6', nama: 'Siswa 6' },
+        { id: 's9a-7', nama: 'Siswa 7' },
+        { id: 's9a-8', nama: 'Siswa 8' }
+      ]
+    },
+    journals: {},
+    grades: {
+      '2026/2027__Kelas IX-A__Informatika': {
+        kktp: 75,
+        bobotFormatif: 40,
+        bobotSlm: 30,
+        bobotSas: 30,
+        scores: {
+          's9a-1': { tp1: 84, tp2: 86, tp3: 88, slm: 85, sas: 84 },
+          's9a-2': { tp1: 90, tp2: 92, tp3: 94, slm: 91, sas: 92 },
+          's9a-3': { tp1: 72, tp2: 74, tp3: 70, slm: 72, sas: 74 },
+          's9a-4': { tp1: 80, tp2: 82, tp3: 85, slm: 80, sas: 82 },
+          's9a-5': { tp1: 76, tp2: 78, tp3: 80, slm: 75, sas: 78 },
+          's9a-6': { tp1: 88, tp2: 86, tp3: 90, slm: 89, sas: 87 },
+          's9a-7': { tp1: 78, tp2: 80, tp3: 79, slm: 82, sas: 80 },
+          's9a-8': { tp1: 85, tp2: 88, tp3: 87, slm: 86, sas: 88 }
         }
-      };
-    }
-
-    let state = null;
-    // State sementara untuk checklist kehadiran pada form jurnal yang sedang diisi
-    let currentAttendanceDraft = {};
-
-    document.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      populateHeaderSelectors();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      renderAll();
-      switchTab('jurnal');
-    });
-
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        state = saved ? JSON.parse(saved) : getDefaultState();
-      } catch (e) {
-        state = getDefaultState();
       }
     }
+  };
+}
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
-      }
-    }
+let state = null;
+let currentAttendanceDraft = {};
 
-    function getContextKey() {
-      return `${state.tahunAjaran}__${state.selectedKelas}__${state.selectedMapel}`;
-    }
-
-    function getStudentsForSelectedClass() {
-      return state.studentsByClass[state.selectedKelas] || [];
-    }
-
-    function getJournalsForContext() {
-      const key = getContextKey();
-      if (!state.journals[key]) state.journals[key] = [];
-      return state.journals[key];
-    }
-
-    function decodeBase64UrlUtf8(base64UrlStr) {
-  let base64 = base64UrlStr.replace(/-/g, '+').replace(/_/g, '/');
+function decodeBase64UrlUtf8(base64UrlStr) {
+  let base64 = String(base64UrlStr || '').replace(/-/g, '+').replace(/_/g, '/');
   while (base64.length % 4) base64 += '=';
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
@@ -881,6 +859,146 @@ function normalizeContextText(val) {
     .replace(/\s+/g, ' ');
 }
 
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const parsed = saved ? JSON.parse(saved) : null;
+    const base = getDefaultState();
+    state = parsed && typeof parsed === 'object'
+      ? {
+          ...base,
+          ...parsed,
+          studentsByClass: { ...base.studentsByClass, ...(parsed.studentsByClass || {}) },
+          journals: { ...base.journals, ...(parsed.journals || {}) },
+          grades: { ...base.grades, ...(parsed.grades || {}) }
+        }
+      : base;
+  } catch (e) {
+    state = getDefaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    if (typeof showToast === 'function') {
+      showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
+    }
+  }
+}
+
+function getContextKey() {
+  return `${state.tahunAjaran}__${state.selectedKelas}__${state.selectedMapel}`;
+}
+
+function getStudentsForSelectedClass() {
+  return state.studentsByClass[state.selectedKelas] || [];
+}
+
+function getJournalsForContext() {
+  const key = getContextKey();
+  if (!state.journals[key]) state.journals[key] = [];
+  return state.journals[key];
+}
+
+function populateHeaderSelectors() {
+  if (!state) return;
+  const kelasSelect =
+    document.getElementById('header-kelas-select') ||
+    document.getElementById('kelas-select') ||
+    document.querySelector('select[data-role="kelas"]');
+  const mapelSelect =
+    document.getElementById('header-mapel-select') ||
+    document.getElementById('mapel-select') ||
+    document.querySelector('select[data-role="mapel"]');
+
+  const kelasList = Array.from(new Set([
+    ...Object.keys(state.studentsByClass || {}),
+    state.selectedKelas
+  ].map((k) => String(k || '').trim()).filter(Boolean)));
+
+  if (kelasSelect) {
+    const currentKelas = state.selectedKelas || kelasSelect.value || kelasList[0] || '';
+    kelasSelect.innerHTML =
+      `<option value="">Pilih Kelas</option>` +
+      kelasList.map((k) => `<option value="${k}" ${k === currentKelas ? 'selected' : ''}>${k}</option>`).join('');
+    if (currentKelas) state.selectedKelas = currentKelas;
+  }
+
+  const mapelList = Array.from(new Set([
+    state.selectedMapel,
+    'Informatika',
+    ...Object.keys(state.grades || {}).map((key) => String(key).split('__')[2] || '')
+  ].map((m) => String(m || '').trim()).filter(Boolean)));
+
+  if (mapelSelect) {
+    const currentMapel = state.selectedMapel || mapelSelect.value || mapelList[0] || '';
+    mapelSelect.innerHTML =
+      `<option value="">Pilih Mapel</option>` +
+      mapelList.map((m) => `<option value="${m}" ${m === currentMapel ? 'selected' : ''}>${m}</option>`).join('');
+    if (currentMapel) state.selectedMapel = currentMapel;
+  }
+}
+
+function switchTab(tabKey) {
+  const raw = String(tabKey || '').trim().toLowerCase();
+  const aliasMap = {
+    jurnal: 'jurnal',
+    '1': 'jurnal',
+    nilai: 'nilai',
+    'daftar-nilai': 'nilai',
+    '2': 'nilai',
+    cetak: 'cetak',
+    preview: 'cetak',
+    pratinjau: 'cetak',
+    '3': 'cetak'
+  };
+  const key = aliasMap[raw] || raw;
+  if (!key) return;
+
+  document.querySelectorAll('.tab-panel, [id^="panel-"]').forEach((el) => {
+    el.classList.add('hidden');
+  });
+
+  const panel =
+    document.getElementById(`panel-${key}`) ||
+    document.getElementById(`tab-${key}`) ||
+    document.getElementById(key);
+  if (panel) {
+    panel.classList.remove('hidden');
+  }
+
+  document.querySelectorAll('.tab-btn, [id^="tab-btn-"]').forEach((btn) => {
+    btn.classList.remove('bg-indigo-600', 'text-white', 'border-b-2', 'border-indigo-600', 'text-indigo-600', 'font-semibold');
+    btn.classList.add('text-slate-600');
+  });
+
+  const activeBtn = document.getElementById(`tab-btn-${key}`);
+  if (activeBtn) {
+    activeBtn.classList.remove('text-slate-600');
+    activeBtn.classList.add('text-indigo-600', 'border-b-2', 'border-indigo-600', 'font-semibold');
+  }
+
+  if (key === 'nilai' && typeof renderGradesTable === 'function') {
+    renderGradesTable();
+  } else if (key === 'cetak' && typeof renderPrintPreview === 'function') {
+    renderPrintPreview();
+  }
+}
+
+window.populateHeaderSelectors = populateHeaderSelectors;
+window.switchTab = switchTab;
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  populateHeaderSelectors();
+  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+  if (typeof renderAll === 'function') renderAll();
+  switchTab('jurnal');
+});
+      
 function terapkanPayloadNilaiCBT(payload) {
   if (!payload || !Array.isArray(payload.scores) || !payload.scores.length) return 0;
 
