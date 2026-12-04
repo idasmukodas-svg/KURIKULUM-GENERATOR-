@@ -2240,7 +2240,64 @@ function addSingleStudent() {
   renderAll();
   showToast(`Siswa "${nama}" ditambahkan ke ${state.selectedKelas}.`);
 }
+function normalizeClassLabel(val) {
+  return String(val ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^kelas\s+/i, '')
+    .replace(/[\s_-]+/g, ' ')
+    .trim();
+}
 
+function normalizeNisnValue(val) {
+  return String(val ?? '')
+    .replace(/['"\s-]/g, '')
+    .trim();
+}
+
+function normalizeStudentName(val) {
+  return String(val ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseCbtStudentRowLine(line, fallbackKelas) {
+  const raw = String(line || '').trim();
+  if (!raw) return null;
+
+  if (raw.includes('\t')) {
+    const cols = raw.split('\t').map((c) => c.trim());
+    const nisn = normalizeNisnValue(cols[0] || '');
+    const nama = String(cols[1] || '').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+    const kelas = String(cols[2] || fallbackKelas || '').trim();
+    if (!nama) return null;
+    return { nisn, nis: nisn || '-', nama, kelas };
+  }
+
+  if (raw.includes(' - ')) {
+    const parts = raw.split(' - ');
+    const nisn = normalizeNisnValue(parts[0] || '');
+    const nama = parts.slice(1).join(' - ').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+    if (!nama) return null;
+    return { nisn, nis: nisn || '-', nama, kelas: fallbackKelas || '' };
+  }
+
+  const nama = raw.replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+  if (!nama) return null;
+  return { nisn: '', nis: '-', nama, kelas: fallbackKelas || '' };
+}
+
+function syncStudentIdentityFromCbt(student, cbtItem) {
+  if (!student || !cbtItem) return;
+  const incomingId = normalizeNisnValue(cbtItem.nisn || cbtItem.nis || '');
+  if (incomingId) {
+    if (!student.nisn) student.nisn = incomingId;
+    if (!student.nis || student.nis === '-') student.nis = incomingId;
+  }
+}
+    
 function importBulkStudents() {
   const textarea = document.getElementById('bulk-students-textarea') || document.getElementById('bulk-student-names');
   const raw = textarea ? textarea.value : '';
