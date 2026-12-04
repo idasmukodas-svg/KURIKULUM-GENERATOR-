@@ -705,98 +705,7 @@
   <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
   <!-- ===================================================================== -->
   <script>
-    const STORAGE_KEY = 'smp_annuur_jurnal_nilai_v1';
-
-    // Data Awal Realistis SMP Plus An Nuur
-    function getDefaultState() {
-      return {
-        tahunAjaran: '2026/2027',
-        selectedKelas: 'Kelas IX-A',
-        selectedMapel: 'Informatika',
-        teacher: {
-          nama: 'Idas Mukodas, S.Pd.',
-          nip: 'NIY. 201807015',
-          kepsekNama: 'H. Drs. Dadang Hermawan, M.Pd.',
-          kepsekNip: '19690415 199512 1 002',
-          tanggalCetak: 'Singaparna, 18 Desember 2026'
-        },
-        mapelList: ['Informatika', 'PJOK', 'Matematika', 'Bahasa Indonesia'],
-        kelasList: ['Kelas IX-A', 'Kelas IX-B', 'Kelas VIII-A'],
-        studentsByClass: {
-          'Kelas IX-A': [
-            { id: 's9a-1', nis: '242507001', nama: 'Adi Nugraha Pratama' },
-            { id: 's9a-2', nis: '242507002', nama: 'Aisyah Putri Ramadhani' },
-            { id: 's9a-3', nis: '242507003', nama: 'Daffa Maulana Yusuf' },
-            { id: 's9a-4', nis: '242507004', nama: 'Fitriani Nurhaliza' },
-            { id: 's9a-5', nis: '242507005', nama: 'Ilham Saputra' },
-            { id: 's9a-6', nis: '242507006', nama: 'Nabila Khairunnisa' },
-            { id: 's9a-7', nis: '242507007', nama: 'Rafi Ahmad Fauzan' },
-            { id: 's9a-8', nis: '242507008', nama: 'Siti Zahra Aulia' }
-          ],
-          'Kelas IX-B': [
-            { id: 's9b-1', nis: '242507021', nama: 'Bagas Setiawan' },
-            { id: 's9b-2', nis: '242507022', nama: 'Citra Dewi Lestari' },
-            { id: 's9b-3', nis: '242507023', nama: 'Fajar Sidik Permana' },
-            { id: 's9b-4', nis: '242507024', nama: 'Hana Mardiyah' },
-            { id: 's9b-5', nis: '242507025', nama: 'M. Ridwan Kamil' },
-            { id: 's9b-6', nis: '242507026', nama: 'Rina Marlina Putri' }
-          ],
-          'Kelas VIII-A': [
-            { id: 's8a-1', nis: '252607001', nama: 'Alif Rahman Hakim' },
-            { id: 's8a-2', nis: '252607002', nama: 'Bunga Melati Sukma' },
-            { id: 's8a-3', nis: '252607003', nama: 'Galih Prakoso' },
-            { id: 's8a-4', nis: '252607004', nama: 'Kayla Azzahra' },
-            { id: 's8a-5', nis: '252607005', nama: 'Naufal Zaki' },
-            { id: 's8a-6', nis: '252607006', nama: 'Syifa Nurul Hidayah' }
-          ]
-        },
-        // Jurnal disimpan dengan key: `${tahunAjaran}__${kelas}__${mapel}`
-        journals: {
-          '2026/2027__Kelas IX-A__Informatika': [
-            {
-              id: 'j-101',
-              tanggal: '2026-07-20',
-              pertemuan: 1,
-              jam: '1 - 2',
-              materi: 'Berpikir Komputasional: Struktur Data Graf dan Pohon (Tree)',
-              kegiatan: 'Apersepsi contoh rute perjalanan, diskusi kelompok pemetaan struktur pohon keluarga, dan latihan soal.',
-              attendanceMap: {
-                's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'H', 's9a-4': 'H',
-                's9a-5': 'H', 's9a-6': 'H', 's9a-7': 'H', 's9a-8': 'H'
-              },
-              catatan: 'Seluruh siswa hadir dan aktif mengikuti diskusi awal semester.'
-            },
-            {
-              id: 'j-102',
-              tanggal: '2026-07-27',
-              pertemuan: 2,
-              jam: '1 - 2',
-              materi: 'Algoritma & Pemrograman Visual Lanjutan (Percabangan & Perulangan)',
-              kegiatan: 'Praktik langsung di Lab Komputer menyusun blok logika percabangan dan evaluasi hasil proyek mini.',
-              attendanceMap: {
-                's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'S', 's9a-4': 'H',
-                's9a-5': 'H', 's9a-6': 'I', 's9a-7': 'H', 's9a-8': 'H'
-              },
-              catatan: 'Daffa (Sakit) dan Nabila (Izin kegiatan OSIS) diberikan modul praktik mandiri.'
-            }
-          ],
-          '2026/2027__Kelas IX-A__PJOK': [
-            {
-              id: 'j-201',
-              tanggal: '2026-07-22',
-              pertemuan: 1,
-              jam: '3 - 4',
-              materi: 'Permainan Bola Besar: Variasi Gerak Spesifik Passing Bola Voli',
-              kegiatan: 'Pemanasan dinamis, latihan passing bawah berpasangan, dan permainan modifikasi 4 vs 4.',
-              attendanceMap: {
-                's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'H', 's9a-4': 'H',
-                's9a-5': 'H', 's9a-6': 'H', 's9a-7': 'H', 's9a-8': 'H'
-              },
-              catatan: 'Lapangan kondusif, teknik dasar siswa kelas IX-A sudah cukup baik.'
-            }
-          ]
-        },
-     const STORAGE_KEY = 'adm_guru_state_v1';
+  const STORAGE_KEY = 'adm_guru_state_v1';
 
 function getDefaultState() {
   return {
@@ -815,7 +724,51 @@ function getDefaultState() {
         { id: 's9a-8', nama: 'Siswa 8' }
       ]
     },
-    journals: {},
+    journals: {
+      '2026/2027__Kelas IX-A__Informatika': [
+        {
+          id: 'j-101',
+          tanggal: '2026-07-20',
+          pertemuan: 1,
+          jam: '1 - 2',
+          materi: 'Berpikir Komputasional: Struktur Data Graf dan Pohon (Tree)',
+          kegiatan: 'Apersepsi contoh rute perjalanan, diskusi kelompok pemetaan struktur pohon keluarga, dan latihan soal.',
+          attendanceMap: {
+            's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'H', 's9a-4': 'H',
+            's9a-5': 'H', 's9a-6': 'H', 's9a-7': 'H', 's9a-8': 'H'
+          },
+          catatan: 'Seluruh siswa hadir dan aktif mengikuti diskusi awal semester.'
+        },
+        {
+          id: 'j-102',
+          tanggal: '2026-07-27',
+          pertemuan: 2,
+          jam: '1 - 2',
+          materi: 'Algoritma & Pemrograman Visual Lanjutan (Percabangan & Perulangan)',
+          kegiatan: 'Praktik langsung di Lab Komputer menyusun blok logika percabangan dan evaluasi hasil proyek mini.',
+          attendanceMap: {
+            's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'S', 's9a-4': 'H',
+            's9a-5': 'H', 's9a-6': 'I', 's9a-7': 'H', 's9a-8': 'H'
+          },
+          catatan: 'Daffa (Sakit) dan Nabila (Izin kegiatan OSIS) diberikan modul praktik mandiri.'
+        }
+      ],
+      '2026/2027__Kelas IX-A__PJOK': [
+        {
+          id: 'j-201',
+          tanggal: '2026-07-22',
+          pertemuan: 1,
+          jam: '3 - 4',
+          materi: 'Permainan Bola Besar: Variasi Gerak Spesifik Passing Bola Voli',
+          kegiatan: 'Pemanasan dinamis, latihan passing bawah berpasangan, dan permainan modifikasi 4 vs 4.',
+          attendanceMap: {
+            's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'H', 's9a-4': 'H',
+            's9a-5': 'H', 's9a-6': 'H', 's9a-7': 'H', 's9a-8': 'H'
+          },
+          catatan: 'Lapangan kondusif, teknik dasar siswa kelas IX-A sudah cukup baik.'
+        }
+      ]
+    },
     grades: {
       '2026/2027__Kelas IX-A__Informatika': {
         kktp: 75,
@@ -887,7 +840,6 @@ function saveState() {
     }
   }
 }
-
 function getContextKey() {
   return `${state.tahunAjaran}__${state.selectedKelas}__${state.selectedMapel}`;
 }
