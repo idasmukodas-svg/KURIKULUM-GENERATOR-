@@ -196,7 +196,7 @@
             </select>
           </div>
 
-          <button type="button" onclick="openAddMapelModal()" title="Tambah Mata Pelajaran Baru" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
+        <button type="button" onclick="openAddMapelModal()" title="Tambah Mata Pelajaran Baru" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
             <i class="fa-solid fa-plus text-emerald-600"></i> Mapel
           </button>
 
@@ -206,26 +206,23 @@
           </button>
         </div>
       </div>
-    </div>
-  </header>
-  
-        <!-- Tabs Navigasi -->
-        <nav class="flex space-x-1 overflow-x-auto" aria-label="Tabs">
-          <button type="button" onclick="switchTab('jurnal')" id="tab-btn-jurnal" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
-            <i class="fa-solid fa-book-open"></i>
-            <span>1. Jurnal Mengajar</span>
-            <span id="badge-count-jurnal" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">0</span>
-          </button>
-          <button type="button" onclick="switchTab('nilai')" id="tab-btn-nilai" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
-            <i class="fa-solid fa-table-cells"></i>
-            <span>2. Daftar Nilai</span>
-          </button>
-          <button type="button" onclick="switchTab('cetak')" id="tab-btn-cetak" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
-            <i class="fa-solid fa-file-contract"></i>
-            <span>3. Pratinjau Cetak</span>
-          </button>
-        </nav>
-      </div>
+
+      <!-- Tabs Navigasi -->
+      <nav class="flex space-x-1 overflow-x-auto" aria-label="Tabs">
+        <button type="button" onclick="switchTab('jurnal')" id="tab-btn-jurnal" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
+          <i class="fa-solid fa-book-open"></i>
+          <span>1. Jurnal Mengajar</span>
+          <span id="badge-count-jurnal" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">0</span>
+        </button>
+        <button type="button" onclick="switchTab('nilai')" id="tab-btn-nilai" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
+          <i class="fa-solid fa-table-cells"></i>
+          <span>2. Daftar Nilai</span>
+        </button>
+        <button type="button" onclick="switchTab('cetak')" id="tab-btn-cetak" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
+          <i class="fa-solid fa-file-contract"></i>
+          <span>3. Pratinjau Cetak</span>
+        </button>
+      </nav>
     </div>
   </header>
 
