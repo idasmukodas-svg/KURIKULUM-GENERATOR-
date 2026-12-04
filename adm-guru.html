@@ -2782,32 +2782,44 @@ document.addEventListener('DOMContentLoaded', () => {
   switchTab('jurnal');
 });
 
-    window.syncAdmGuruToFirestore = syncAdmGuruToFirestore;
-    window.markActiveTeacherCheckedInSync = markActiveTeacherCheckedInSync;
+function triggerSafeAdmGuruSync(force = false) {
+  if (typeof window.syncAdmGuruToFirestore === 'function') {
+    window.syncAdmGuruToFirestore(force);
+  }
+}
 
-    window.addEventListener("storage", (event) => {
-      if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
-        markActiveTeacherCheckedInSync();
-        if (typeof window.onSharedGtkSyncUpdated === "function") {
-          window.onSharedGtkSyncUpdated(readGtkFromSharedSync() || []);
-        }
-        if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
-          syncAdmGuruToFirestore(false);
-        }
-      }
-    });
+function triggerSafeMarkTeacherChecked() {
+  if (typeof window.markActiveTeacherCheckedInSync === 'function') {
+    window.markActiveTeacherCheckedInSync();
+  }
+}
 
-    window.addEventListener("online", () => {
-      syncAdmGuruToFirestore(false);
-    });
-
-    setTimeout(() => {
-      markActiveTeacherCheckedInSync();
-    }, 0);
-
-    if (navigator.onLine && typeof state !== "undefined" && state.syncStatus === "dirty") {
-      syncAdmGuruToFirestore(false);
+window.addEventListener('storage', (event) => {
+  if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
+    triggerSafeMarkTeacherChecked();
+    if (typeof window.onSharedGtkSyncUpdated === 'function') {
+      window.onSharedGtkSyncUpdated(
+        typeof window.readGtkFromSharedSync === 'function'
+          ? window.readGtkFromSharedSync() || []
+          : []
+      );
     }
-  </script>
+    if (navigator.onLine && typeof state !== 'undefined' && state.syncStatus === 'dirty') {
+      triggerSafeAdmGuruSync(false);
+    }
+  }
+});
+
+window.addEventListener('online', () => {
+  triggerSafeAdmGuruSync(false);
+});
+
+setTimeout(() => {
+  triggerSafeMarkTeacherChecked();
+  if (navigator.onLine && typeof state !== 'undefined' && state.syncStatus === 'dirty') {
+    triggerSafeAdmGuruSync(false);
+  }
+}, 0);
+</script>
 </body>
 </html>
