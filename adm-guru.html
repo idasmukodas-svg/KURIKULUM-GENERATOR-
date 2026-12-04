@@ -2706,7 +2706,7 @@ function ensureKospBackButton() {
   let btn = document.getElementById('btn-kembali-kosp');
   if (!btn) {
     const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
-      /cetak\s*\/\s*print/i.test(el.textContent || '')
+      /cetak|print/i.test(el.textContent || '')
     );
     const parent = printBtn?.parentElement;
     if (!parent) return null;
@@ -2717,7 +2717,12 @@ function ensureKospBackButton() {
     btn.textContent = 'Kembali ke KOSP';
     btn.className =
       'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100';
-    parent.insertBefore(btn, printBtn);
+
+    if (printBtn && printBtn.parentNode === parent) {
+      parent.insertBefore(btn, printBtn);
+    } else {
+      parent.appendChild(btn);
+    }
   }
   btn.classList.remove('hidden');
   btn.style.display = '';
