@@ -1945,6 +1945,199 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       renderAllViews();
       switchTab('master');
     }
+    function csvEscapeCell(val) {
+  const s = String(val ?? '').replace(/"/g, '""');
+  return `"${s}"`;
+}
+
+function parseCsvLine(line, delimiter = ',') {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    const next = line[i + 1];
+
+    if (ch === '"' && inQuotes && next === '"') {
+      current += '"';
+      i++;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function detectCsvDelimiter(headerLine) {
+  const commaCount = (headerLine.match(/,/g) || []).length;
+  const semiCount = (headerLine.match(/;/g) || []).length;
+  return semiCount > commaCount ? ';' : ',';
+}
+
+function exportGtkCsv() {
+  const yearData = getCurrentYearData();
+  const gtkList = Array.isArray(yearData?.gtk) ? yearData.gtk : [];
+
+  const headers = ['No', 'Nama Pendidik', 'NIP/NIY', 'Mata Pelajaran', 'Kelas Ampuan', 'Tugas Tambahan', 'JP/Minggu', 'Aktif'];
+  const rows = gtkList.map((g, idx) => [
+    idx + 1,
+    g.nama || '',
+    g.nip || '',
+    g.mapel || '',
+    g.kelas || '',
+    g.tugas || '',
+    Number(g.jp || 0),
+    g.checked === false ? 'tidak' : 'ya'
+  ]);
+
+  const csvContent = '\ufeff' + [headers, ...rows]
+    .map((row) => row.map(csvEscapeCell).join(','))
+    .join('\r\n');
+
+  const safeYear = String(appState.activeYear || '2026-2027').replace(/\//g, '-');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Master_GTK_KOSP_${safeYear}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`Export CSV berhasil (${gtkList.length} data GTK).`);
+}
+
+function triggerGtkCsvImport() {
+  const input = document.getElementById('gtk-csv-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function handleGtkCsvImport(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const rawText = String(e.target?.result || '').replace(/^\ufeff/, '');
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (lines.length < 2) {
+        showToast('File CSV kosong atau tidak memiliki baris data.', 'warning');
+        return;
+      }
+
+      const delimiter = detectCsvDelimiter(lines[0]);
+      const firstCells = parseCsvLine(lines[0], delimiter).map((c) => c.toLowerCase());
+      const hasHeader = firstCells.some((c) => c.includes('nama') || c.includes('mapel') || c.includes('nip'));
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+
+      const parsedGtk = [];
+      for (const line of dataLines) {
+        const cols = parseCsvLine(line, delimiter);
+        // Dukungan fleksibel: jika kolom pertama angka (No), geser indeks
+        const startsWithNo = /^\d+$/.test(cols[0] || '') && cols.length >= 7;
+        const offset = startsWithNo ? 1 : 0;
+
+        const nama = normalizeText(cols[offset] || '');
+        const nip = normalizeText(cols[offset + 1] || '-') || '-';
+        const mapel = normalizeText(cols[offset + 2] || '');
+        const kelas = normalizeText(cols[offset + 3] || '-') || '-';
+        const tugas = normalizeText(cols[offset + 4] || '-') || '-';
+        const jp = Number(String(cols[offset + 5] || '0').replace(/[^\d.-]/g, '')) || 0;
+        const aktifRaw = String(cols[offset + 6] || 'ya').trim().toLowerCase();
+        const checked = !['0', 'false', 'tidak', 'no', 'nonaktif'].includes(aktifRaw);
+
+        if (!nama && !mapel) continue;
+        parsedGtk.push({
+          nama: nama || 'Tanpa Nama',
+          nip,
+          mapel: mapel || '-',
+          kelas,
+          tugas,
+          jp,
+          checked
+        });
+      }
+
+      if (parsedGtk.length === 0) {
+        showToast('Tidak ada data GTK valid yang ditemukan di CSV.', 'warning');
+        return;
+      }
+
+      const yearData = getCurrentYearData();
+      yearData.gtk = parsedGtk;
+      await saveState();
+      renderGtkTable();
+      updateStatusBanner();
+      showToast(`Import CSV sukses: ${parsedGtk.length} data GTK dimuat.`);
+    } catch (err) {
+      console.error('Error import CSV:', err);
+      showToast('Gagal membaca file CSV. Pastikan formatnya benar.', 'error');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function exportFullJson() {
+  const safeYear = String(appState.activeYear || '2026-2027').replace(/\//g, '-');
+  const payload = JSON.stringify(appState, null, 2);
+  const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Backup_KurGen_KOSP_${safeYear}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup JSON berhasil diunduh.');
+}
+
+function triggerJsonImport() {
+  const input = document.getElementById('kurgen-json-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function handleJsonImport(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const parsed = JSON.parse(String(e.target?.result || ''));
+      const normalized = normalizeKurgenState(parsed);
+      if (!normalized || Object.keys(normalized.years).length === 0) {
+        showToast('Struktur file JSON tidak sesuai dengan format KurGen.', 'error');
+        return;
+      }
+      appState = normalized;
+      await saveState();
+      renderYearSelector();
+      renderAllViews();
+      showToast(`Data berhasil di-restore (Tahun aktif: ${appState.activeYear}).`);
+    } catch (err) {
+      console.error('Error restore JSON:', err);
+      showToast('File JSON tidak valid atau rusak.', 'error');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
 
     Object.assign(window, {
       initKurgenApp,
