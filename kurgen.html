@@ -1984,7 +1984,7 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
         </div>
       `;
 
-      const pengesahanHtml = `
+     const pengesahanHtml = `
         <div class="a4-sheet page-break">
           <h2 style="text-align:center;font-size:14pt;font-weight:bold;text-transform:uppercase;margin-bottom:20px;text-decoration:underline;">LEMBAR PENGESAHAN</h2>
           <p style="text-align:justify;text-indent:28px;margin-bottom:16px;">
@@ -2061,9 +2061,10 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       const parts = String(appState.activeYear || '').split('/');
       const targetInput = document.getElementById('clone-target-year');
       if (targetInput) {
-        targetInput.value = (parts.length === 2 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1])))
-          ? `${Number(parts[0]) + 1}/${Number(parts[1]) + 1}`
-          : '';
+        targetInput.value =
+          parts.length === 2 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1]))
+            ? `${Number(parts[0]) + 1}/${Number(parts[1]) + 1}`
+            : '';
       }
       openModal('clone-modal');
     }
@@ -2097,11 +2098,7 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       showToast(`Berhasil menduplikasi ke Tahun Pelajaran ${targetYear}.`);
     }
 
-    function openResetModal() {
-      openModal('reset-modal');
-    }
-
-      function openModal(id) {
+    function openModal(id) {
       const m = document.getElementById(id);
       if (!m) return;
       m.classList.remove('hidden');
@@ -2115,9 +2112,18 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       m.classList.remove('flex');
     }
 
+    function hideResetDemoButton() {
+      document.querySelectorAll('button').forEach((btn) => {
+        if (/reset\s*demo/i.test(btn.textContent || '')) {
+          btn.remove();
+        }
+      });
+    }
+
     async function initKurgenApp() {
       if (isAppInitialized) return;
       isAppInitialized = true;
+      hideResetDemoButton();
       await loadState();
       pushGtkToAdminGuru();
       renderYearSelector();
@@ -2147,8 +2153,6 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       downloadAsWord,
       openCloneModal,
       executeCloneYear,
-      openResetModal,
-      executeResetDemo,
       openModal,
       closeModal,
       syncCheckedFromAdminGuru,
