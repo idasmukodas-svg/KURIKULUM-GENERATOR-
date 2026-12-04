@@ -731,211 +731,27 @@
   <script>
   const STORAGE_KEY = 'adm_guru_state_v1';
 
-function getDefaultState() {
-    return {
-      tahunAjaran: '2026/2027',
-      selectedKelas: 'Kelas IX-A',
-      selectedMapel: 'Informatika',
-      teacher: {
-        nama: 'Idas Mukodas, S.Pd.',
-        nip: '-',
-        kepsekNama: 'Kepala Sekolah',
-        kepsekNip: '-',
-        tanggalCetak: 'Singaparna, 18 Desember 2026'
-      },
-      mapelList: ['Informatika', 'PJOK'],
-      studentsByClass: {
-        'Kelas IX-A': [
-          { id: 's9a-1', nis: '242507001', nama: 'Siswa 1' },
-          { id: 's9a-2', nis: '242507002', nama: 'Siswa 2' },
-          { id: 's9a-3', nis: '242507003', nama: 'Siswa 3' },
-          { id: 's9a-4', nis: '242507004', nama: 'Siswa 4' },
-          { id: 's9a-5', nis: '242507005', nama: 'Siswa 5' },
-          { id: 's9a-6', nis: '242507006', nama: 'Siswa 6' },
-          { id: 's9a-7', nis: '242507007', nama: 'Siswa 7' },
-          { id: 's9a-8', nis: '242507008', nama: 'Siswa 8' }
-        ]
-      },
-      journals: {
-        '2026/2027__Kelas IX-A__Informatika': [
-          {
-            id: 'j-101',
-            tanggal: '2026-07-20',
-            pertemuan: 1,
-            jam: '1 - 2',
-            materi: 'Berpikir Komputasional: Struktur Data Graf dan Pohon (Tree)',
-            kegiatan: 'Apersepsi contoh rute perjalanan, diskusi kelompok pemetaan struktur pohon keluarga, dan latihan soal.',
-            attendanceMap: {
-              's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'H', 's9a-4': 'H',
-              's9a-5': 'H', 's9a-6': 'H', 's9a-7': 'H', 's9a-8': 'H'
-            },
-            catatan: 'Seluruh siswa hadir dan aktif mengikuti diskusi awal semester.'
-          },
-          {
-            id: 'j-102',
-            tanggal: '2026-07-27',
-            pertemuan: 2,
-            jam: '1 - 2',
-            materi: 'Algoritma & Pemrograman Visual Lanjutan (Percabangan & Perulangan)',
-            kegiatan: 'Praktik langsung di Lab Komputer menyusun blok logika percabangan dan evaluasi hasil proyek mini.',
-            attendanceMap: {
-              's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'S', 's9a-4': 'H',
-              's9a-5': 'H', 's9a-6': 'I', 's9a-7': 'H', 's9a-8': 'H'
-            },
-            catatan: 'Daffa (Sakit) dan Nabila (Izin kegiatan OSIS) diberikan modul praktik mandiri.'
-          }
-        ],
-        '2026/2027__Kelas IX-A__PJOK': [
-          {
-            id: 'j-201',
-            tanggal: '2026-07-22',
-            pertemuan: 1,
-            jam: '3 - 4',
-            materi: 'Permainan Bola Besar: Variasi Gerak Spesifik Passing Bola Voli',
-            kegiatan: 'Pemanasan dinamis, latihan passing bawah berpasangan, dan permainan modifikasi 4 vs 4.',
-            attendanceMap: {
-              's9a-1': 'H', 's9a-2': 'H', 's9a-3': 'H', 's9a-4': 'H',
-              's9a-5': 'H', 's9a-6': 'H', 's9a-7': 'H', 's9a-8': 'H'
-            },
-            catatan: 'Lapangan kondusif, teknik dasar siswa kelas IX-A sudah cukup baik.'
-          }
-        ]
-      },
-      grades: {
-        '2026/2027__Kelas IX-A__Informatika': {
-          kktp: 75,
-          bobotFormatif: 40,
-          bobotSlm: 30,
-          bobotSas: 30,
-          scores: {
-            's9a-1': { tp1: 84, tp2: 86, tp3: 88, slm: 85, sas: 84 },
-            's9a-2': { tp1: 90, tp2: 92, tp3: 94, slm: 91, sas: 92 },
-            's9a-3': { tp1: 72, tp2: 74, tp3: 70, slm: 72, sas: 74 },
-            's9a-4': { tp1: 80, tp2: 82, tp3: 85, slm: 80, sas: 82 },
-            's9a-5': { tp1: 76, tp2: 78, tp3: 80, slm: 75, sas: 78 },
-            's9a-6': { tp1: 88, tp2: 86, tp3: 90, slm: 89, sas: 87 },
-            's9a-7': { tp1: 78, tp2: 80, tp3: 79, slm: 82, sas: 80 },
-            's9a-8': { tp1: 85, tp2: 88, tp3: 87, slm: 86, sas: 88 }
-          }
-        }
-      }
-    };
-  }
-
-  let state = null;
-  let currentAttendanceDraft = {};
-
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatDateIndo(dateStr) {
-    if (!dateStr) return '-';
-    const parts = String(dateStr).split('-');
-    if (parts.length !== 3) return escapeHtml(dateStr);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const mIdx = Number(parts[1]) - 1;
-    const mName = months[mIdx] || parts[1];
-    return `${Number(parts[2])} ${mName} ${parts[0]}`;
-  }
-
-  function showToast(message, type = 'info') {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    const styleMap = {
-      success: 'bg-emerald-600 text-white border-emerald-700',
-      warning: 'bg-amber-500 text-white border-amber-600',
-      error: 'bg-rose-600 text-white border-rose-700',
-      info: 'bg-slate-800 text-white border-slate-900'
-    };
-    const toast = document.createElement('div');
-    toast.className = `px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition ${styleMap[type] || styleMap.info}`;
-    toast.textContent = message;
-    container.appendChild(toast);
-    setTimeout(() => {
-      toast.remove();
-    }, 3200);
-  }
-
-  function openModal(id) {
-    const modal = document.getElementById(id);
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  }
-
-  function closeModal(id) {
-    const modal = document.getElementById(id);
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-
-  function decodeBase64UrlUtf8(base64UrlStr) {
-    let base64 = String(base64UrlStr || '').replace(/-/g, '+').replace(/_/g, '/');
-    while (base64.length % 4) base64 += '=';
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
+function getStudentsForSelectedClass() {
+    const kelas = (typeof state !== 'undefined' && state?.selectedKelas) || 'Kelas IX-A';
+    if (typeof getBukuIndukStudentsByClass === 'function') {
+      const list = getBukuIndukStudentsByClass(kelas);
+      if (Array.isArray(list) && list.length > 0) return list;
     }
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }
-
-  function normalizeContextText(val) {
-    return String(val || '')
-      .trim()
-      .toLowerCase()
-      .replace(/^kelas\s+/i, '')
-      .replace(/\s+/g, ' ');
-  }
-
-  function loadState() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : null;
-      const base = getDefaultState();
-      state = parsed && typeof parsed === 'object'
-        ? {
-            ...base,
-            ...parsed,
-            teacher: { ...base.teacher, ...(parsed.teacher || {}) },
-            mapelList: Array.isArray(parsed.mapelList) && parsed.mapelList.length ? parsed.mapelList : base.mapelList,
-            studentsByClass: { ...base.studentsByClass, ...(parsed.studentsByClass || {}) },
-            journals: { ...base.journals, ...(parsed.journals || {}) },
-            grades: { ...base.grades, ...(parsed.grades || {}) }
-          }
-        : base;
-    } catch (e) {
-      state = getDefaultState();
-    }
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
-    }
-  }
-
-  function markDirtyAndSave() {
-    if (state && typeof state === 'object') {
-      state.syncStatus = 'dirty';
-    }
-    saveState();
-    if (typeof window.syncAdmGuruToFirestore === 'function') {
-      window.syncAdmGuruToFirestore(false);
-    }
+    return Array.isArray(state?.studentsByClass?.[kelas]) ? state.studentsByClass[kelas] : [];
   }
 
   function migrateContextKeysForClass(oldClass, newClass) {
     if (!oldClass || !newClass || oldClass === newClass) return;
+
+    if (typeof readBukuIndukStudentsMap === 'function' && typeof writeBukuIndukStudentsMap === 'function') {
+      const bukuIndukMap = readBukuIndukStudentsMap();
+      if (Array.isArray(bukuIndukMap[oldClass])) {
+        const existingNew = Array.isArray(bukuIndukMap[newClass]) ? bukuIndukMap[newClass] : [];
+        bukuIndukMap[newClass] = existingNew.length > 0 ? existingNew : bukuIndukMap[oldClass];
+        delete bukuIndukMap[oldClass];
+        writeBukuIndukStudentsMap(bukuIndukMap);
+      }
+    }
 
     if (Array.isArray(state.studentsByClass?.[oldClass])) {
       const existingNew = Array.isArray(state.studentsByClass[newClass]) ? state.studentsByClass[newClass] : [];
@@ -959,33 +775,6 @@ function getDefaultState() {
     });
   }
 
-  function openKelasModal(mode = 'add') {
-    const modeEl = document.getElementById('kelas-modal-mode');
-    const oldEl = document.getElementById('kelas-old-name');
-    const titleEl = document.getElementById('modal-kelas-title');
-    const inputEl = document.getElementById('input-nama-kelas');
-    const currentClass = state.selectedKelas || '';
-
-    if (mode === 'edit') {
-      if (!currentClass) {
-        showToast('Pilih kelas terlebih dahulu untuk diedit.', 'warning');
-        return;
-      }
-      if (modeEl) modeEl.value = 'edit';
-      if (oldEl) oldEl.value = currentClass;
-      if (titleEl) titleEl.textContent = `Edit Nama Kelas (${currentClass})`;
-      if (inputEl) inputEl.value = currentClass;
-    } else {
-      if (modeEl) modeEl.value = 'add';
-      if (oldEl) oldEl.value = '';
-      if (titleEl) titleEl.textContent = 'Tambah Kelas Baru';
-      if (inputEl) inputEl.value = '';
-    }
-
-    openModal('modal-kelas');
-    setTimeout(() => inputEl?.focus(), 50);
-  }
-
   function saveKelasEntry() {
     const mode = document.getElementById('kelas-modal-mode')?.value || 'add';
     const oldName = (document.getElementById('kelas-old-name')?.value || '').trim();
@@ -997,9 +786,10 @@ function getDefaultState() {
     }
 
     state.studentsByClass = state.studentsByClass || {};
+    const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
 
     if (mode === 'edit' && oldName) {
-      if (oldName !== newName && state.studentsByClass[newName]) {
+      if (oldName !== newName && (state.studentsByClass[newName] || bukuIndukMap[newName])) {
         showToast(`Kelas "${newName}" sudah ada.`, 'warning');
         return;
       }
@@ -1009,6 +799,9 @@ function getDefaultState() {
     } else {
       if (!Array.isArray(state.studentsByClass[newName])) {
         state.studentsByClass[newName] = [];
+      }
+      if (typeof saveBukuIndukStudentsByClass === 'function' && !Array.isArray(bukuIndukMap[newName])) {
+        saveBukuIndukStudentsByClass(newName, []);
       }
       state.selectedKelas = newName;
       showToast(`Kelas "${newName}" berhasil ditambahkan.`, 'success');
@@ -1028,7 +821,12 @@ function getDefaultState() {
       return;
     }
 
-    const allClasses = Object.keys(state.studentsByClass || {});
+    const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
+    const allClasses = Array.from(new Set([
+      ...Object.keys(state.studentsByClass || {}),
+      ...Object.keys(bukuIndukMap || {})
+    ]));
+
     if (allClasses.length <= 1) {
       showToast('Minimal harus ada 1 kelas tersisa.', 'warning');
       return;
@@ -1039,6 +837,11 @@ function getDefaultState() {
     }
 
     delete state.studentsByClass[targetClass];
+    if (typeof writeBukuIndukStudentsMap === 'function' && bukuIndukMap[targetClass]) {
+      delete bukuIndukMap[targetClass];
+      writeBukuIndukStudentsMap(bukuIndukMap);
+    }
+
     ['journals', 'grades'].forEach((bucket) => {
       const src = state[bucket] || {};
       Object.keys(src).forEach((fullKey) => {
@@ -1049,7 +852,7 @@ function getDefaultState() {
       });
     });
 
-    const remaining = Object.keys(state.studentsByClass);
+    const remaining = allClasses.filter((k) => k !== targetClass);
     state.selectedKelas = remaining[0] || '';
 
     markDirtyAndSave();
@@ -1057,108 +860,6 @@ function getDefaultState() {
     if (typeof resetJurnalForm === 'function') resetJurnalForm();
     if (typeof renderAll === 'function') renderAll();
     showToast(`Kelas "${targetClass}" telah dihapus.`, 'info');
-  }
-
-function getActiveClassStudents() {
-  const activeClass =
-    (typeof state !== 'undefined' && state?.selectedKelas) || 'VII-A';
-  if (typeof getBukuIndukStudentsByClass === 'function') {
-    return getBukuIndukStudentsByClass(activeClass);
-  }
-  return [];
-}
-
-function addStudentToBukuIndukFromModal(nisInputId, namaInputId, renderListFn) {
-  const activeClass =
-    (typeof state !== 'undefined' && state?.selectedKelas) || 'VII-A';
-  const nisEl = document.getElementById(nisInputId);
-  const namaEl = document.getElementById(namaInputId);
-  const nama = String(namaEl?.value || '').trim();
-  const nis = String(nisEl?.value || '').trim();
-
-  if (!nama) {
-    if (typeof showToast === 'function') showToast('Masukkan nama siswa terlebih dahulu.', 'warning');
-    return;
-  }
-
-  upsertBukuIndukStudent(activeClass, {
-    id: `st-${Date.now()}`,
-    nis: nis || '-',
-    nisn: '',
-    nama
-  });
-
-  if (nisEl) nisEl.value = '';
-  if (namaEl) namaEl.value = '';
-
-  if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
-  if (typeof renderListFn === 'function') renderListFn();
-  if (typeof renderAll === 'function') renderAll();
-}
-
-function saveBulkStudentsToBukuIndukFromModal(textareaId, renderListFn) {
-  const activeClass =
-    (typeof state !== 'undefined' && state?.selectedKelas) || 'VII-A';
-  const ta = document.getElementById(textareaId);
-  const rawText = String(ta?.value || '');
-
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*\d+[\).\-\s]+/, '').trim())
-    .filter(Boolean);
-
-  if (!lines.length) {
-    if (typeof showToast === 'function') showToast('Tempelkan minimal 1 nama siswa.', 'warning');
-    return;
-  }
-
-  const existing = getBukuIndukStudentsByClass(activeClass);
-  const merged = [...existing];
-  lines.forEach((nama, idx) => {
-    merged.push({
-      id: `st-${Date.now()}-${idx}`,
-      nis: '-',
-      nisn: '',
-      nama
-    });
-  });
-
-  saveBukuIndukStudentsByClass(activeClass, merged);
-  if (ta) ta.value = '';
-
-  if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
-  if (typeof renderListFn === 'function') renderListFn();
-  if (typeof renderAll === 'function') renderAll();
-}
-    
-  function getContextKey() {
-    return `${state.tahunAjaran}__${state.selectedKelas}__${state.selectedMapel}`;
-  }
-
-  function getStudentsForSelectedClass() {
-    return state.studentsByClass[state.selectedKelas] || [];
-  }
-
-  function getJournalsForContext() {
-    const key = getContextKey();
-    if (!state.journals[key]) state.journals[key] = [];
-    return state.journals[key];
-  }
-
-  function getGradeBundleForContext() {
-    const key = getContextKey();
-    state.grades = state.grades || {};
-    if (!state.grades[key] || typeof state.grades[key] !== 'object') {
-      state.grades[key] = {
-        kktp: 75,
-        bobotFormatif: 40,
-        bobotSlm: 30,
-        bobotSas: 30,
-        scores: {}
-      };
-    }
-    state.grades[key].scores = state.grades[key].scores || {};
-    return state.grades[key];
   }
 
   function populateHeaderSelectors() {
@@ -1190,7 +891,9 @@ function saveBulkStudentsToBukuIndukFromModal(textareaId, renderListFn) {
       document.getElementById('header-mapel-select') ||
       document.querySelector('select[data-role="mapel"]');
 
+    const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
     const kelasList = Array.from(new Set([
+      ...Object.keys(bukuIndukMap || {}),
       ...Object.keys(state.studentsByClass || {}),
       state.selectedKelas
     ].map((k) => String(k || '').trim()).filter(Boolean)));
@@ -1222,193 +925,6 @@ function saveBulkStudentsToBukuIndukFromModal(textareaId, renderListFn) {
       if (currentMapel) state.selectedMapel = currentMapel;
     }
   }
-
-  function changeTahunAjaran(val) {
-    if (!val || !state) return;
-    state.tahunAjaran = val;
-    markDirtyAndSave();
-    if (typeof resetJurnalForm === 'function') resetJurnalForm();
-    if (typeof renderAll === 'function') renderAll();
-  }
-
-  function handleFilterChange() {
-    if (!state) return;
-    const kelasEl = document.getElementById('select-kelas');
-    const mapelEl = document.getElementById('select-mapel');
-    if (kelasEl && kelasEl.value) state.selectedKelas = kelasEl.value;
-    if (mapelEl && mapelEl.value) state.selectedMapel = mapelEl.value;
-    markDirtyAndSave();
-    if (typeof resetJurnalForm === 'function') resetJurnalForm();
-    if (typeof renderAll === 'function') renderAll();
-  }
-
-  function switchTab(tabKey) {
-    const raw = String(tabKey || '').trim().toLowerCase();
-    const aliasMap = {
-      jurnal: 'jurnal',
-      '1': 'jurnal',
-      nilai: 'nilai',
-      'daftar-nilai': 'nilai',
-      '2': 'nilai',
-      cetak: 'cetak',
-      preview: 'cetak',
-      pratinjau: 'cetak',
-      '3': 'cetak'
-    };
-    const key = aliasMap[raw] || raw;
-    if (!key) return;
-
-    document.querySelectorAll('.tab-panel, [id^="panel-"]').forEach((el) => {
-      el.classList.add('hidden');
-    });
-
-    const panel =
-      document.getElementById(`panel-${key}`) ||
-      document.getElementById(`tab-${key}`) ||
-      document.getElementById(key);
-    if (panel) {
-      panel.classList.remove('hidden');
-    }
-
-    document.querySelectorAll('.tab-btn, [id^="tab-btn-"]').forEach((btn) => {
-      btn.classList.remove('bg-indigo-600', 'text-white', 'border-b-2', 'border-indigo-600', 'text-indigo-600', 'font-semibold');
-      btn.classList.add('text-slate-600');
-    });
-
-    const activeBtn = document.getElementById(`tab-btn-${key}`);
-    if (activeBtn) {
-      activeBtn.classList.remove('text-slate-600');
-      activeBtn.classList.add('text-indigo-600', 'border-b-2', 'border-indigo-600', 'font-semibold');
-    }
-
-    if (key === 'nilai' && typeof renderGradesTable === 'function') {
-      renderGradesTable();
-    } else if (key === 'cetak') {
-      if (typeof renderOfficialPrintDocument === 'function') renderOfficialPrintDocument();
-      if (typeof renderPrintPreview === 'function') renderPrintPreview();
-    }
-  }
-
-  function renderAll() {
-    if (!state) return;
-    if (typeof renderAttendanceChecklist === 'function') renderAttendanceChecklist();
-    if (typeof renderJurnalHistory === 'function') renderJurnalHistory();
-    if (typeof renderGradesTable === 'function') renderGradesTable();
-    if (typeof renderOfficialPrintDocument === 'function') renderOfficialPrintDocument();
-  }
-
-  window.populateHeaderSelectors = populateHeaderSelectors;
-  window.switchTab = switchTab;
-  window.renderAll = renderAll;
-
-  function terapkanPayloadNilaiCBT(payload) {
-    if (!payload || !Array.isArray(payload.scores) || !payload.scores.length || !state) return 0;
-
-    if (payload.tahunAjaran) {
-      const taSelect = document.getElementById('select-tahun-ajaran');
-      const hasTa = !taSelect || Array.from(taSelect.options).some((opt) => opt.value === payload.tahunAjaran);
-      if (hasTa) state.tahunAjaran = String(payload.tahunAjaran).trim();
-    }
-
-    if (payload.kelas) {
-      const availableClasses = Object.keys(state.studentsByClass || {});
-      const matchKelas = availableClasses.find(
-        (k) => normalizeContextText(k) === normalizeContextText(payload.kelas)
-      );
-      state.selectedKelas = matchKelas || String(payload.kelas).trim();
-    }
-
-    if (payload.mapel) {
-      const availableMapel = [
-        ...(Array.isArray(state.mapelList) ? state.mapelList : []),
-        ...Object.keys(state.grades || {}).map((key) => String(key).split('__')[2] || ''),
-        ...Object.keys(state.journals || {}).map((key) => String(key).split('__')[2] || '')
-      ].filter(Boolean);
-      const matchMapel = availableMapel.find(
-        (m) => normalizeContextText(m) === normalizeContextText(payload.mapel)
-      );
-      state.selectedMapel = matchMapel || String(payload.mapel).trim();
-    }
-
-    populateHeaderSelectors();
-
-    const students = getStudentsForSelectedClass();
-    const bundle = getGradeBundleForContext();
-    if (!bundle || !students.length) return 0;
-
-    const judulKey = normalizeContextText(payload.judulUjian || 'SAS');
-    const isSas = judulKey.includes('sas') || judulKey.includes('pas') || judulKey.includes('akhir');
-    const isSlm = judulKey.includes('slm') || judulKey.includes('sts') || judulKey.includes('tengah') || judulKey.includes('lingkup');
-
-    let matchedCount = 0;
-
-    payload.scores.forEach((item) => {
-      const nisnKey = String(item.nisn || '').trim();
-      const namaKey = normalizeContextText(item.nama);
-      const nilaiAngka = Number(item.nilai);
-      if (Number.isNaN(nilaiAngka)) return;
-
-      const student = students.find((s) => {
-        const sNisn = String(s.nisn || s.nis || '').trim();
-        const sNama = normalizeContextText(s.nama || s.namaSiswa);
-        if (nisnKey && sNisn && nisnKey === sNisn) return true;
-        if (namaKey && sNama && namaKey === sNama) return true;
-        return false;
-      });
-
-      if (!student) return;
-
-      const studentKey = String(student.id ?? student.nisn ?? student.nama);
-      const prev = bundle.scores[studentKey];
-      const entry = (prev && typeof prev === 'object' && !Array.isArray(prev))
-        ? prev
-        : { tp1: '', tp2: '', tp3: '', slm: '', sas: '', formatif: [] };
-
-      if (isSas) {
-        entry.sas = nilaiAngka;
-      } else if (isSlm) {
-        entry.slm = nilaiAngka;
-      } else {
-        entry.formatif = Array.isArray(entry.formatif) ? entry.formatif : [];
-        if (entry.formatif[entry.formatif.length - 1] !== nilaiAngka) {
-          entry.formatif.push(nilaiAngka);
-        }
-        if (entry.tp1 === '' || entry.tp1 === undefined) entry.tp1 = nilaiAngka;
-        else if (entry.tp2 === '' || entry.tp2 === undefined) entry.tp2 = nilaiAngka;
-        else entry.tp3 = nilaiAngka;
-      }
-      entry.nilai = nilaiAngka;
-
-      bundle.scores[studentKey] = entry;
-      matchedCount++;
-    });
-
-    markDirtyAndSave();
-    renderAll();
-
-    return matchedCount;
-  }
-
-  (function initCbtHashReceiver() {
-    const hash = window.location.hash || '';
-    if (!hash.startsWith('#cbt=')) return;
-
-    try {
-      const payload = decodeBase64UrlUtf8(hash.slice(5));
-      loadState();
-      const count = terapkanPayloadNilaiCBT(payload);
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-
-      const msg = count > 0
-        ? `Berhasil memasukkan ${count} nilai (${payload.mapel || '-'} - ${payload.kelas || '-'}) ke daftar nilai.`
-        : 'Data CBT diterima, namun belum ada siswa yang cocok di kelas aktif.';
-      showToast(msg, count > 0 ? 'success' : 'warning');
-    } catch (err) {
-      console.error('Gagal memproses hash nilai CBT:', err);
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-      showToast('Format data nilai CBT pada URL tidak valid.', 'error');
-    }
-  })();
 
 // =========================================================================
 // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
