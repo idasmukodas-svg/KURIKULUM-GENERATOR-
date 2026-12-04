@@ -2783,6 +2783,77 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  <script>
+  const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
+
+  function normalizeText(val) {
+    return String(val ?? "").trim();
+  }
+
+  function normalizeNameKey(name) {
+    return String(name ?? "")
+      .toLowerCase()
+      .replace(/[.,]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function stripTitlesAndPunctuation(name) {
+    let clean = String(name ?? "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const titlePatterns = [
+      /\b(prof|dr|drs|dra|hj|h|kh|ust|ustadz|ustadzah)\b/giu,
+      /\b(s\s*pd|m\s*pd|s\s*pd\s*i|s\s*si|s\s*kom|s\s*hum|s\s*ag|m\s*si|m\s*pd\s*i|spd|mpd|spdi|skom|shum|sag|msi|mpdi)\b/giu,
+      /\b(gr|apt|ns|se|mm|ma|ba)\b/giu
+    ];
+
+    titlePatterns.forEach((pattern) => {
+      clean = clean.replace(pattern, " ");
+    });
+
+    return clean.replace(/\s+/g, " ").trim();
+  }
+
+  function isTeacherNameMatch(rawActiveName, rawCandidateName) {
+    const a = stripTitlesAndPunctuation(rawActiveName);
+    const b = stripTitlesAndPunctuation(rawCandidateName);
+    if (!a || !b) return false;
+
+    if (a === b) return true;
+
+    const tokensA = a.split(" ").filter((t) => t.length > 1);
+    const tokensB = b.split(" ").filter((t) => t.length > 1);
+    if (tokensA.length === 0 || tokensB.length === 0) return false;
+
+    if (
+      tokensA[0] === tokensB[0] &&
+      (tokensA.length === 1 || tokensB.length === 1 || a.includes(b) || b.includes(a))
+    ) {
+      return true;
+    }
+
+    if (tokensA.length >= 2 && tokensB.length >= 2 && tokensA[0] === tokensB[0]) {
+      if (tokensA[1][0] === tokensB[1][0]) return true;
+    }
+
+    const [shorter, longer] =
+      tokensA.length <= tokensB.length ? [tokensA, tokensB] : [tokensB, tokensA];
+    const longerSet = new Set(longer);
+    return shorter.every((token) => longerSet.has(token));
+  }
+
+  function toList(val) {
+    if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+    return String(val ?? "")
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+
   function renderSyncIndicator(message = "", isWarning = false) {
     const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
     if (!anchor) return;
@@ -2800,76 +2871,9 @@ document.addEventListener('DOMContentLoaded', () => {
     badge.textContent = message || "Sync GTK Aktif";
   }
 
-<script>
-    const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
-
-    function normalizeText(val) {
-      return String(val ?? "").trim();
-    }
-
-    function normalizeNameKey(name) {
-      return String(name ?? "")
-        .toLowerCase()
-        .replace(/[.,]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function stripTitlesAndPunctuation(name) {
-      let clean = String(name ?? "")
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      const titlePatterns = [
-        /\b(prof|dr|drs|dra|hj|h|kh|ust|ustadz|ustadzah)\b/giu,
-        /\b(s\s*pd|m\s*pd|s\s*pd\s*i|s\s*si|s\s*kom|s\s*hum|s\s*ag|m\s*si|m\s*pd\s*i|spd|mpd|spdi|skom|shum|sag|msi|mpdi)\b/giu,
-        /\b(gr|apt|ns|se|mm|ma|ba)\b/giu
-      ];
-
-      titlePatterns.forEach((pattern) => {
-        clean = clean.replace(pattern, " ");
-      });
-
-      return clean.replace(/\s+/g, " ").trim();
-    }
-
-    function isTeacherNameMatch(rawActiveName, rawCandidateName) {
-      const a = stripTitlesAndPunctuation(rawActiveName);
-      const b = stripTitlesAndPunctuation(rawCandidateName);
-      if (!a || !b) return false;
-
-      if (a === b) return true;
-
-      const tokensA = a.split(" ").filter((t) => t.length > 1);
-      const tokensB = b.split(" ").filter((t) => t.length > 1);
-      if (tokensA.length === 0 || tokensB.length === 0) return false;
-
-      if (
-        tokensA[0] === tokensB[0] &&
-        (tokensA.length === 1 || tokensB.length === 1 || a.includes(b) || b.includes(a))
-      ) {
-        return true;
-      }
-
-      if (tokensA.length >= 2 && tokensB.length >= 2 && tokensA[0] === tokensB[0]) {
-        if (tokensA[1][0] === tokensB[1][0]) return true;
-      }
-
-      const [shorter, longer] =
-        tokensA.length <= tokensB.length ? [tokensA, tokensB] : [tokensB, tokensA];
-      const longerSet = new Set(longer);
-      return shorter.every((token) => longerSet.has(token));
-    }
-
-    function toList(val) {
-      if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
-      return String(val ?? "")
-        .split(",")
-        .map((v) => v.trim())
-        .filter(Boolean);
-    }
+  window.renderSyncIndicator = renderSyncIndicator;
+  window.isTeacherNameMatch = isTeacherNameMatch;
+</script>
 
     function readGtkFromSharedSync() {
       try {
