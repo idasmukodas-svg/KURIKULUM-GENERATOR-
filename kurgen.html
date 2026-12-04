@@ -877,14 +877,46 @@
     }
   </script>
 
-  <script>
+<script>
     const STORAGE_KEY = "kurgen_kosp_v1_data";
     let isSyncingKurgen = false;
+
+    function normalizeText(val) {
+      return String(val ?? "").trim();
+    }
+
+    function normalizeKurgenState(stateObj) {
+      if (!stateObj || typeof stateObj !== "object" || Array.isArray(stateObj)) {
+        return null;
+      }
+
+      const normalizedYears =
+        stateObj.years && typeof stateObj.years === "object" && !Array.isArray(stateObj.years)
+          ? stateObj.years
+          : {};
+
+      const cleanActiveYear = normalizeText(stateObj.activeYear);
+      const fallbackYear = Object.keys(normalizedYears)[0] || "";
+      const activeYear = cleanActiveYear || fallbackYear;
+
+      const rawStatus = normalizeText(stateObj.syncStatus).toLowerCase();
+      const syncStatus = rawStatus === "dirty" ? "dirty" : "synced";
+
+      return {
+        ...stateObj,
+        activeYear,
+        years: normalizedYears,
+        syncStatus,
+        updatedLocalAt: stateObj.updatedLocalAt ? normalizeText(stateObj.updatedLocalAt) : undefined,
+        lastSyncedAt: stateObj.lastSyncedAt ? normalizeText(stateObj.lastSyncedAt) : undefined
+      };
+    }
 
     function readLocalAppData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
+        if (!raw) return null;
+        return normalizeKurgenState(JSON.parse(raw));
       } catch (err) {
         console.warn("Gagal membaca localStorage:", err);
         return null;
@@ -893,33 +925,41 @@
 
     function writeLocalAppData(stateObj) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+        const normalized = normalizeKurgenState(stateObj);
+        if (!normalized) return;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       } catch (err) {
         console.warn("Gagal menyimpan ke localStorage:", err);
       }
     }
-    async function flushKurgenSyncQueue(stateObj) {
-      if (!stateObj || isSyncingKurgen) return stateObj;
-      if (!navigator.onLine) return stateObj;
-      if (!window.kurgenAuthContext?.saveYearToFirestore) return stateObj;
 
-      const activeYear = stateObj.activeYear;
-      const yearPayload = stateObj.years?.[activeYear];
-      if (!activeYear || !yearPayload) return stateObj;
+    async function flushKurgenSyncQueue(stateObj) {
+      const normalized = normalizeKurgenState(stateObj);
+      if (!normalized || isSyncingKurgen) return normalized;
+      if (!navigator.onLine) return normalized;
+      if (typeof window.kurgenAuthContext?.saveYearToFirestore !== "function") return normalized;
+
+      const activeYear = normalizeText(normalized.activeYear);
+      const yearPayload = activeYear ? normalized.years?.[activeYear] : null;
+      if (!activeYear || !yearPayload) return normalized;
 
       isSyncingKurgen = true;
       try {
         await window.kurgenAuthContext.saveYearToFirestore(activeYear, yearPayload);
-        stateObj.syncStatus = "synced";
-        stateObj.lastSyncedAt = new Date().toISOString();
-        writeLocalAppData(stateObj);
+        const syncedState = normalizeKurgenState({
+          ...normalized,
+          activeYear,
+          syncStatus: "synced",
+          lastSyncedAt: new Date().toISOString()
+        });
+        writeLocalAppData(syncedState);
+        return syncedState;
       } catch (err) {
         console.warn("Sinkronisasi KurGen ke Firestore tertunda:", err);
+        return normalized;
       } finally {
         isSyncingKurgen = false;
       }
-
-      return stateObj;
     }
 
     async function loadAppData() {
@@ -932,39 +972,52 @@
         return localData;
       }
 
-      if (window.kurgenAuthContext?.loadKurgenFromFirestore) {
+      if (typeof window.kurgenAuthContext?.loadKurgenFromFirestore === "function") {
         try {
-          const cloudData = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
-          if (cloudData && cloudData.years && Object.keys(cloudData.years).length > 0) {
-            cloudData.syncStatus = "synced";
-            writeLocalAppData(cloudData);
-            return cloudData;
+          const cloudRaw = await window.kurgenAuthContext.loadKurgenFromFirestore(getDefaultAppData);
+          const cloudData = normalizeKurgenState(cloudRaw);
+          if (cloudData && Object.keys(cloudData.years).length > 0) {
+            const syncedCloud = normalizeKurgenState({
+              ...cloudData,
+              syncStatus: "synced"
+            });
+            writeLocalAppData(syncedCloud);
+            return syncedCloud;
           }
         } catch (err) {
           console.warn("Gagal memuat dari Firestore, memakai data lokal/default:", err);
         }
       }
 
-      return localData || getDefaultAppData();
+      return localData || normalizeKurgenState(getDefaultAppData());
     }
 
     async function saveAppData(stateObj) {
-      if (!stateObj) return;
-      stateObj.syncStatus = "dirty";
-      stateObj.updatedLocalAt = new Date().toISOString();
-      writeLocalAppData(stateObj);
+      const normalized = normalizeKurgenState(stateObj);
+      if (!normalized) return;
+
+      const dirtyState = normalizeKurgenState({
+        ...normalized,
+        syncStatus: "dirty",
+        updatedLocalAt: new Date().toISOString()
+      });
+      writeLocalAppData(dirtyState);
 
       if (navigator.onLine) {
-        await flushKurgenSyncQueue(stateObj);
+        return await flushKurgenSyncQueue(dirtyState);
       }
+      return dirtyState;
     }
 
     window.addEventListener("online", () => {
       const currentLocal = readLocalAppData();
       if (currentLocal?.syncStatus === "dirty") {
-        flushKurgenSyncQueue(currentLocal);
+        flushKurgenSyncQueue(currentLocal).catch((err) => {
+          console.warn("Gagal memproses antrean saat online:", err);
+        });
       }
     });
+  </script>
 
  // Data Default Realistis untuk SMP Plus An Nuur Singaparna, Kab. Tasikmalaya
     function getDefaultAppData() {
