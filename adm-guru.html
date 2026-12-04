@@ -2777,6 +2777,9 @@ function importBukuIndukJsonFile(file, mergeMode = true) {
 
         const existingList = Array.isArray(currentMap[cleanClass]) ? [...currentMap[cleanClass]] : [];
         const existingIds = new Set(existingList.map((s) => String(s.id)));
+        const existingNames = new Set(
+          existingList.map((s) => String(s.nama || '').trim().toLowerCase())
+        );
 
         rawList.forEach((item, idx) => {
           const nama = typeof item === 'string' ? item.trim() : String(item?.nama || '').trim();
@@ -2790,15 +2793,24 @@ function importBukuIndukJsonFile(file, mergeMode = true) {
             typeof item === 'object' && item?.id
               ? String(item.id).trim()
               : `st-${cleanClass}-${Date.now()}-${idx}`;
+          const nameKey = nama.toLowerCase();
 
           if (mergeMode && existingIds.has(id)) {
             const targetIdx = existingList.findIndex((s) => String(s.id) === id);
             if (targetIdx >= 0) {
               existingList[targetIdx] = { ...existingList[targetIdx], nis, nisn, nama };
             }
+          } else if (mergeMode && existingNames.has(nameKey)) {
+            const targetIdx = existingList.findIndex(
+              (s) => String(s.nama || '').trim().toLowerCase() === nameKey
+            );
+            if (targetIdx >= 0) {
+              existingList[targetIdx] = { ...existingList[targetIdx], nis, nisn, nama };
+            }
           } else {
             existingList.push({ id, nis, nisn, nama });
             existingIds.add(id);
+            existingNames.add(nameKey);
           }
           importedStudents++;
         });
@@ -2808,11 +2820,12 @@ function importBukuIndukJsonFile(file, mergeMode = true) {
       });
 
       writeBukuIndukStudentsMap(currentMap);
-      if (state && typeof state === 'object') {
+      if (typeof state !== 'undefined' && state && typeof state === 'object') {
         state.studentsByClass = currentMap;
       }
 
       if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
+      if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
       if (typeof renderAll === 'function') renderAll();
       if (typeof renderModalStudentList === 'function') renderModalStudentList();
       if (typeof renderStudentManagerList === 'function') renderStudentManagerList();
@@ -2847,7 +2860,7 @@ Object.assign(window, {
   exportBukuIndukJson,
   importBukuIndukJsonFile
 });
-    
+
 function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
   if (!Array.isArray(gtkList) || !gtkList[index]) return;
   gtkList[index].checked = Boolean(isChecked);
@@ -2870,15 +2883,19 @@ Object.assign(window, {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-  loadState();
-  ensureTeacherProfile();
-  ensureMapelList();
-  populateHeaderSelectors();
-  initDraftAttendanceForClass();
-  setDefaultJurnalFormValues();
-  renderAll();
-  switchTab('jurnal');
-  syncAdmHeaderControls();
+  if (typeof loadState === 'function') {
+    loadState();
+  } else if (typeof window.loadState === 'function') {
+    window.loadState();
+  }
+  if (typeof ensureTeacherProfile === 'function') ensureTeacherProfile();
+  if (typeof ensureMapelList === 'function') ensureMapelList();
+  if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof switchTab === 'function') switchTab('jurnal');
+  if (typeof syncAdmHeaderControls === 'function') syncAdmHeaderControls();
 });
 
 function triggerSafeAdmGuruSync(force = false) {
