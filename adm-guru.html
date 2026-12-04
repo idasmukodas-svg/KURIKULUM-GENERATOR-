@@ -2335,6 +2335,7 @@ function addSingleStudent() {
   renderAll();
   showToast(`Siswa "${nama}" ditambahkan ke ${state.selectedKelas}.`);
 }
+
 function normalizeClassLabel(val) {
   return String(val ?? '')
     .trim()
@@ -2392,7 +2393,7 @@ function syncStudentIdentityFromCbt(student, cbtItem) {
     if (!student.nis || student.nis === '-') student.nis = incomingId;
   }
 }
-    
+
 function importBulkStudents() {
   const textarea = document.getElementById('bulk-student-names') || document.getElementById('bulk-students-textarea');
   const raw = textarea ? textarea.value : '';
@@ -2462,7 +2463,7 @@ function importBulkStudents() {
   if (typeof renderAll === 'function') renderAll();
   showToast(`${addedCount} siswa berhasil disimpan ke ${fallbackKelas}.`, 'success');
 }
-    
+
 function openAddMapelModal() {
   const input = document.getElementById('new-mapel-name');
   if (input) input.value = '';
@@ -2555,6 +2556,221 @@ function openStudentManagerModal() {
   openModal('student-manager-modal');
 }
 
+// Helper Sinkronisasi GTK & Pencocokan Nama
+const SHARED_KOSP_ADMIN_KEY = 'trihira_kosp_adm_sync_v1';
+
+function normalizeText(val) {
+  return String(val ?? '').trim();
+}
+
+function normalizeNameKey(name) {
+  return String(name ?? '')
+    .toLowerCase()
+    .replace(/[.,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripTitlesAndPunctuation(name) {
+  let clean = String(name ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const titlePatterns = [
+    /\b(prof|dr|drs|dra|hj|h|kh|ust|ustadz|ustadzah)\b/giu,
+    /\b(s\s*pd|m\s*pd|s\s*pd\s*i|s\s*si|s\s*kom|s\s*hum|s\s*ag|m\s*si|m\s*pd\s*i|spd|mpd|spdi|skom|shum|sag|msi|mpdi)\b/giu,
+    /\b(gr|apt|ns|se|mm|ma|ba)\b/giu
+  ];
+
+  titlePatterns.forEach((pattern) => {
+    clean = clean.replace(pattern, ' ');
+  });
+
+  return clean.replace(/\s+/g, ' ').trim();
+}
+
+function isTeacherNameMatch(rawActiveName, rawCandidateName) {
+  const a = stripTitlesAndPunctuation(rawActiveName);
+  const b = stripTitlesAndPunctuation(rawCandidateName);
+  if (!a || !b) return false;
+
+  if (a === b) return true;
+
+  const tokensA = a.split(' ').filter((t) => t.length > 1);
+  const tokensB = b.split(' ').filter((t) => t.length > 1);
+  if (tokensA.length === 0 || tokensB.length === 0) return false;
+
+  if (
+    tokensA[0] === tokensB[0] &&
+    (tokensA.length === 1 || tokensB.length === 1 || a.includes(b) || b.includes(a))
+  ) {
+    return true;
+  }
+
+  if (tokensA.length >= 2 && tokensB.length >= 2 && tokensA[0] === tokensB[0]) {
+    if (tokensA[1][0] === tokensB[1][0]) return true;
+  }
+
+  const [shorter, longer] =
+    tokensA.length <= tokensB.length ? [tokensA, tokensB] : [tokensB, tokensA];
+  const longerSet = new Set(longer);
+  return shorter.every((token) => longerSet.has(token));
+}
+
+function toList(val) {
+  if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+  return String(val ?? '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+function renderSyncIndicator(message = '', isWarning = false) {
+  const anchor = document.getElementById('btn-kembali-kosp')?.parentElement;
+  if (!anchor) return;
+
+  let badge = document.getElementById('adm-sync-status-badge');
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.id = 'adm-sync-status-badge';
+    anchor.appendChild(badge);
+  }
+
+  badge.className = isWarning
+    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200'
+    : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+  badge.textContent = message || 'Sync GTK Aktif';
+}
+
+function readGtkFromSharedSync() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
+    if (!raw || !Array.isArray(raw.gtk)) return null;
+
+    return raw.gtk.map((item, idx) => {
+      const mapelList = toList(item.mapel);
+      const kelasList = toList(item.kelas);
+      return {
+        no: idx + 1,
+        id: item.id || `gtk-${idx + 1}`,
+        nama: String(item.nama ?? '').trim(),
+        nip: String(item.nip ?? '-').trim() || '-',
+        mapelList,
+        kelasList,
+        mapel: mapelList.join(', '),
+        kelas: kelasList.join(', '),
+        tugasTambahan: String(item.tugasTambahan ?? item.tugas ?? '-').trim() || '-',
+        jp: Number(item.jp ?? 0) || 0,
+        checked: Boolean(item.checked ?? true)
+      };
+    });
+  } catch (err) {
+    console.warn('Gagal membaca trihira_kosp_adm_sync_v1:', err);
+    return null;
+  }
+}
+
+function saveGtkCheckboxToSharedSync(gtkList) {
+  try {
+    let existing = {};
+    try {
+      existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || '{}') || {};
+    } catch (_) {
+      existing = {};
+    }
+
+    const tahunAktif =
+      (typeof state !== 'undefined' && state?.tahunAjaran) ||
+      existing.tahunAjaran ||
+      '2026/2027';
+
+    const normalized = (Array.isArray(gtkList) ? gtkList : []).map((g, idx) => {
+      const mapelList = Array.isArray(g.mapelList) ? g.mapelList : toList(g.mapel);
+      const kelasList = Array.isArray(g.kelasList) ? g.kelasList : toList(g.kelas);
+      return {
+        no: idx + 1,
+        id: g.id || `gtk-${idx + 1}`,
+        nama: String(g.nama ?? '').trim(),
+        nip: String(g.nip ?? '-').trim() || '-',
+        mapel: mapelList,
+        kelas: kelasList,
+        tugasTambahan: String(g.tugasTambahan ?? g.tugas ?? '-').trim() || '-',
+        jp: Number(g.jp ?? 0) || 0,
+        checked: Boolean(g.checked)
+      };
+    });
+
+    localStorage.setItem(
+      SHARED_KOSP_ADMIN_KEY,
+      JSON.stringify({
+        ...existing,
+        source: 'adm-guru',
+        tahunAjaran: String(tahunAktif).trim(),
+        updatedAt: new Date().toISOString(),
+        gtk: normalized
+      })
+    );
+  } catch (err) {
+    console.warn('Gagal menyimpan status checkbox ke trihira_kosp_adm_sync_v1:', err);
+  }
+}
+
+function mergeGtkWithSharedSync(currentGtkList = []) {
+  const syncedList = readGtkFromSharedSync();
+  if (!syncedList) return currentGtkList;
+
+  const currentMap = new Map(
+    (Array.isArray(currentGtkList) ? currentGtkList : []).map((g) => [
+      normalizeNameKey(g.nama),
+      g
+    ])
+  );
+
+  const merged = syncedList.map((item, idx) => {
+    const prev = currentMap.get(normalizeNameKey(item.nama)) || {};
+    return {
+      ...prev,
+      ...item,
+      no: idx + 1,
+      checked: Boolean(item.checked)
+    };
+  });
+
+  const syncedNames = new Set(syncedList.map((s) => normalizeNameKey(s.nama)));
+  (Array.isArray(currentGtkList) ? currentGtkList : []).forEach((oldItem) => {
+    const key = normalizeNameKey(oldItem.nama);
+    if (key && !syncedNames.has(key)) {
+      merged.push({
+        ...oldItem,
+        no: merged.length + 1,
+        checked: Boolean(oldItem.checked ?? true)
+      });
+    }
+  });
+
+  return merged;
+}
+
+function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
+  if (!Array.isArray(gtkList) || !gtkList[index]) return;
+  gtkList[index].checked = Boolean(isChecked);
+  saveGtkCheckboxToSharedSync(gtkList);
+  if (typeof window.markActiveTeacherCheckedInSync === 'function') {
+    window.markActiveTeacherCheckedInSync();
+  }
+}
+
+Object.assign(window, {
+  readGtkFromSharedSync,
+  saveGtkCheckboxToSharedSync,
+  mergeGtkWithSharedSync,
+  handleAdmGtkCheckboxChange,
+  renderSyncIndicator,
+  isTeacherNameMatch
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   loadState();
   ensureTeacherProfile();
@@ -2565,614 +2781,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAll();
   switchTab('jurnal');
 });
-</script>
-
-<script type="module">
-  import { requireRole, bindUserHeader } from "./auth-guard.js";
-  import {
-    doc,
-    setDoc,
-    serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-  const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
-  const ADM_GURU_COLLECTION = "adm_guru";
-
-  const { profile, db } = await requireRole(["guru", "wakasek", "admin"], {
-    loginPath: "./login.html"
-  });
-
-  bindUserHeader(profile, {
-    nameSelector: "#userNama",
-    roleSelector: "#userRole",
-    logoutSelector: "#btnLogout"
-  });
-
-  window.admGuruAuthContext = { profile, db };
-
-  const roleGuruPage = String(profile?.role || "").toLowerCase();
-  const btnKembaliKosp = document.getElementById("btn-kembali-kosp");
-  if (btnKembaliKosp && ["wakasek", "admin"].includes(roleGuruPage)) {
-    btnKembaliKosp.classList.remove("hidden");
-  }
-
-  let isSyncingAdmGuru = false;
-
-  function normalizeNameKey(name) {
-    return String(name ?? "")
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, " ");
-  }
-
-  function toList(val) {
-    if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
-    return String(val ?? "")
-      .split(",")
-      .map((v) => v.trim())
-      .filter(Boolean);
-  }
-
-  function getAdmGuruDocId() {
-    const uid = String(profile?.uid || "anonymous").trim();
-    const tahunRaw = typeof state !== "undefined" ? state?.tahunAjaran : "2026/2027";
-    const ta = String(tahunRaw || "2026/2027").trim().replace(/\//g, "-");
-    return `${uid}__${ta}`;
-  }
-
-  function readGtkFromSharedSync() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || "null");
-      if (!raw || !Array.isArray(raw.gtk)) return null;
-
-      return raw.gtk.map((item, idx) => {
-        const mapelList = toList(item.mapel);
-        const kelasList = toList(item.kelas);
-        return {
-          no: idx + 1,
-          id: item.id || `gtk-${idx + 1}`,
-          nama: String(item.nama ?? "").trim(),
-          nip: String(item.nip ?? "-").trim() || "-",
-          mapelList,
-          kelasList,
-          mapel: mapelList.join(", "),
-          kelas: kelasList.join(", "),
-          tugasTambahan: String(item.tugasTambahan ?? item.tugas ?? "-").trim() || "-",
-          jp: Number(item.jp ?? 0) || 0,
-          checked: Boolean(item.checked ?? true)
-        };
-      });
-    } catch (err) {
-      console.warn("Gagal membaca trihira_kosp_adm_sync_v1:", err);
-      return null;
-    }
-  }
-
-  function saveGtkCheckboxToSharedSync(gtkList) {
-    try {
-      let existing = {};
-      try {
-        existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || "{}") || {};
-      } catch (_) {
-        existing = {};
-      }
-
-      const tahunAktif =
-        (typeof state !== "undefined" && state?.tahunAjaran) ||
-        existing.tahunAjaran ||
-        "2026/2027";
-
-      const normalized = (Array.isArray(gtkList) ? gtkList : []).map((g, idx) => {
-        const mapelList = Array.isArray(g.mapelList) ? g.mapelList : toList(g.mapel);
-        const kelasList = Array.isArray(g.kelasList) ? g.kelasList : toList(g.kelas);
-        return {
-          no: idx + 1,
-          id: g.id || `gtk-${idx + 1}`,
-          nama: String(g.nama ?? "").trim(),
-          nip: String(g.nip ?? "-").trim() || "-",
-          mapel: mapelList,
-          kelas: kelasList,
-          tugasTambahan: String(g.tugasTambahan ?? g.tugas ?? "-").trim() || "-",
-          jp: Number(g.jp ?? 0) || 0,
-          checked: Boolean(g.checked)
-        };
-      });
-
-      localStorage.setItem(
-        SHARED_KOSP_ADMIN_KEY,
-        JSON.stringify({
-          ...existing,
-          source: "adm-guru",
-          tahunAjaran: String(tahunAktif).trim(),
-          updatedAt: new Date().toISOString(),
-          gtk: normalized
-        })
-      );
-    } catch (err) {
-      console.warn("Gagal menyimpan status checkbox ke trihira_kosp_adm_sync_v1:", err);
-    }
-  }
-
-  function mergeGtkWithSharedSync(currentGtkList = []) {
-    const syncedList = readGtkFromSharedSync();
-    if (!syncedList) return currentGtkList;
-
-    const currentMap = new Map(
-      (Array.isArray(currentGtkList) ? currentGtkList : []).map((g) => [
-        normalizeNameKey(g.nama),
-        g
-      ])
-    );
-
-    const merged = syncedList.map((item, idx) => {
-      const prev = currentMap.get(normalizeNameKey(item.nama)) || {};
-      return {
-        ...prev,
-        ...item,
-        no: idx + 1,
-        checked: Boolean(item.checked)
-      };
-    });
-
-    const syncedNames = new Set(syncedList.map((s) => normalizeNameKey(s.nama)));
-    (Array.isArray(currentGtkList) ? currentGtkList : []).forEach((oldItem) => {
-      const key = normalizeNameKey(oldItem.nama);
-      if (key && !syncedNames.has(key)) {
-        merged.push({
-          ...oldItem,
-          no: merged.length + 1,
-          checked: Boolean(oldItem.checked ?? true)
-        });
-      }
-    });
-
-    return merged;
-  }
-
-  function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
-    if (!Array.isArray(gtkList) || !gtkList[index]) return;
-    gtkList[index].checked = Boolean(isChecked);
-    saveGtkCheckboxToSharedSync(gtkList);
-  }
-
-  async function syncAdmGuruToFirestore(force = false) {
-    if (!db || typeof state === "undefined" || isSyncingAdmGuru) return;
-    if (!navigator.onLine) return;
-    if (!force && state.syncStatus !== "dirty") return;
-
-    isSyncingAdmGuru = true;
-    try {
-      const docId = getAdmGuruDocId();
-      const uid = profile?.uid || "";
-      const payload = {
-        uid,
-        guruUid: uid,
-        tahunAjaran: state.tahunAjaran,
-        selectedKelas: state.selectedKelas,
-        selectedMapel: state.selectedMapel,
-        journals: state.journals || {},
-        grades: state.grades || {},
-        studentsByClass: state.studentsByClass || {},
-        updatedAt: serverTimestamp()
-      };
-
-// Pertahankan field konteks mapel (bobotFormatif, bobotSas, bobotSlm, kktp, scores) jika sudah ada
-      if (state.activeContextKey && state.activeContextData) {
-        payload[state.activeContextKey] = state.activeContextData;
-      }
-
-      await setDoc(
-        doc(db, ADM_GURU_COLLECTION, docId),
-        payload,
-        { merge: true }
-      );
-
-      state.syncStatus = "synced";
-      state.lastSyncedAt = new Date().toISOString();
-      if (typeof STORAGE_KEY !== "undefined") {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
-
-      markActiveTeacherCheckedInSync();
-    } catch (err) {
-      console.warn("Sinkronisasi Firestore tertunda:", err);
-    } finally {
-      isSyncingAdmGuru = false;
-    }
-  }
-
-  <script>
-  const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
-
-  function normalizeText(val) {
-    return String(val ?? "").trim();
-  }
-
-  function normalizeNameKey(name) {
-    return String(name ?? "")
-      .toLowerCase()
-      .replace(/[.,]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  function stripTitlesAndPunctuation(name) {
-    let clean = String(name ?? "")
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const titlePatterns = [
-      /\b(prof|dr|drs|dra|hj|h|kh|ust|ustadz|ustadzah)\b/giu,
-      /\b(s\s*pd|m\s*pd|s\s*pd\s*i|s\s*si|s\s*kom|s\s*hum|s\s*ag|m\s*si|m\s*pd\s*i|spd|mpd|spdi|skom|shum|sag|msi|mpdi)\b/giu,
-      /\b(gr|apt|ns|se|mm|ma|ba)\b/giu
-    ];
-
-    titlePatterns.forEach((pattern) => {
-      clean = clean.replace(pattern, " ");
-    });
-
-    return clean.replace(/\s+/g, " ").trim();
-  }
-
-  function isTeacherNameMatch(rawActiveName, rawCandidateName) {
-    const a = stripTitlesAndPunctuation(rawActiveName);
-    const b = stripTitlesAndPunctuation(rawCandidateName);
-    if (!a || !b) return false;
-
-    if (a === b) return true;
-
-    const tokensA = a.split(" ").filter((t) => t.length > 1);
-    const tokensB = b.split(" ").filter((t) => t.length > 1);
-    if (tokensA.length === 0 || tokensB.length === 0) return false;
-
-    if (
-      tokensA[0] === tokensB[0] &&
-      (tokensA.length === 1 || tokensB.length === 1 || a.includes(b) || b.includes(a))
-    ) {
-      return true;
-    }
-
-    if (tokensA.length >= 2 && tokensB.length >= 2 && tokensA[0] === tokensB[0]) {
-      if (tokensA[1][0] === tokensB[1][0]) return true;
-    }
-
-    const [shorter, longer] =
-      tokensA.length <= tokensB.length ? [tokensA, tokensB] : [tokensB, tokensA];
-    const longerSet = new Set(longer);
-    return shorter.every((token) => longerSet.has(token));
-  }
-
-  function toList(val) {
-    if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
-    return String(val ?? "")
-      .split(",")
-      .map((v) => v.trim())
-      .filter(Boolean);
-  }
-
-  function renderSyncIndicator(message = "", isWarning = false) {
-    const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
-    if (!anchor) return;
-
-    let badge = document.getElementById("adm-sync-status-badge");
-    if (!badge) {
-      badge = document.createElement("span");
-      badge.id = "adm-sync-status-badge";
-      anchor.appendChild(badge);
-    }
-
-    badge.className = isWarning
-      ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-      : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-    badge.textContent = message || "Sync GTK Aktif";
-  }
-
-  window.renderSyncIndicator = renderSyncIndicator;
-  window.isTeacherNameMatch = isTeacherNameMatch;
-</script>
-
-    function readGtkFromSharedSync() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || "null");
-        if (!raw || !Array.isArray(raw.gtk)) return null;
-
-        return raw.gtk.map((item, idx) => {
-          const mapelList = toList(item.mapel);
-          const kelasList = toList(item.kelas);
-          return {
-            no: idx + 1,
-            id: item.id || `gtk-${idx + 1}`,
-            nama: String(item.nama ?? "").trim(),
-            nip: String(item.nip ?? "-").trim() || "-",
-            mapelList,
-            kelasList,
-            mapel: mapelList.join(", "),
-            kelas: kelasList.join(", "),
-            tugasTambahan: String(item.tugasTambahan ?? item.tugas ?? "-").trim() || "-",
-            jp: Number(item.jp ?? 0) || 0,
-            checked: Boolean(item.checked ?? true)
-          };
-        });
-      } catch (err) {
-        console.warn("Gagal membaca trihira_kosp_adm_sync_v1:", err);
-        return null;
-      }
-    }
-
-    function saveGtkCheckboxToSharedSync(gtkList) {
-      try {
-        let existing = {};
-        try {
-          existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || "{}") || {};
-        } catch (_) {
-          existing = {};
-        }
-
-        const tahunAktif =
-          (typeof state !== "undefined" && state?.tahunAjaran) ||
-          existing.tahunAjaran ||
-          "2026/2027";
-
-        const normalized = (Array.isArray(gtkList) ? gtkList : []).map((g, idx) => {
-          const mapelList = Array.isArray(g.mapelList) ? g.mapelList : toList(g.mapel);
-          const kelasList = Array.isArray(g.kelasList) ? g.kelasList : toList(g.kelas);
-          return {
-            no: idx + 1,
-            id: g.id || `gtk-${idx + 1}`,
-            nama: String(g.nama ?? "").trim(),
-            nip: String(g.nip ?? "-").trim() || "-",
-            mapel: mapelList,
-            kelas: kelasList,
-            tugasTambahan: String(g.tugasTambahan ?? g.tugas ?? "-").trim() || "-",
-            jp: Number(g.jp ?? 0) || 0,
-            checked: Boolean(g.checked)
-          };
-        });
-
-        localStorage.setItem(
-          SHARED_KOSP_ADMIN_KEY,
-          JSON.stringify({
-            ...existing,
-            source: "adm-guru",
-            tahunAjaran: String(tahunAktif).trim(),
-            updatedAt: new Date().toISOString(),
-            gtk: normalized
-          })
-        );
-      } catch (err) {
-        console.warn("Gagal menyimpan status checkbox ke trihira_kosp_adm_sync_v1:", err);
-      }
-    }
-
-    function mergeGtkWithSharedSync(currentGtkList = []) {
-      const syncedList = readGtkFromSharedSync();
-      if (!syncedList) return currentGtkList;
-
-      const currentMap = new Map(
-        (Array.isArray(currentGtkList) ? currentGtkList : []).map((g) => [
-          normalizeNameKey(g.nama),
-          g
-        ])
-      );
-
-      const merged = syncedList.map((item, idx) => {
-        const prev = currentMap.get(normalizeNameKey(item.nama)) || {};
-        return {
-          ...prev,
-          ...item,
-          no: idx + 1,
-          checked: Boolean(item.checked)
-        };
-      });
-
-      const syncedNames = new Set(syncedList.map((s) => normalizeNameKey(s.nama)));
-      (Array.isArray(currentGtkList) ? currentGtkList : []).forEach((oldItem) => {
-        const key = normalizeNameKey(oldItem.nama);
-        if (key && !syncedNames.has(key)) {
-          merged.push({
-            ...oldItem,
-            no: merged.length + 1,
-            checked: Boolean(oldItem.checked ?? true)
-          });
-        }
-      });
-
-      return merged;
-    }
-
-    function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
-      if (!Array.isArray(gtkList) || !gtkList[index]) return;
-      gtkList[index].checked = Boolean(isChecked);
-      saveGtkCheckboxToSharedSync(gtkList);
-      if (typeof window.markActiveTeacherCheckedInSync === "function") {
-        window.markActiveTeacherCheckedInSync();
-      }
-    }
-
-    window.readGtkFromSharedSync = readGtkFromSharedSync;
-    window.saveGtkCheckboxToSharedSync = saveGtkCheckboxToSharedSync;
-    window.mergeGtkWithSharedSync = mergeGtkWithSharedSync;
-    window.handleAdmGtkCheckboxChange = handleAdmGtkCheckboxChange;
-  </script>
-
-  <script type="module">
-    import { requireRole, bindUserHeader } from "./auth-guard.js";
-    import {
-      doc,
-      setDoc,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const ADM_GURU_COLLECTION = "adm_guru";
-
-    const { profile, db } = await requireRole(["guru", "wakasek", "admin"], {
-      loginPath: "./login.html"
-    });
-
-    bindUserHeader(profile, {
-      nameSelector: "#userNama",
-      roleSelector: "#userRole",
-      logoutSelector: "#btnLogout"
-    });
-
-    window.admGuruAuthContext = { profile, db };
-
-    const roleGuruPage = String(profile?.role || "").toLowerCase();
-    const btnKembaliKosp = document.getElementById("btn-kembali-kosp");
-    if (btnKembaliKosp && ["wakasek", "admin"].includes(roleGuruPage)) {
-      btnKembaliKosp.classList.remove("hidden");
-    }
-
-    let isSyncingAdmGuru = false;
-
-    function getActiveTeacherName() {
-      const ctxProfile = window.admGuruAuthContext?.profile;
-      const fromProfile =
-        ctxProfile?.nama ||
-        ctxProfile?.name ||
-        ctxProfile?.fullName ||
-        profile?.nama ||
-        profile?.name ||
-        profile?.fullName ||
-        "";
-
-      if (String(fromProfile).trim()) {
-        return String(fromProfile).trim();
-      }
-
-      const candidates = Array.from(document.querySelectorAll("h1, h2, h3, p, span, div"));
-      for (const el of candidates) {
-        if (el.children.length > 0) continue;
-        const text = String(el.textContent || "").trim();
-        if (!text || text.length > 80) continue;
-        if (
-          /administrasi mengajar|jurnal agenda|kembali ke kosp|cetak\s*\/\s*print|sync gtk/i.test(
-            text
-          )
-        ) {
-          continue;
-        }
-        if (/,?\s*(s\.?pd|m\.?pd|s\.?kom|s\.?si|dr\.?|drs\.?|hj\.?)/i.test(text)) {
-          return text;
-        }
-      }
-
-      return "";
-    }
-
-    function renderSyncIndicator(message = "", isWarning = false) {
-      const anchor = document.getElementById("btn-kembali-kosp")?.parentElement;
-      if (!anchor) return;
-
-      let badge = document.getElementById("adm-sync-status-badge");
-      if (!badge) {
-        badge = document.createElement("span");
-        badge.id = "adm-sync-status-badge";
-        anchor.appendChild(badge);
-      }
-
-      badge.className = isWarning
-        ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-        : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-      badge.textContent = message || "Sync GTK Aktif";
-    }
-
-    function markActiveTeacherCheckedInSync() {
-      const syncedList =
-        typeof window.readGtkFromSharedSync === "function"
-          ? window.readGtkFromSharedSync()
-          : null;
-
-      if (!Array.isArray(syncedList) || syncedList.length === 0) {
-        renderSyncIndicator("Sync GTK: Kosong", true);
-        return;
-      }
-
-      const rawNama = getActiveTeacherName();
-      let matched = false;
-      let changed = false;
-
-      const updated = syncedList.map((item) => {
-        if (rawNama && isTeacherNameMatch(rawNama, item.nama)) {
-          matched = true;
-          if (item.checked !== true) {
-            changed = true;
-            return { ...item, checked: true };
-          }
-        }
-        return item;
-      });
-
-      if (changed && typeof window.saveGtkCheckboxToSharedSync === "function") {
-        window.saveGtkCheckboxToSharedSync(updated);
-      }
-
-      const checkedCount = updated.filter((g) => Boolean(g.checked)).length;
-      if (!String(rawNama || "").trim()) {
-        renderSyncIndicator(`Sync GTK: ${checkedCount}/${updated.length} aktif`, true);
-      } else if (matched) {
-        renderSyncIndicator(`Sync GTK: ${checkedCount}/${updated.length} aktif`, false);
-      } else {
-        renderSyncIndicator(
-          `Sync GTK: ${checkedCount}/${updated.length} (nama belum cocok)`,
-          true
-        );
-      }
-    }
-
-    function getAdmGuruDocId() {
-      const uid = String(profile?.uid || "anonymous").trim();
-      const tahunRaw = typeof state !== "undefined" ? state?.tahunAjaran : "2026/2027";
-      const ta = String(tahunRaw || "2026/2027").trim().replace(/\//g, "-");
-      return `${uid}__${ta}`;
-    }
-
-    async function syncAdmGuruToFirestore(force = false) {
-      if (!db || typeof state === "undefined" || isSyncingAdmGuru) return;
-      if (!navigator.onLine) return;
-      if (!force && state.syncStatus !== "dirty") return;
-
-      isSyncingAdmGuru = true;
-      try {
-        const docId = getAdmGuruDocId();
-        const uid = profile?.uid || "";
-        const payload = {
-          uid,
-          guruUid: uid,
-          tahunAjaran: state.tahunAjaran,
-          selectedKelas: state.selectedKelas,
-          selectedMapel: state.selectedMapel,
-          journals: state.journals || {},
-          grades: state.grades || {},
-          studentsByClass: state.studentsByClass || {},
-          updatedAt: serverTimestamp()
-        };
-
-        if (state.activeContextKey && state.activeContextData) {
-          payload[state.activeContextKey] = state.activeContextData;
-        }
-
-        await setDoc(doc(db, ADM_GURU_COLLECTION, docId), payload, { merge: true });
-
-        state.syncStatus = "synced";
-        state.lastSyncedAt = new Date().toISOString();
-        if (typeof STORAGE_KEY !== "undefined") {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } catch (_) {}
-        }
-
-        markActiveTeacherCheckedInSync();
-      } catch (err) {
-        console.warn("Sinkronisasi Firestore tertunda:", err);
-      } finally {
-        isSyncingAdmGuru = false;
-      }
-    }
 
     window.syncAdmGuruToFirestore = syncAdmGuruToFirestore;
     window.markActiveTeacherCheckedInSync = markActiveTeacherCheckedInSync;
