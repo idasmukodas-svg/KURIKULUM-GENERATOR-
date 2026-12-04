@@ -1589,7 +1589,7 @@ function editJurnalEntry(id) {
 
   const setVal = (elId, val) => {
     const el = document.getElementById(elId);
-    if (el) el.value = val;
+    if (el) el.value = val ?? '';
   };
 
   setVal('jurnal-edit-id', item.id);
@@ -1610,6 +1610,7 @@ function editJurnalEntry(id) {
       <span>Edit Jurnal Pertemuan Ke-${escapeHtml(String(item.pertemuan))}</span>
     `;
   }
+
   const submitTextEl = document.getElementById('btn-submit-jurnal-text');
   if (submitTextEl) submitTextEl.textContent = 'Perbarui Jurnal';
 
@@ -1624,13 +1625,16 @@ function copyToNextMeeting(id) {
   const item = journals.find((j) => j.id === id);
   if (!item) return;
 
-  const maxMeeting = journals.length > 0 ? Math.max(...journals.map((j) => Number(j.pertemuan || 0))) : 0;
+  const maxMeeting =
+    journals.length > 0
+      ? Math.max(...journals.map((j) => Number(j.pertemuan || 0)))
+      : 0;
   const nextMeeting = maxMeeting + 1;
   const today = new Date().toISOString().split('T')[0];
 
   const setVal = (elId, val) => {
     const el = document.getElementById(elId);
-    if (el) el.value = val;
+    if (el) el.value = val ?? '';
   };
 
   setVal('jurnal-edit-id', '');
@@ -1651,6 +1655,7 @@ function copyToNextMeeting(id) {
       <span>Salinan Agenda untuk Pertemuan Ke-${nextMeeting}</span>
     `;
   }
+
   const submitTextEl = document.getElementById('btn-submit-jurnal-text');
   if (submitTextEl) submitTextEl.textContent = 'Simpan Pertemuan Baru';
 
@@ -1662,6 +1667,7 @@ function copyToNextMeeting(id) {
 }
 
 function deleteJurnalEntry(id) {
+  if (typeof getContextKey !== 'function' || !state?.journals) return;
   const key = getContextKey();
   state.journals[key] = (state.journals[key] || []).filter((j) => j.id !== id);
   markDirtyAndSave();
@@ -1676,7 +1682,9 @@ function markDirtyAndSave() {
   if (state && typeof state === 'object') {
     state.syncStatus = 'dirty';
   }
-  saveState();
+  if (typeof saveState === 'function') {
+    saveState();
+  }
   if (typeof window.syncAdmGuruToFirestore === 'function') {
     window.syncAdmGuruToFirestore(false);
   }
@@ -1685,7 +1693,7 @@ function markDirtyAndSave() {
 function ensureTeacherProfile() {
   if (!state.teacher || typeof state.teacher !== 'object') {
     state.teacher = {
-      nama: 'Idas Mukodas, S.Pd.',
+      nama: 'Idas Mukodas, S.Pd',
       nip: '-',
       kepsekNama: 'Kepala Sekolah',
       kepsekNip: '-',
@@ -1699,19 +1707,25 @@ function ensureMapelList() {
   if (!Array.isArray(state.mapelList)) {
     const fromGrades = Object.keys(state.grades || {}).map((k) => String(k).split('__')[2] || '');
     const fromJournals = Object.keys(state.journals || {}).map((k) => String(k).split('__')[2] || '');
-    state.mapelList = Array.from(new Set([
-      state.selectedMapel || 'Informatika',
-      'Informatika',
-      'PJOK',
-      ...fromGrades,
-      ...fromJournals
-    ].map((m) => String(m || '').trim()).filter(Boolean)));
+    state.mapelList = Array.from(
+      new Set(
+        [
+          state.selectedMapel || 'Informatika',
+          'Informatika',
+          'PJOK',
+          ...fromGrades,
+          ...fromJournals
+        ]
+          .map((m) => String(m || '').trim())
+          .filter(Boolean)
+      )
+    );
   }
   return state.mapelList;
 }
 
 function getStudentScoreEntry(bundle, st) {
-  const scores = (bundle && bundle.scores && typeof bundle.scores === 'object') ? bundle.scores : {};
+  const scores = bundle && bundle.scores && typeof bundle.scores === 'object' ? bundle.scores : {};
   if (st && st.id !== undefined && scores[st.id] && typeof scores[st.id] === 'object') {
     return scores[st.id];
   }
@@ -1732,10 +1746,16 @@ function computeStudentGradeMetrics(scoreObj, bundle) {
   const tpVals = [s.tp1, s.tp2, s.tp3]
     .filter((v) => v !== '' && v !== null && v !== undefined && !Number.isNaN(Number(v)))
     .map(Number);
-  const avgFormatif = tpVals.length > 0 ? (tpVals.reduce((a, b) => a + b, 0) / tpVals.length) : 0;
+  const avgFormatif = tpVals.length > 0 ? tpVals.reduce((a, b) => a + b, 0) / tpVals.length : 0;
 
-  const slm = (s.slm !== '' && s.slm !== null && s.slm !== undefined && !Number.isNaN(Number(s.slm))) ? Number(s.slm) : 0;
-  const sas = (s.sas !== '' && s.sas !== null && s.sas !== undefined && !Number.isNaN(Number(s.sas))) ? Number(s.sas) : 0;
+  const slm =
+    s.slm !== '' && s.slm !== null && s.slm !== undefined && !Number.isNaN(Number(s.slm))
+      ? Number(s.slm)
+      : 0;
+  const sas =
+    s.sas !== '' && s.sas !== null && s.sas !== undefined && !Number.isNaN(Number(s.sas))
+      ? Number(s.sas)
+      : 0;
 
   const hasSlm = s.slm !== '' && s.slm !== null && s.slm !== undefined && !Number.isNaN(Number(s.slm));
   const hasSas = s.sas !== '' && s.sas !== null && s.sas !== undefined && !Number.isNaN(Number(s.sas));
@@ -1747,7 +1767,7 @@ function computeStudentGradeMetrics(scoreObj, bundle) {
   const totalBobot = bFmt + bSlm + bSas;
   const divisor = totalBobot > 0 ? totalBobot : 100;
 
-  const rawFinal = ((avgFormatif * bFmt) + (slm * bSlm) + (sas * bSas)) / divisor;
+  const rawFinal = (avgFormatif * bFmt + slm * bSlm + sas * bSas) / divisor;
   const finalScore = hasAnyScore ? Math.round(rawFinal * 10) / 10 : null;
 
   const kktp = Number(bundle?.kktp ?? 75);
@@ -1762,7 +1782,7 @@ function computeStudentGradeMetrics(scoreObj, bundle) {
   }
 
   return {
-    avgFormatif: tpVals.length > 0 ? (Math.round(avgFormatif * 10) / 10) : null,
+    avgFormatif: tpVals.length > 0 ? Math.round(avgFormatif * 10) / 10 : null,
     finalScore,
     predikat,
     tuntas
@@ -1776,7 +1796,7 @@ function getStudentAttendanceScoreForGrade(studentId) {
   let hadir = 0;
   const sid = String(studentId);
   journals.forEach((j) => {
-    const status = (j.attendanceMap && j.attendanceMap[sid]) ? j.attendanceMap[sid] : 'H';
+    const status = j.attendanceMap && j.attendanceMap[sid] ? j.attendanceMap[sid] : 'H';
     if (status === 'H') hadir++;
   });
 
@@ -1798,7 +1818,10 @@ function computeFinalGradeWithAttendance(sc, bundle, studentId) {
   }
 
   const attInfo = getStudentAttendanceScoreForGrade(studentId);
-  const hasFmt = baseMetrics.avgFormatif !== null && baseMetrics.avgFormatif !== undefined && !Number.isNaN(Number(baseMetrics.avgFormatif));
+  const hasFmt =
+    baseMetrics.avgFormatif !== null &&
+    baseMetrics.avgFormatif !== undefined &&
+    !Number.isNaN(Number(baseMetrics.avgFormatif));
   const hasSlm = sc.slm !== '' && sc.slm !== null && sc.slm !== undefined && !Number.isNaN(Number(sc.slm));
   const hasSas = sc.sas !== '' && sc.sas !== null && sc.sas !== undefined && !Number.isNaN(Number(sc.sas));
   const hasAtt = attInfo.score !== null && !Number.isNaN(Number(attInfo.score));
@@ -1813,7 +1836,8 @@ function computeFinalGradeWithAttendance(sc, bundle, studentId) {
     (hasSas ? Number(sc.sas) * wSas : 0) +
     (hasAtt ? Number(attInfo.score) * wAtt : 0);
 
-  const finalScore = totalBobot > 0 ? Math.round((weightedSum / totalBobot) * 10) / 10 : baseMetrics.finalScore;
+  const finalScore =
+    totalBobot > 0 ? Math.round((weightedSum / totalBobot) * 10) / 10 : baseMetrics.finalScore;
   const kktp = Number(bundle?.kktp ?? 75);
   let tuntas = null;
   let predikat = 'Belum diisi';
@@ -1851,17 +1875,15 @@ function updateGradeSettings() {
   bundle.bobotKehadiran = Number(document.getElementById('bobot-kehadiran')?.value || 0);
 
   const totalBobot =
-    bundle.bobotFormatif +
-    bundle.bobotSlm +
-    bundle.bobotSas +
-    bundle.bobotKehadiran;
+    bundle.bobotFormatif + bundle.bobotSlm + bundle.bobotSas + bundle.bobotKehadiran;
 
   const badge = document.getElementById('bobot-total-badge');
   if (badge) {
     badge.textContent = `Total: ${totalBobot}%`;
-    badge.className = totalBobot === 100
-      ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
-      : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+    badge.className =
+      totalBobot === 100
+        ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
+        : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
   }
 
   markDirtyAndSave();
@@ -1895,9 +1917,10 @@ function renderGradesTable() {
   const bobotBadge = document.getElementById('bobot-total-badge');
   if (bobotBadge) {
     bobotBadge.textContent = `Total: ${totalBobot}%`;
-    bobotBadge.className = totalBobot === 100
-      ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
-      : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+    bobotBadge.className =
+      totalBobot === 100
+        ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
+        : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
   }
 
   const tbody = document.getElementById('grades-tbody');
@@ -1915,75 +1938,81 @@ function renderGradesTable() {
   let countTuntas = 0;
   let countRemedial = 0;
 
-  tbody.innerHTML = students.map((st, idx) => {
-    const rawSc = getStudentScoreEntry(bundle, st) || {};
-    const sc = {
-      tp1: rawSc.tp1 ?? '',
-      tp2: rawSc.tp2 ?? '',
-      tp3: rawSc.tp3 ?? '',
-      slm: rawSc.slm ?? '',
-      sas: rawSc.sas ?? ''
-    };
-    const metrics = computeFinalGradeWithAttendance(sc, bundle, st.id);
-    if (metrics.tuntas === true) countTuntas++;
-    if (metrics.tuntas === false) countRemedial++;
+  tbody.innerHTML = students
+    .map((st, idx) => {
+      const rawSc = getStudentScoreEntry(bundle, st) || {};
+      const sc = {
+        tp1: rawSc.tp1 ?? '',
+        tp2: rawSc.tp2 ?? '',
+        tp3: rawSc.tp3 ?? '',
+        slm: rawSc.slm ?? '',
+        sas: rawSc.sas ?? ''
+      };
+      const metrics = computeFinalGradeWithAttendance(sc, bundle, st.id);
+      if (metrics.tuntas === true) countTuntas++;
+      if (metrics.tuntas === false) countRemedial++;
 
-    const inputCls = 'w-14 text-center rounded-lg border border-slate-200 bg-white py-1 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none';
+      const inputCls =
+        'w-14 text-center rounded-lg border border-slate-200 bg-white py-1 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none';
 
-    let statusBadge = `<span class="text-[11px] text-slate-400">Belum diisi</span>`;
-    if (metrics.tuntas === true) {
-      statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
-    } else if (metrics.tuntas === false) {
-      statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
-    }
+      let statusBadge = `<span class="text-[11px] text-slate-400">Belum diisi</span>`;
+      if (metrics.tuntas === true) {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
+      } else if (metrics.tuntas === false) {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
+      }
 
-    const nisText = escapeHtml(st.nis || st.nisn || '-');
-    const namaText = escapeHtml(st.nama || '');
-    const safeId = escapeHtml(String(st.id));
-    const attSub = (Number(bundle.bobotKehadiran || 0) > 0 && metrics.attInfo?.score !== null)
-      ? `<div class="text-[10px] font-medium text-slate-500 mt-0.5">Hadir: ${metrics.attInfo.score}%</div>`
-      : '';
+      const nisText = escapeHtml(st.nis || st.nisn || '-');
+      const namaText = escapeHtml(st.nama || '');
+      const safeId = escapeHtml(String(st.id));
+      const attSub =
+        Number(bundle.bobotKehadiran || 0) > 0 && metrics.attInfo?.score !== null
+          ? `<div class="text-[10px] font-medium text-slate-500 mt-0.5">Hadir: ${metrics.attInfo.score}%</div>`
+          : '';
 
-    return `
-      <tr class="hover:bg-slate-50/70 transition">
-        <td class="py-2.5 px-3 text-center text-xs text-slate-500 border-r border-slate-100">${idx + 1}</td>
-        <td class="py-2.5 px-3 text-xs text-slate-600 font-mono border-r border-slate-100">${nisText}</td>
-        <td class="py-2.5 px-4 text-xs font-semibold text-slate-900 border-r border-slate-100">${namaText}</td>
-        <td class="py-2 px-1.5 text-center bg-sky-50/20">
-          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp1" onchange="handleScoreInput('${safeId}', 'tp1', this.value)" class="${inputCls}" />
-        </td>
-        <td class="py-2 px-1.5 text-center bg-sky-50/20">
-          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp2" onchange="handleScoreInput('${safeId}', 'tp2', this.value)" class="${inputCls}" />
-        </td>
-        <td class="py-2 px-1.5 text-center bg-sky-50/20">
-          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp3" onchange="handleScoreInput('${safeId}', 'tp3', this.value)" class="${inputCls}" />
-        </td>
-        <td id="avg-${safeId}" class="py-2 px-2 text-center text-xs font-bold text-sky-900 bg-sky-50/50 border-r border-slate-100">
-          ${metrics.avgFormatif !== null ? metrics.avgFormatif.toFixed(1) : '-'}
-        </td>
-        <td class="py-2 px-1.5 text-center bg-indigo-50/20">
-          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="slm" onchange="handleScoreInput('${safeId}', 'slm', this.value)" class="${inputCls}" />
-        </td>
-        <td class="py-2 px-1.5 text-center bg-indigo-50/20 border-r border-slate-100">
-          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="sas" onchange="handleScoreInput('${safeId}', 'sas', this.value)" class="${inputCls}" />
-        </td>
-        <td id="final-${safeId}" class="py-2 px-2 text-center text-sm font-extrabold bg-emerald-50/40 border-r border-slate-100 ${metrics.tuntas === false ? 'text-rose-600' : 'text-emerald-800'}">
-          ${metrics.finalScore !== null ? metrics.finalScore.toFixed(1) : '-'}${attSub}
-        </td>
-        <td id="status-${safeId}" class="py-2 px-2 text-center">
-          ${statusBadge}
-        </td>
-      </tr>
-    `;
-  }).join('');
+      return `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="py-2.5 px-3 text-center text-xs text-slate-500 border-r border-slate-100">${idx + 1}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-600 font-mono border-r border-slate-100">${nisText}</td>
+          <td class="py-2.5 px-4 text-xs font-semibold text-slate-900 border-r border-slate-100">${namaText}</td>
+          <td class="py-2 px-1.5 text-center bg-sky-50/20">
+            <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp1" onchange="handleScoreInput('${safeId}', 'tp1', this.value)" class="${inputCls}" />
+          </td>
+          <td class="py-2 px-1.5 text-center bg-sky-50/20">
+            <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp2" onchange="handleScoreInput('${safeId}', 'tp2', this.value)" class="${inputCls}" />
+          </td>
+          <td class="py-2 px-1.5 text-center bg-sky-50/20">
+            <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp3" onchange="handleScoreInput('${safeId}', 'tp3', this.value)" class="${inputCls}" />
+          </td>
+          <td id="avg-${safeId}" class="py-2 px-2 text-center text-xs font-bold text-sky-900 bg-sky-50/50 border-r border-slate-100">
+            ${metrics.avgFormatif !== null ? metrics.avgFormatif.toFixed(1) : '-'}
+          </td>
+          <td class="py-2 px-1.5 text-center bg-indigo-50/20">
+            <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="slm" onchange="handleScoreInput('${safeId}', 'slm', this.value)" class="${inputCls}" />
+          </td>
+          <td class="py-2 px-1.5 text-center bg-indigo-50/20 border-r border-slate-100">
+            <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="sas" onchange="handleScoreInput('${safeId}', 'sas', this.value)" class="${inputCls}" />
+          </td>
+          <td id="final-${safeId}" class="py-2 px-2 text-center text-sm font-extrabold bg-emerald-50/40 border-r border-slate-100 ${metrics.tuntas === false ? 'text-rose-600' : 'text-emerald-800'}">
+            ${metrics.finalScore !== null ? metrics.finalScore.toFixed(1) : '-'}${attSub}
+          </td>
+          <td id="status-${safeId}" class="py-2 px-2 text-center">
+            ${statusBadge}
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
 
   students.forEach((st) => {
     const rawSc = getStudentScoreEntry(bundle, st) || {};
     ['tp1', 'tp2', 'tp3', 'slm', 'sas'].forEach((field) => {
-      const inp = tbody.querySelector(`input[data-student-id="${CSS.escape(String(st.id))}"][data-field="${field}"]`);
+      const inp = tbody.querySelector(
+        `input[data-student-id="${CSS.escape(String(st.id))}"][data-field="${field}"]`
+      );
       if (inp && document.activeElement !== inp) {
         const val = rawSc[field];
-        inp.value = (val === '' || val === null || val === undefined) ? '' : String(val);
+        inp.value = val === '' || val === null || val === undefined ? '' : String(val);
       }
     });
   });
@@ -1996,6 +2025,9 @@ function renderGradesTable() {
 
 function handleScoreInput(studentId, field, rawVal) {
   const bundle = getGradeBundleForContext();
+  if (!bundle.scores || typeof bundle.scores !== 'object') {
+    bundle.scores = {};
+  }
   if (!bundle.scores[studentId] || typeof bundle.scores[studentId] !== 'object') {
     bundle.scores[studentId] = { tp1: '', tp2: '', tp3: '', slm: '', sas: '' };
   }
@@ -2025,7 +2057,20 @@ function exportGradesToCSV() {
     return;
   }
 
-  const headers = ['No', 'NIS', 'Nama Siswa', 'TP 1', 'TP 2', 'TP 3', 'Rata-rata Formatif', 'SLM', 'SAS', '% Kehadiran', 'Nilai Akhir', 'Keterangan'];
+  const headers = [
+    'No',
+    'NIS',
+    'Nama Siswa',
+    'TP 1',
+    'TP 2',
+    'TP 3',
+    'Rata-rata Formatif',
+    'SLM',
+    'SAS',
+    '% Kehadiran',
+    'Nilai Akhir',
+    'Keterangan'
+  ];
   const rows = students.map((st, idx) => {
     const sc = getStudentScoreEntry(bundle, st) || {};
     const m = computeFinalGradeWithAttendance(sc, bundle, st.id);
@@ -2063,7 +2108,7 @@ function exportGradesToCSV() {
   URL.revokeObjectURL(url);
   showToast('File CSV Daftar Nilai berhasil diunduh!');
 }
-    
+
 // =========================================================================
 // TAB 3: PRATINJAU CETAK DOKUMEN RESMI
 // =========================================================================
@@ -2134,22 +2179,25 @@ function renderOfficialPrintDocument() {
     </table>
   `;
 
-  const jurnalRowsHtml = journals.length > 0
-    ? journals.map((j) => {
-        const st = calculateAttendanceStats(j.attendanceMap, students);
-        const tglText = formatDateIndo(j.tanggal);
-        return `
-          <tr>
-            <td style="text-align:center;">${escapeHtml(String(j.pertemuan ?? ''))}</td>
-            <td style="white-space:nowrap;">${tglText}<br/><span style="font-size:9pt;">Jam ke-${escapeHtml(j.jam || '-')}</span></td>
-            <td>${escapeHtml(j.materi || '-')}</td>
-            <td>${escapeHtml(j.kegiatan || '-')}</td>
-            <td style="text-align:center;font-size:9.5pt;">H:${st.h} | S:${st.s}<br/>I:${st.i} | A:${st.a}</td>
-            <td>${escapeHtml(j.catatan || '-')}</td>
-          </tr>
-        `;
-      }).join('')
-    : `<tr><td colspan="6" style="text-align:center;font-style:italic;padding:12px;">Belum ada data jurnal mengajar pada kelas dan mata pelajaran ini.</td></tr>`;
+  const jurnalRowsHtml =
+    journals.length > 0
+      ? journals
+          .map((j) => {
+            const st = calculateAttendanceStats(j.attendanceMap, students);
+            const tglText = formatDateIndo(j.tanggal);
+            return `
+              <tr>
+                <td style="text-align:center;">${escapeHtml(String(j.pertemuan ?? ''))}</td>
+                <td style="white-space:nowrap;">${tglText}<br/><span style="font-size:9pt;">Jam ke-${escapeHtml(j.jam || '-')}</span></td>
+                <td>${escapeHtml(j.materi || '-')}</td>
+                <td>${escapeHtml(j.kegiatan || '-')}</td>
+                <td style="text-align:center;font-size:9.5pt;">H:${st.h} | S:${st.s}<br/>I:${st.i} | A:${st.a}</td>
+                <td>${escapeHtml(j.catatan || '-')}</td>
+              </tr>
+            `;
+          })
+          .join('')
+      : `<tr><td colspan="6" style="text-align:center;font-style:italic;padding:12px;">Belum ada data jurnal mengajar pada kelas dan mata pelajaran ini.</td></tr>`;
 
   const page1Html = `
     <div class="a4-document">
@@ -2177,27 +2225,30 @@ function renderOfficialPrintDocument() {
     </div>
   `;
 
-  const nilaiRowsHtml = students.length > 0
-    ? students.map((st, idx) => {
-        const sc = getStudentScoreEntry(bundle, st) || {};
-        const m = computeStudentGradeMetrics(sc, bundle);
-        return `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td style="text-align:center;">${escapeHtml(st.nis || st.nisn || '-')}</td>
-            <td>${escapeHtml(st.nama || '')}</td>
-            <td style="text-align:center;">${sc.tp1 ?? '-'}</td>
-            <td style="text-align:center;">${sc.tp2 ?? '-'}</td>
-            <td style="text-align:center;">${sc.tp3 ?? '-'}</td>
-            <td style="text-align:center;font-weight:bold;">${m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '-'}</td>
-            <td style="text-align:center;">${sc.slm ?? '-'}</td>
-            <td style="text-align:center;">${sc.sas ?? '-'}</td>
-            <td style="text-align:center;font-weight:bold;">${m.finalScore !== null ? m.finalScore.toFixed(1) : '-'}</td>
-            <td style="text-align:center;font-size:9pt;">${m.tuntas === null ? '-' : (m.tuntas ? 'Tuntas' : 'Perlu Bimbingan')}</td>
-          </tr>
-        `;
-      }).join('')
-    : `<tr><td colspan="11" style="text-align:center;font-style:italic;padding:12px;">Belum ada daftar siswa di kelas ini.</td></tr>`;
+  const nilaiRowsHtml =
+    students.length > 0
+      ? students
+          .map((st, idx) => {
+            const sc = getStudentScoreEntry(bundle, st) || {};
+            const m = computeStudentGradeMetrics(sc, bundle);
+            return `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td style="text-align:center;">${escapeHtml(st.nis || st.nisn || '-')}</td>
+                <td>${escapeHtml(st.nama || '')}</td>
+                <td style="text-align:center;">${sc.tp1 ?? '-'}</td>
+                <td style="text-align:center;">${sc.tp2 ?? '-'}</td>
+                <td style="text-align:center;">${sc.tp3 ?? '-'}</td>
+                <td style="text-align:center;font-weight:bold;">${m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '-'}</td>
+                <td style="text-align:center;">${sc.slm ?? '-'}</td>
+                <td style="text-align:center;">${sc.sas ?? '-'}</td>
+                <td style="text-align:center;font-weight:bold;">${m.finalScore !== null ? m.finalScore.toFixed(1) : '-'}</td>
+                <td style="text-align:center;font-size:9pt;">${m.tuntas === null ? '-' : m.tuntas ? 'Tuntas' : 'Perlu Bimbingan'}</td>
+              </tr>
+            `;
+          })
+          .join('')
+      : `<tr><td colspan="11" style="text-align:center;font-style:italic;padding:12px;">Belum ada daftar siswa di kelas ini.</td></tr>`;
 
   const page2Html = `
     <div class="a4-document page-break">
@@ -2295,23 +2346,27 @@ function renderModalStudentList() {
     container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Belum ada siswa di kelas ini.</div>`;
     return;
   }
-  container.innerHTML = students.map((s, i) => `
-    <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-slate-50">
-      <div>
-        <span class="font-bold text-slate-800">${i + 1}. ${escapeHtml(s.nama || '')}</span>
-        <span class="text-slate-400 ml-2 font-mono">(${escapeHtml(s.nis || s.nisn || '-')})</span>
+  container.innerHTML = students
+    .map(
+      (s, i) => `
+      <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-slate-50">
+        <div>
+          <span class="font-bold text-slate-800">${i + 1}. ${escapeHtml(s.nama || '')}</span>
+          <span class="text-slate-400 ml-2 font-mono">(${escapeHtml(s.nis || s.nisn || '-')})</span>
+        </div>
+        <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(s.id))}')" class="text-rose-500 hover:text-rose-700 p-1" title="Hapus Siswa">
+          <i class="fa-solid fa-trash"></i>
+        </button>
       </div>
-      <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(s.id))}')" class="text-rose-500 hover:text-rose-700 p-1" title="Hapus Siswa">
-        <i class="fa-solid fa-trash"></i>
-      </button>
-    </div>
-  `).join('');
+    `
+    )
+    .join('');
 }
 
 function addSingleStudent() {
   const nisInput = document.getElementById('new-student-nis') || document.getElementById('single-student-nis');
   const namaInput = document.getElementById('new-student-nama') || document.getElementById('single-student-name');
-  const nis = nisInput ? (nisInput.value.trim() || '-') : '-';
+  const nis = nisInput ? nisInput.value.trim() || '-' : '-';
   const nama = namaInput ? namaInput.value.trim() : '';
 
   if (!nama) {
@@ -2375,7 +2430,11 @@ function parseCbtStudentRowLine(line, fallbackKelas) {
   if (raw.includes(' - ')) {
     const parts = raw.split(' - ');
     const nisn = normalizeNisnValue(parts[0] || '');
-    const nama = parts.slice(1).join(' - ').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+    const nama = parts
+      .slice(1)
+      .join(' - ')
+      .replace(/^\s*\d+[\.\)\-:]\s*/, '')
+      .trim();
     if (!nama) return null;
     return { nisn, nis: nisn || '-', nama, kelas: fallbackKelas || '' };
   }
@@ -2395,9 +2454,13 @@ function syncStudentIdentityFromCbt(student, cbtItem) {
 }
 
 function importBulkStudents() {
-  const textarea = document.getElementById('bulk-student-names') || document.getElementById('bulk-students-textarea');
+  const textarea =
+    document.getElementById('bulk-student-names') || document.getElementById('bulk-students-textarea');
   const raw = textarea ? textarea.value : '';
-  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
 
   if (!lines.length) {
     showToast('Masukkan minimal satu baris nama siswa.', 'warning');
@@ -2413,12 +2476,19 @@ function importBulkStudents() {
     let nama = line.replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
 
     if (line.includes('\t')) {
-      const cols = line.split('\t').map((c) => c.trim()).filter(Boolean);
+      const cols = line
+        .split('\t')
+        .map((c) => c.trim())
+        .filter(Boolean);
       const lastCol = cols[cols.length - 1] || '';
       if (/^\d{5,}$/.test(lastCol)) {
         nisn = lastCol;
         nis = lastCol;
-        nama = cols.slice(0, -1).join(' ').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+        nama = cols
+          .slice(0, -1)
+          .join(' ')
+          .replace(/^\s*\d+[\.\)\-:]\s*/, '')
+          .trim();
       } else if (/^\d{5,}$/.test(cols[0] || '')) {
         nisn = cols[0];
         nis = cols[0];
@@ -2455,7 +2525,7 @@ function importBulkStudents() {
 
   if (textarea) textarea.value = '';
   if (typeof markDirtyAndSave === 'function') markDirtyAndSave();
-  else saveState();
+  else if (typeof saveState === 'function') saveState();
 
   populateHeaderSelectors();
   if (typeof renderModalStudentList === 'function') renderModalStudentList();
@@ -2495,7 +2565,9 @@ function openResetConfirmModal() {
 }
 
 function executeResetDemo() {
-  localStorage.removeItem(STORAGE_KEY);
+  if (typeof STORAGE_KEY !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEY);
+  }
   state = getDefaultState();
   ensureTeacherProfile();
   ensureMapelList();
@@ -2532,9 +2604,10 @@ function renderStudentManagerList() {
 
   container.innerHTML = list
     .map((item, idx) => {
-      const nis = typeof item === 'object' && (item?.nis || item?.nisn) ? (item.nis || item.nisn) : '-';
+      const nis =
+        typeof item === 'object' && (item?.nis || item?.nisn) ? item.nis || item.nisn : '-';
       const nama = typeof item === 'string' ? item : item?.nama || '';
-      const idVal = typeof item === 'string' ? idx : (item?.id ?? idx);
+      const idVal = typeof item === 'string' ? idx : item?.id ?? idx;
       return `
         <div class="px-3 py-2 flex items-center justify-between text-xs bg-white">
           <span class="text-slate-800">
@@ -2556,7 +2629,9 @@ function openStudentManagerModal() {
   openModal('student-manager-modal');
 }
 
-// Helper Sinkronisasi GTK & Pencocokan Nama
+// =========================================================================
+// HELPER SINKRONISASI GTK & PENCOCOKAN NAMA
+// =========================================================================
 const SHARED_KOSP_ADMIN_KEY = 'trihira_kosp_adm_sync_v1';
 
 function normalizeText(val) {
@@ -2627,8 +2702,34 @@ function toList(val) {
     .filter(Boolean);
 }
 
+function ensureKospBackButton() {
+  let btn = document.getElementById('btn-kembali-kosp');
+  if (!btn) {
+    const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
+      /cetak\s*\/\s*print/i.test(el.textContent || '')
+    );
+    const parent = printBtn?.parentElement;
+    if (!parent) return null;
+
+    btn = document.createElement('a');
+    btn.id = 'btn-kembali-kosp';
+    btn.href = './kurgen.html';
+    btn.textContent = 'Kembali ke KOSP';
+    btn.className =
+      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100';
+    parent.insertBefore(btn, printBtn);
+  }
+  btn.classList.remove('hidden');
+  btn.style.display = '';
+  return btn;
+}
+
 function renderSyncIndicator(message = '', isWarning = false) {
-  const anchor = document.getElementById('btn-kembali-kosp')?.parentElement;
+  const kospBtn = ensureKospBackButton();
+  const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
+    /cetak\s*\/\s*print/i.test(el.textContent || '')
+  );
+  const anchor = kospBtn?.parentElement || printBtn?.parentElement;
   if (!anchor) return;
 
   let badge = document.getElementById('adm-sync-status-badge');
@@ -2767,6 +2868,7 @@ Object.assign(window, {
   saveGtkCheckboxToSharedSync,
   mergeGtkWithSharedSync,
   handleAdmGtkCheckboxChange,
+  ensureKospBackButton,
   renderSyncIndicator,
   isTeacherNameMatch
 });
@@ -2831,48 +2933,6 @@ setTimeout(() => {
     triggerSafeAdmGuruSync(false);
   }
 }, 0);
-function ensureKospBackButton() {
-  let btn = document.getElementById("btn-kembali-kosp");
-  if (!btn) {
-    const printBtn = Array.from(document.querySelectorAll("button, a")).find((el) =>
-      /cetak\s*\/\s*print/i.test(el.textContent || "")
-    );
-    const parent = printBtn?.parentElement;
-    if (!parent) return null;
-
-    btn = document.createElement("a");
-    btn.id = "btn-kembali-kosp";
-    btn.href = "./kurgen.html";
-    btn.textContent = "Kembali ke KOSP";
-    btn.className =
-      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100";
-    parent.insertBefore(btn, printBtn);
-  }
-  btn.classList.remove("hidden");
-  btn.style.display = "";
-  return btn;
-}
-
-function renderSyncIndicator(message = "", isWarning = false) {
-  const kospBtn = ensureKospBackButton();
-  const printBtn = Array.from(document.querySelectorAll("button, a")).find((el) =>
-    /cetak\s*\/\s*print/i.test(el.textContent || "")
-  );
-  const anchor = kospBtn?.parentElement || printBtn?.parentElement;
-  if (!anchor) return;
-
-  let badge = document.getElementById("adm-sync-status-badge");
-  if (!badge) {
-    badge = document.createElement("span");
-    badge.id = "adm-sync-status-badge";
-    anchor.appendChild(badge);
-  }
-
-  badge.className = isWarning
-    ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-    : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-  badge.textContent = message || "Sync GTK Aktif";
-}
 </script>
 </body>
 </html>
