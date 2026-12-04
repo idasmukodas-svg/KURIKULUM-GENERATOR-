@@ -424,6 +424,10 @@
                 <label for="bobot-sas" class="block text-[10px] font-bold uppercase text-slate-500">Bobot SAS (%)</label>
                 <input type="number" id="bobot-sas" min="0" max="100" value="30" onchange="updateGradeSettings()" class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center" />
               </div>
+              <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+  <label for="input-bobot-kehadiran" class="text-[11px] font-semibold text-slate-600 mr-1.5">BOBOT KEHADIRAN (%)</label>
+  <input type="number" id="input-bobot-kehadiran" min="0" max="100" value="10" onchange="handleGradeConfigChange()" class="w-14 bg-transparent text-xs font-bold text-slate-900 focus:outline-none text-right" />
+</div>
               <div class="pl-1 pt-3">
                 <span id="bobot-total-badge" class="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800">Total: 100%</span>
               </div>
@@ -1765,14 +1769,93 @@ function computeStudentGradeMetrics(scoreObj, bundle) {
   };
 }
 
+function getStudentAttendanceScoreForGrade(studentId) {
+  const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
+  if (!journals.length) return { score: null, hadir: 0, total: 0 };
+
+  let hadir = 0;
+  const sid = String(studentId);
+  journals.forEach((j) => {
+    const status = (j.attendanceMap && j.attendanceMap[sid]) ? j.attendanceMap[sid] : 'H';
+    if (status === 'H') hadir++;
+  });
+
+  const total = journals.length;
+  const score = Math.round((hadir / total) * 1000) / 10;
+  return { score, hadir, total };
+}
+
+function computeFinalGradeWithAttendance(sc, bundle, studentId) {
+  const baseMetrics = computeStudentGradeMetrics(sc, bundle);
+  const wFmt = Number(bundle?.bobotFormatif ?? 0) || 0;
+  const wSlm = Number(bundle?.bobotSlm ?? 0) || 0;
+  const wSas = Number(bundle?.bobotSas ?? 0) || 0;
+  const wAtt = Number(bundle?.bobotKehadiran ?? 0) || 0;
+  const totalBobot = wFmt + wSlm + wSas + wAtt;
+
+  if (wAtt <= 0) {
+    return { ...baseMetrics, attInfo: getStudentAttendanceScoreForGrade(studentId) };
+  }
+
+  const attInfo = getStudentAttendanceScoreForGrade(studentId);
+  const hasFmt = baseMetrics.avgFormatif !== null && baseMetrics.avgFormatif !== undefined && !Number.isNaN(Number(baseMetrics.avgFormatif));
+  const hasSlm = sc.slm !== '' && sc.slm !== null && sc.slm !== undefined && !Number.isNaN(Number(sc.slm));
+  const hasSas = sc.sas !== '' && sc.sas !== null && sc.sas !== undefined && !Number.isNaN(Number(sc.sas));
+  const hasAtt = attInfo.score !== null && !Number.isNaN(Number(attInfo.score));
+
+  if (!hasFmt && !hasSlm && !hasSas && !hasAtt) {
+    return { ...baseMetrics, finalScore: null, tuntas: null, predikat: 'Belum diisi', attInfo };
+  }
+
+  const weightedSum =
+    (hasFmt ? Number(baseMetrics.avgFormatif) * wFmt : 0) +
+    (hasSlm ? Number(sc.slm) * wSlm : 0) +
+    (hasSas ? Number(sc.sas) * wSas : 0) +
+    (hasAtt ? Number(attInfo.score) * wAtt : 0);
+
+  const finalScore = totalBobot > 0 ? Math.round((weightedSum / totalBobot) * 10) / 10 : baseMetrics.finalScore;
+  const kktp = Number(bundle?.kktp ?? 75);
+  let tuntas = null;
+  let predikat = 'Belum diisi';
+
+  if (finalScore !== null && !Number.isNaN(finalScore)) {
+    tuntas = finalScore >= kktp;
+    if (finalScore >= 90) predikat = tuntas ? 'A (Sangat Baik / Tuntas)' : 'A (Remedial)';
+    else if (finalScore >= 80) predikat = tuntas ? 'B (Baik / Tuntas)' : 'B (Remedial)';
+    else if (finalScore >= kktp) predikat = 'C (Cukup / Tuntas)';
+    else predikat = 'D (Perlu Bimbingan)';
+  }
+
+  return {
+    ...baseMetrics,
+    finalScore,
+    tuntas,
+    predikat,
+    attInfo
+  };
+}
+
+function syncBobotKehadiranInput(bundle) {
+  const attEl = document.getElementById('bobot-kehadiran');
+  if (attEl && document.activeElement !== attEl) {
+    attEl.value = bundle?.bobotKehadiran ?? 0;
+  }
+}
+
 function updateGradeSettings() {
   const bundle = getGradeBundleForContext();
   bundle.kktp = Number(document.getElementById('input-kktp')?.value || 75);
   bundle.bobotFormatif = Number(document.getElementById('bobot-formatif')?.value || 0);
   bundle.bobotSlm = Number(document.getElementById('bobot-slm')?.value || 0);
   bundle.bobotSas = Number(document.getElementById('bobot-sas')?.value || 0);
+  bundle.bobotKehadiran = Number(document.getElementById('bobot-kehadiran')?.value || 0);
 
-  const totalBobot = bundle.bobotFormatif + bundle.bobotSlm + bundle.bobotSas;
+  const totalBobot =
+    bundle.bobotFormatif +
+    bundle.bobotSlm +
+    bundle.bobotSas +
+    bundle.bobotKehadiran;
+
   const badge = document.getElementById('bobot-total-badge');
   if (badge) {
     badge.textContent = `Total: ${totalBobot}%`;
@@ -1796,12 +1879,19 @@ function renderGradesTable() {
   const fmtEl = document.getElementById('bobot-formatif');
   const slmEl = document.getElementById('bobot-slm');
   const sasEl = document.getElementById('bobot-sas');
+
   if (kktpEl && document.activeElement !== kktpEl) kktpEl.value = bundle.kktp ?? 75;
   if (fmtEl && document.activeElement !== fmtEl) fmtEl.value = bundle.bobotFormatif ?? 40;
   if (slmEl && document.activeElement !== slmEl) slmEl.value = bundle.bobotSlm ?? 30;
   if (sasEl && document.activeElement !== sasEl) sasEl.value = bundle.bobotSas ?? 30;
+  syncBobotKehadiranInput(bundle);
 
-  const totalBobot = Number(bundle.bobotFormatif || 0) + Number(bundle.bobotSlm || 0) + Number(bundle.bobotSas || 0);
+  const totalBobot =
+    Number(bundle.bobotFormatif || 0) +
+    Number(bundle.bobotSlm || 0) +
+    Number(bundle.bobotSas || 0) +
+    Number(bundle.bobotKehadiran || 0);
+
   const bobotBadge = document.getElementById('bobot-total-badge');
   if (bobotBadge) {
     bobotBadge.textContent = `Total: ${totalBobot}%`;
@@ -1834,7 +1924,7 @@ function renderGradesTable() {
       slm: rawSc.slm ?? '',
       sas: rawSc.sas ?? ''
     };
-    const metrics = computeStudentGradeMetrics(sc, bundle);
+    const metrics = computeFinalGradeWithAttendance(sc, bundle, st.id);
     if (metrics.tuntas === true) countTuntas++;
     if (metrics.tuntas === false) countRemedial++;
 
@@ -1850,6 +1940,9 @@ function renderGradesTable() {
     const nisText = escapeHtml(st.nis || st.nisn || '-');
     const namaText = escapeHtml(st.nama || '');
     const safeId = escapeHtml(String(st.id));
+    const attSub = (Number(bundle.bobotKehadiran || 0) > 0 && metrics.attInfo?.score !== null)
+      ? `<div class="text-[10px] font-medium text-slate-500 mt-0.5">Hadir: ${metrics.attInfo.score}%</div>`
+      : '';
 
     return `
       <tr class="hover:bg-slate-50/70 transition">
@@ -1875,7 +1968,7 @@ function renderGradesTable() {
           <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="sas" onchange="handleScoreInput('${safeId}', 'sas', this.value)" class="${inputCls}" />
         </td>
         <td id="final-${safeId}" class="py-2 px-2 text-center text-sm font-extrabold bg-emerald-50/40 border-r border-slate-100 ${metrics.tuntas === false ? 'text-rose-600' : 'text-emerald-800'}">
-          ${metrics.finalScore !== null ? metrics.finalScore.toFixed(1) : '-'}
+          ${metrics.finalScore !== null ? metrics.finalScore.toFixed(1) : '-'}${attSub}
         </td>
         <td id="status-${safeId}" class="py-2 px-2 text-center">
           ${statusBadge}
@@ -1932,12 +2025,13 @@ function exportGradesToCSV() {
     return;
   }
 
-  const headers = ['No', 'NIS', 'Nama Siswa', 'TP 1', 'TP 2', 'TP 3', 'Rata-rata Formatif', 'SLM', 'SAS', 'Nilai Akhir', 'Keterangan'];
+  const headers = ['No', 'NIS', 'Nama Siswa', 'TP 1', 'TP 2', 'TP 3', 'Rata-rata Formatif', 'SLM', 'SAS', '% Kehadiran', 'Nilai Akhir', 'Keterangan'];
   const rows = students.map((st, idx) => {
     const sc = getStudentScoreEntry(bundle, st) || {};
-    const m = computeStudentGradeMetrics(sc, bundle);
+    const m = computeFinalGradeWithAttendance(sc, bundle, st.id);
     const nisVal = String(st.nis || st.nisn || '-').replace(/"/g, '""');
     const namaVal = String(st.nama || '').replace(/"/g, '""');
+    const hadirPct = m.attInfo && m.attInfo.score !== null ? m.attInfo.score.toFixed(1) : '';
     return [
       idx + 1,
       `"${nisVal}"`,
@@ -1948,6 +2042,7 @@ function exportGradesToCSV() {
       m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '',
       sc.slm ?? '',
       sc.sas ?? '',
+      hadirPct,
       m.finalScore !== null ? m.finalScore.toFixed(1) : '',
       `"${String(m.predikat).replace(/"/g, '""')}"`
     ].join(',');
@@ -1968,7 +2063,7 @@ function exportGradesToCSV() {
   URL.revokeObjectURL(url);
   showToast('File CSV Daftar Nilai berhasil diunduh!');
 }
-
+    
 // =========================================================================
 // TAB 3: PRATINJAU CETAK DOKUMEN RESMI
 // =========================================================================
