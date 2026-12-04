@@ -2919,7 +2919,42 @@ const activeSharedSyncKey =
 function isAdmStateDirty() {
   return typeof state !== 'undefined' && state !== null && state.syncStatus === 'dirty';
 }
+function ensureLogoutButton() {
+  let btn = document.getElementById('btnLogout');
+  if (!btn) {
+    const printBtn = Array.from(document.querySelectorAll('button, a')).find((el) =>
+      /cetak|print/i.test(el.textContent || '')
+    );
+    const parent = printBtn?.parentElement;
+    if (!parent) return null;
 
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnLogout';
+    btn.textContent = 'Keluar';
+    btn.className =
+      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100';
+
+    btn.addEventListener('click', async () => {
+      try {
+        if (typeof window.logoutUser === 'function') {
+          await window.logoutUser();
+        }
+      } catch (_) {}
+      window.location.href = './login.html';
+    });
+
+    if (printBtn && printBtn.parentNode === parent) {
+      printBtn.insertAdjacentElement('afterend', btn);
+    } else {
+      parent.appendChild(btn);
+    }
+  }
+
+  btn.classList.remove('hidden');
+  btn.style.display = 'inline-flex';
+  return btn;
+}
 window.addEventListener('storage', (event) => {
   if (event.key === activeSharedSyncKey && event.newValue) {
     triggerSafeMarkTeacherChecked();
