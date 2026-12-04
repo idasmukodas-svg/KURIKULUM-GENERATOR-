@@ -2831,6 +2831,48 @@ setTimeout(() => {
     triggerSafeAdmGuruSync(false);
   }
 }, 0);
+function ensureKospBackButton() {
+  let btn = document.getElementById("btn-kembali-kosp");
+  if (!btn) {
+    const printBtn = Array.from(document.querySelectorAll("button, a")).find((el) =>
+      /cetak\s*\/\s*print/i.test(el.textContent || "")
+    );
+    const parent = printBtn?.parentElement;
+    if (!parent) return null;
+
+    btn = document.createElement("a");
+    btn.id = "btn-kembali-kosp";
+    btn.href = "./kurgen.html";
+    btn.textContent = "Kembali ke KOSP";
+    btn.className =
+      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100";
+    parent.insertBefore(btn, printBtn);
+  }
+  btn.classList.remove("hidden");
+  btn.style.display = "";
+  return btn;
+}
+
+function renderSyncIndicator(message = "", isWarning = false) {
+  const kospBtn = ensureKospBackButton();
+  const printBtn = Array.from(document.querySelectorAll("button, a")).find((el) =>
+    /cetak\s*\/\s*print/i.test(el.textContent || "")
+  );
+  const anchor = kospBtn?.parentElement || printBtn?.parentElement;
+  if (!anchor) return;
+
+  let badge = document.getElementById("adm-sync-status-badge");
+  if (!badge) {
+    badge = document.createElement("span");
+    badge.id = "adm-sync-status-badge";
+    anchor.appendChild(badge);
+  }
+
+  badge.className = isWarning
+    ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+    : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+  badge.textContent = message || "Sync GTK Aktif";
+}
 </script>
 </body>
 </html>
