@@ -2560,13 +2560,6 @@ function addNewMapel() {
   showToast(`Mata pelajaran "${name}" ditambahkan & dipilih.`);
 }
 
-function openResetConfirmModal() {
-  openModal('modal-reset');
-}
-
-function executeResetDemo() {
-  if (typeof STORAGE_KEY !== 'undefined') {
-    localStorage.removeItem(STORAGE_KEY);
   }
   state = getDefaultState();
   ensureTeacherProfile();
