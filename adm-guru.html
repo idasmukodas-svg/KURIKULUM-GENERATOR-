@@ -1354,617 +1354,727 @@ function terapkanPayloadNilaiCBT(payload) {
     // =========================================================================
     // TAB 2: DAFTAR NILAI FORMATIF & SUMATIF PER KELAS
     // =========================================================================
-    function computeStudentGradeMetrics(scoreObj, bundle) {
-      const s = scoreObj || {};
-      const tpVals = [s.tp1, s.tp2, s.tp3].filter(v => v !== '' && v !== null && v !== undefined && !isNaN(Number(v))).map(Number);
-      const avgFormatif = tpVals.length > 0 ? (tpVals.reduce((a, b) => a + b, 0) / tpVals.length) : 0;
+   // =========================================================================
+// HELPER STATE AMAN (TEACHER, MAPEL, & NILAI SISWA)
+// =========================================================================
+function ensureTeacherProfile() {
+  if (!state.teacher || typeof state.teacher !== 'object') {
+    state.teacher = {
+      nama: 'Idas Mukodas, S.Pd.',
+      nip: '-',
+      kepsekNama: 'Kepala Sekolah',
+      kepsekNip: '-',
+      tanggalCetak: 'Singaparna, 2026'
+    };
+  }
+  return state.teacher;
+}
 
-      const slm = (s.slm !== '' && s.slm !== null && s.slm !== undefined && !isNaN(Number(s.slm))) ? Number(s.slm) : 0;
-      const sas = (s.sas !== '' && s.sas !== null && s.sas !== undefined && !isNaN(Number(s.sas))) ? Number(s.sas) : 0;
+function ensureMapelList() {
+  if (!Array.isArray(state.mapelList)) {
+    const fromGrades = Object.keys(state.grades || {}).map((k) => String(k).split('__')[2] || '');
+    const fromJournals = Object.keys(state.journals || {}).map((k) => String(k).split('__')[2] || '');
+    state.mapelList = Array.from(new Set([
+      state.selectedMapel || 'Informatika',
+      'Informatika',
+      'PJOK',
+      ...fromGrades,
+      ...fromJournals
+    ].map((m) => String(m || '').trim()).filter(Boolean)));
+  }
+  return state.mapelList;
+}
 
-      const hasAnyScore = tpVals.length > 0 || (s.slm !== '' && s.slm !== undefined) || (s.sas !== '' && s.sas !== undefined);
-      const totalBobot = Number(bundle.bobotFormatif || 0) + Number(bundle.bobotSlm || 0) + Number(bundle.bobotSas || 0);
-      const divisor = totalBobot > 0 ? totalBobot : 100;
+function getStudentScoreEntry(bundle, st) {
+  const scores = (bundle && bundle.scores && typeof bundle.scores === 'object') ? bundle.scores : {};
+  if (st && st.id !== undefined && scores[st.id] && typeof scores[st.id] === 'object') {
+    return scores[st.id];
+  }
+  const targetNisn = String(st?.nisn || st?.nis || '').trim();
+  const targetNama = String(st?.nama || '').trim().toLowerCase();
+  const matchedKey = Object.keys(scores).find((k) => {
+    const kNorm = String(k).trim().toLowerCase();
+    return (targetNisn && kNorm === targetNisn.toLowerCase()) || (targetNama && kNorm === targetNama);
+  });
+  return matchedKey ? scores[matchedKey] : null;
+}
 
-      const rawFinal = ((avgFormatif * Number(bundle.bobotFormatif || 0)) + (slm * Number(bundle.bobotSlm || 0)) + (sas * Number(bundle.bobotSas || 0))) / divisor;
-      const finalScore = hasAnyScore ? Math.round(rawFinal * 10) / 10 : null;
+// =========================================================================
+// TAB 2: DAFTAR NILAI FORMATIF & SUMATIF PER KELAS
+// =========================================================================
+function computeStudentGradeMetrics(scoreObj, bundle) {
+  const s = scoreObj || {};
+  const tpVals = [s.tp1, s.tp2, s.tp3]
+    .filter((v) => v !== '' && v !== null && v !== undefined && !Number.isNaN(Number(v)))
+    .map(Number);
+  const avgFormatif = tpVals.length > 0 ? (tpVals.reduce((a, b) => a + b, 0) / tpVals.length) : 0;
 
-      let predikat = '-';
-      let tuntas = null;
-      if (finalScore !== null) {
-        tuntas = finalScore >= Number(bundle.kktp || 75);
-        if (finalScore >= 90) predikat = 'A (Sangat Baik)';
-        else if (finalScore >= 80) predikat = 'B (Baik)';
-        else if (finalScore >= Number(bundle.kktp || 75)) predikat = 'C (Cukup / Tuntas)';
-        else predikat = 'D (Perlu Bimbingan)';
-      }
+  const slm = (s.slm !== '' && s.slm !== null && s.slm !== undefined && !Number.isNaN(Number(s.slm))) ? Number(s.slm) : 0;
+  const sas = (s.sas !== '' && s.sas !== null && s.sas !== undefined && !Number.isNaN(Number(s.sas))) ? Number(s.sas) : 0;
 
-      return {
-        avgFormatif: tpVals.length > 0 ? (Math.round(avgFormatif * 10) / 10) : null,
-        finalScore,
-        predikat,
-        tuntas
-      };
+  const hasSlm = s.slm !== '' && s.slm !== null && s.slm !== undefined && !Number.isNaN(Number(s.slm));
+  const hasSas = s.sas !== '' && s.sas !== null && s.sas !== undefined && !Number.isNaN(Number(s.sas));
+  const hasAnyScore = tpVals.length > 0 || hasSlm || hasSas;
+
+  const bFmt = Number(bundle?.bobotFormatif ?? 40);
+  const bSlm = Number(bundle?.bobotSlm ?? 30);
+  const bSas = Number(bundle?.bobotSas ?? 30);
+  const totalBobot = bFmt + bSlm + bSas;
+  const divisor = totalBobot > 0 ? totalBobot : 100;
+
+  const rawFinal = ((avgFormatif * bFmt) + (slm * bSlm) + (sas * bSas)) / divisor;
+  const finalScore = hasAnyScore ? Math.round(rawFinal * 10) / 10 : null;
+
+  const kktp = Number(bundle?.kktp ?? 75);
+  let predikat = '-';
+  let tuntas = null;
+  if (finalScore !== null) {
+    tuntas = finalScore >= kktp;
+    if (finalScore >= 90) predikat = 'A (Sangat Baik)';
+    else if (finalScore >= 80) predikat = 'B (Baik)';
+    else if (finalScore >= kktp) predikat = 'C (Cukup / Tuntas)';
+    else predikat = 'D (Perlu Bimbingan)';
+  }
+
+  return {
+    avgFormatif: tpVals.length > 0 ? (Math.round(avgFormatif * 10) / 10) : null,
+    finalScore,
+    predikat,
+    tuntas
+  };
+}
+
+function updateGradeSettings() {
+  const bundle = getGradeBundleForContext();
+  bundle.kktp = Number(document.getElementById('input-kktp')?.value || 75);
+  bundle.bobotFormatif = Number(document.getElementById('bobot-formatif')?.value || 0);
+  bundle.bobotSlm = Number(document.getElementById('bobot-slm')?.value || 0);
+  bundle.bobotSas = Number(document.getElementById('bobot-sas')?.value || 0);
+
+  const totalBobot = bundle.bobotFormatif + bundle.bobotSlm + bundle.bobotSas;
+  const badge = document.getElementById('bobot-total-badge');
+  if (badge) {
+    badge.textContent = `Total: ${totalBobot}%`;
+    badge.className = totalBobot === 100
+      ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
+      : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+  }
+
+  saveState();
+  renderGradesTable();
+}
+
+function renderGradesTable() {
+  const students = getStudentsForSelectedClass();
+  const bundle = getGradeBundleForContext();
+
+  const titleEl = document.getElementById('nilai-kelas-mapel-title');
+  if (titleEl) titleEl.textContent = `${state.selectedKelas} (${state.selectedMapel})`;
+
+  const kktpEl = document.getElementById('input-kktp');
+  const fmtEl = document.getElementById('bobot-formatif');
+  const slmEl = document.getElementById('bobot-slm');
+  const sasEl = document.getElementById('bobot-sas');
+  if (kktpEl && document.activeElement !== kktpEl) kktpEl.value = bundle.kktp ?? 75;
+  if (fmtEl && document.activeElement !== fmtEl) fmtEl.value = bundle.bobotFormatif ?? 40;
+  if (slmEl && document.activeElement !== slmEl) slmEl.value = bundle.bobotSlm ?? 30;
+  if (sasEl && document.activeElement !== sasEl) sasEl.value = bundle.bobotSas ?? 30;
+
+  const totalBobot = Number(bundle.bobotFormatif || 0) + Number(bundle.bobotSlm || 0) + Number(bundle.bobotSas || 0);
+  const bobotBadge = document.getElementById('bobot-total-badge');
+  if (bobotBadge) {
+    bobotBadge.textContent = `Total: ${totalBobot}%`;
+    bobotBadge.className = totalBobot === 100
+      ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
+      : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+  }
+
+  const tbody = document.getElementById('grades-tbody');
+  if (!tbody) return;
+
+  if (students.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">Belum ada siswa di kelas ini. Klik "Kelola / Impor Siswa".</td></tr>`;
+    const tEl = document.getElementById('stat-tuntas-count');
+    const rEl = document.getElementById('stat-remedial-count');
+    if (tEl) tEl.textContent = '0';
+    if (rEl) rEl.textContent = '0';
+    return;
+  }
+
+  let countTuntas = 0;
+  let countRemedial = 0;
+
+  tbody.innerHTML = students.map((st, idx) => {
+    const rawSc = getStudentScoreEntry(bundle, st) || {};
+    const sc = {
+      tp1: rawSc.tp1 ?? '',
+      tp2: rawSc.tp2 ?? '',
+      tp3: rawSc.tp3 ?? '',
+      slm: rawSc.slm ?? '',
+      sas: rawSc.sas ?? ''
+    };
+    const metrics = computeStudentGradeMetrics(sc, bundle);
+    if (metrics.tuntas === true) countTuntas++;
+    if (metrics.tuntas === false) countRemedial++;
+
+    const inputCls = 'w-14 text-center rounded-lg border border-slate-200 bg-white py-1 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none';
+
+    let statusBadge = `<span class="text-[11px] text-slate-400">Belum diisi</span>`;
+    if (metrics.tuntas === true) {
+      statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
+    } else if (metrics.tuntas === false) {
+      statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
     }
 
-    function updateGradeSettings() {
-      const bundle = getGradeBundleForContext();
-      bundle.kktp = Number(document.getElementById('input-kktp').value || 75);
-      bundle.bobotFormatif = Number(document.getElementById('bobot-formatif').value || 0);
-      bundle.bobotSlm = Number(document.getElementById('bobot-slm').value || 0);
-      bundle.bobotSas = Number(document.getElementById('bobot-sas').value || 0);
+    const nisText = escapeHtml(st.nis || st.nisn || '-');
+    const namaText = escapeHtml(st.nama || '');
+    const safeId = escapeHtml(String(st.id));
 
-      const totalBobot = bundle.bobotFormatif + bundle.bobotSlm + bundle.bobotSas;
-      const badge = document.getElementById('bobot-total-badge');
-      badge.textContent = `Total: ${totalBobot}%`;
-      if (totalBobot === 100) {
-        badge.className = 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800';
-      } else {
-        badge.className = 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+    return `
+      <tr class="hover:bg-slate-50/70 transition">
+        <td class="py-2.5 px-3 text-center text-xs text-slate-500 border-r border-slate-100">${idx + 1}</td>
+        <td class="py-2.5 px-3 text-xs text-slate-600 font-mono border-r border-slate-100">${nisText}</td>
+        <td class="py-2.5 px-4 text-xs font-semibold text-slate-900 border-r border-slate-100">${namaText}</td>
+        <td class="py-2 px-1.5 text-center bg-sky-50/20">
+          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp1" onchange="handleScoreInput('${safeId}', 'tp1', this.value)" class="${inputCls}" />
+        </td>
+        <td class="py-2 px-1.5 text-center bg-sky-50/20">
+          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp2" onchange="handleScoreInput('${safeId}', 'tp2', this.value)" class="${inputCls}" />
+        </td>
+        <td class="py-2 px-1.5 text-center bg-sky-50/20">
+          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="tp3" onchange="handleScoreInput('${safeId}', 'tp3', this.value)" class="${inputCls}" />
+        </td>
+        <td id="avg-${safeId}" class="py-2 px-2 text-center text-xs font-bold text-sky-900 bg-sky-50/50 border-r border-slate-100">
+          ${metrics.avgFormatif !== null ? metrics.avgFormatif.toFixed(1) : '-'}
+        </td>
+        <td class="py-2 px-1.5 text-center bg-indigo-50/20">
+          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="slm" onchange="handleScoreInput('${safeId}', 'slm', this.value)" class="${inputCls}" />
+        </td>
+        <td class="py-2 px-1.5 text-center bg-indigo-50/20 border-r border-slate-100">
+          <input type="number" min="0" max="100" data-student-id="${safeId}" data-field="sas" onchange="handleScoreInput('${safeId}', 'sas', this.value)" class="${inputCls}" />
+        </td>
+        <td id="final-${safeId}" class="py-2 px-2 text-center text-sm font-extrabold bg-emerald-50/40 border-r border-slate-100 ${metrics.tuntas === false ? 'text-rose-600' : 'text-emerald-800'}">
+          ${metrics.finalScore !== null ? metrics.finalScore.toFixed(1) : '-'}
+        </td>
+        <td id="status-${safeId}" class="py-2 px-2 text-center">
+          ${statusBadge}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  students.forEach((st) => {
+    const rawSc = getStudentScoreEntry(bundle, st) || {};
+    ['tp1', 'tp2', 'tp3', 'slm', 'sas'].forEach((field) => {
+      const inp = tbody.querySelector(`input[data-student-id="${CSS.escape(String(st.id))}"][data-field="${field}"]`);
+      if (inp && document.activeElement !== inp) {
+        const val = rawSc[field];
+        inp.value = (val === '' || val === null || val === undefined) ? '' : String(val);
       }
+    });
+  });
 
-      saveState();
-      renderGradesTable();
+  const tuntasStatEl = document.getElementById('stat-tuntas-count');
+  const remedialStatEl = document.getElementById('stat-remedial-count');
+  if (tuntasStatEl) tuntasStatEl.textContent = String(countTuntas);
+  if (remedialStatEl) remedialStatEl.textContent = String(countRemedial);
+}
+
+function handleScoreInput(studentId, field, rawVal) {
+  const bundle = getGradeBundleForContext();
+  if (!bundle.scores[studentId] || typeof bundle.scores[studentId] !== 'object') {
+    bundle.scores[studentId] = { tp1: '', tp2: '', tp3: '', slm: '', sas: '' };
+  }
+
+  if (rawVal === '') {
+    bundle.scores[studentId][field] = '';
+  } else {
+    let num = Number(rawVal);
+    if (Number.isNaN(num)) {
+      bundle.scores[studentId][field] = '';
+    } else {
+      if (num < 0) num = 0;
+      if (num > 100) num = 100;
+      bundle.scores[studentId][field] = num;
     }
+  }
 
-    function renderGradesTable() {
-      const students = getStudentsForSelectedClass();
-      const bundle = getGradeBundleForContext();
+  saveState();
+  renderGradesTable();
+}
 
-      document.getElementById('nilai-kelas-mapel-title').textContent = `${state.selectedKelas} (${state.selectedMapel})`;
-      document.getElementById('input-kktp').value = bundle.kktp;
-      document.getElementById('bobot-formatif').value = bundle.bobotFormatif;
-      document.getElementById('bobot-slm').value = bundle.bobotSlm;
-      document.getElementById('bobot-sas').value = bundle.bobotSas;
+function exportGradesToCSV() {
+  const students = getStudentsForSelectedClass();
+  const bundle = getGradeBundleForContext();
+  if (students.length === 0) {
+    if (typeof showToast === 'function') showToast('Tidak ada data siswa untuk diekspor.', 'warning');
+    return;
+  }
 
-      const totalBobot = Number(bundle.bobotFormatif) + Number(bundle.bobotSlm) + Number(bundle.bobotSas);
-      const bobotBadge = document.getElementById('bobot-total-badge');
-      bobotBadge.textContent = `Total: ${totalBobot}%`;
-      bobotBadge.className = totalBobot === 100
-        ? 'text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800'
-        : 'text-xs font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-800';
+  const headers = ['No', 'NIS', 'Nama Siswa', 'TP 1', 'TP 2', 'TP 3', 'Rata-rata Formatif', 'SLM', 'SAS', 'Nilai Akhir', 'Keterangan'];
+  const rows = students.map((st, idx) => {
+    const sc = getStudentScoreEntry(bundle, st) || {};
+    const m = computeStudentGradeMetrics(sc, bundle);
+    const nisVal = String(st.nis || st.nisn || '-').replace(/"/g, '""');
+    const namaVal = String(st.nama || '').replace(/"/g, '""');
+    return [
+      idx + 1,
+      `"${nisVal}"`,
+      `"${namaVal}"`,
+      sc.tp1 ?? '',
+      sc.tp2 ?? '',
+      sc.tp3 ?? '',
+      m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '',
+      sc.slm ?? '',
+      sc.sas ?? '',
+      m.finalScore !== null ? m.finalScore.toFixed(1) : '',
+      `"${String(m.predikat).replace(/"/g, '""')}"`
+    ].join(',');
+  });
 
-      const tbody = document.getElementById('grades-tbody');
-      if (students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">Belum ada siswa di kelas ini. Klik "Kelola / Impor Siswa".</td></tr>`;
-        document.getElementById('stat-tuntas-count').textContent = '0';
-        document.getElementById('stat-remedial-count').textContent = '0';
-        return;
-      }
+  const csvContent = '\ufeff' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const cleanKelas = String(state.selectedKelas || 'Kelas').replace(/\s+/g, '_');
+  const cleanMapel = String(state.selectedMapel || 'Mapel').replace(/\s+/g, '_');
+  const cleanTa = String(state.tahunAjaran || '2026-2027').replace(/\//g, '-');
+  a.href = url;
+  a.download = `Daftar_Nilai_${cleanKelas}_${cleanMapel}_${cleanTa}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  if (typeof showToast === 'function') showToast('File CSV Daftar Nilai berhasil diunduh!');
+}
 
-      let countTuntas = 0;
-      let countRemedial = 0;
+// =========================================================================
+// TAB 3: PRATINJAU CETAK DOKUMEN RESMI
+// =========================================================================
+function renderOfficialPrintDocument() {
+  const container = document.getElementById('official-print-container');
+  if (!container) return;
 
-      tbody.innerHTML = students.map((st, idx) => {
-        const sc = bundle.scores[st.id] || { tp1: '', tp2: '', tp3: '', slm: '', sas: '' };
-        const metrics = computeStudentGradeMetrics(sc, bundle);
-        if (metrics.tuntas === true) countTuntas++;
-        if (metrics.tuntas === false) countRemedial++;
+  const students = getStudentsForSelectedClass();
+  const journals = getJournalsForContext();
+  const bundle = getGradeBundleForContext();
+  const t = ensureTeacherProfile();
 
-        const inputCls = 'w-14 text-center rounded-lg border border-slate-200 bg-white py-1 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none';
+  const kopSuratHtml = `
+    <div style="border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:16px;display:flex;align-items:center;gap:14px;">
+      <img
+        src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
+        alt="Logo SMP Plus An Nuur"
+        style="width:64px;height:64px;object-fit:contain;flex-shrink:0;"
+        onerror="this.style.display='none'"
+      />
+      <div style="text-align:center;flex:1;">
+        <div style="font-size:11pt;font-weight:bold;letter-spacing:0.5px;">YAYASAN PENDIDIKAN ISLAM AN NUUR</div>
+        <div style="font-size:15pt;font-weight:bold;letter-spacing:0.5px;">SMP PLUS AN NUUR SINGAPARNA</div>
+        <div style="font-size:9.5pt;">Jl. Raya Singaparna - Garut Km. 4, Cintaraja, Kec. Singaparna, Kab. Tasikmalaya</div>
+      </div>
+    </div>
+  `;
 
-        let statusBadge = `<span class="text-[11px] text-slate-400">Belum diisi</span>`;
-        if (metrics.tuntas === true) {
-          statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${metrics.predikat}</span>`;
-        } else if (metrics.tuntas === false) {
-          statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${metrics.predikat}</span>`;
-        }
+  const identitasBlokHtml = `
+    <table style="width:100%;border:none;font-size:10.5pt;margin-bottom:12px;">
+      <tr>
+        <td style="width:18%;font-weight:bold;">Mata Pelajaran</td>
+        <td style="width:32%;">: ${escapeHtml(state.selectedMapel || '-')}</td>
+        <td style="width:18%;font-weight:bold;">Tahun Pelajaran</td>
+        <td style="width:32%;">: ${escapeHtml(state.tahunAjaran || '-')}</td>
+      </tr>
+      <tr>
+        <td style="font-weight:bold;">Kelas / Rombel</td>
+        <td>: ${escapeHtml(state.selectedKelas || '-')}</td>
+        <td style="font-weight:bold;">KKTP</td>
+        <td>: ${escapeHtml(String(bundle.kktp ?? 75))}</td>
+      </tr>
+      <tr>
+        <td style="font-weight:bold;">Guru Pengampu</td>
+        <td colspan="3">: ${escapeHtml(t.nama || '-')} (NIP/NIY: ${escapeHtml(t.nip || '-')})</td>
+      </tr>
+    </table>
+  `;
 
+  const signatureBlockHtml = `
+    <table style="width:100%;border:none;font-size:10.5pt;margin-top:26px;">
+      <tr>
+        <td style="width:50%;vertical-align:top;">
+          Mengetahui,<br/>
+          Kepala SMP Plus An Nuur,
+          <div style="height:56px;"></div>
+          <strong><u>${escapeHtml(t.kepsekNama || '-')}</u></strong><br/>
+          NIP/NIY. ${escapeHtml(t.kepsekNip || '-')}
+        </td>
+        <td style="width:50%;vertical-align:top;padding-left:30px;">
+          ${escapeHtml(t.tanggalCetak || '-')}<br/>
+          Guru Mata Pelajaran,
+          <div style="height:56px;"></div>
+          <strong><u>${escapeHtml(t.nama || '-')}</u></strong><br/>
+          NIP/NIY. ${escapeHtml(t.nip || '-')}
+        </td>
+      </tr>
+    </table>
+  `;
+
+  const jurnalRowsHtml = journals.length > 0
+    ? journals.map((j) => {
+        const st = typeof calculateAttendanceStats === 'function'
+          ? calculateAttendanceStats(j.attendanceMap, students)
+          : { h: 0, s: 0, i: 0, a: 0 };
+        const tglText = typeof formatDateIndo === 'function' ? formatDateIndo(j.tanggal) : escapeHtml(j.tanggal || '-');
         return `
-          <tr class="hover:bg-slate-50/70 transition">
-            <td class="py-2.5 px-3 text-center text-xs text-slate-500 border-r border-slate-100">${idx + 1}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-600 font-mono border-r border-slate-100">${escapeHtml(st.nis)}</td>
-            <td class="py-2.5 px-4 text-xs font-semibold text-slate-900 border-r border-slate-100">${escapeHtml(st.nama)}</td>
-            <td class="py-2 px-1.5 text-center bg-sky-50/20">
-              <input type="number" min="0" max="100" value="${sc.tp1 ?? ''}" onchange="handleScoreInput('${st.id}', 'tp1', this.value)" class="${inputCls}" />
-            </td>
-            <td class="py-2 px-1.5 text-center bg-sky-50/20">
-              <input type="number" min="0" max="100" value="${sc.tp2 ?? ''}" onchange="handleScoreInput('${st.id}', 'tp2', this.value)" class="${inputCls}" />
-            </td>
-            <td class="py-2 px-1.5 text-center bg-sky-50/20">
-              <input type="number" min="0" max="100" value="${sc.tp3 ?? ''}" onchange="handleScoreInput('${st.id}', 'tp3', this.value)" class="${inputCls}" />
-            </td>
-            <td id="avg-${st.id}" class="py-2 px-2 text-center text-xs font-bold text-sky-900 bg-sky-50/50 border-r border-slate-100">
-              ${metrics.avgFormatif !== null ? metrics.avgFormatif.toFixed(1) : '-'}
-            </td>
-            <td class="py-2 px-1.5 text-center bg-indigo-50/20">
-              <input type="number" min="0" max="100" value="${sc.slm ?? ''}" onchange="handleScoreInput('${st.id}', 'slm', this.value)" class="${inputCls}" />
-            </td>
-            <td class="py-2 px-1.5 text-center bg-indigo-50/20 border-r border-slate-100">
-              <input type="number" min="0" max="100" value="${sc.sas ?? ''}" onchange="handleScoreInput('${st.id}', 'sas', this.value)" class="${inputCls}" />
-            </td>
-            <td id="final-${st.id}" class="py-2 px-2 text-center text-sm font-extrabold bg-emerald-50/40 border-r border-slate-100 ${metrics.tuntas === false ? 'text-rose-600' : 'text-emerald-800'}">
-              ${metrics.finalScore !== null ? metrics.finalScore.toFixed(1) : '-'}
-            </td>
-            <td id="status-${st.id}" class="py-2 px-2 text-center">
-              ${statusBadge}
-            </td>
+          <tr>
+            <td style="text-align:center;">${escapeHtml(String(j.pertemuan ?? ''))}</td>
+            <td style="white-space:nowrap;">${tglText}<br/><span style="font-size:9pt;">Jam ke-${escapeHtml(j.jam || '-')}</span></td>
+            <td>${escapeHtml(j.materi || '-')}</td>
+            <td>${escapeHtml(j.kegiatan || '-')}</td>
+            <td style="text-align:center;font-size:9.5pt;">H:${st.h} | S:${st.s}<br/>I:${st.i} | A:${st.a}</td>
+            <td>${escapeHtml(j.catatan || '-')}</td>
           </tr>
         `;
-      }).join('');
+      }).join('')
+    : `<tr><td colspan="6" style="text-align:center;font-style:italic;padding:12px;">Belum ada data jurnal mengajar pada kelas dan mata pelajaran ini.</td></tr>`;
 
-      document.getElementById('stat-tuntas-count').textContent = countTuntas;
-      document.getElementById('stat-remedial-count').textContent = countRemedial;
-    }
+  const page1Html = `
+    <div class="a4-document">
+      ${kopSuratHtml}
+      <div style="text-align:center;font-size:12.5pt;font-weight:bold;text-transform:uppercase;margin-bottom:12px;text-decoration:underline;">
+        JURNAL MENGAJAR DAN AGENDA HARIAN GURU
+      </div>
+      ${identitasBlokHtml}
+      <table class="official-table">
+        <thead>
+          <tr>
+            <th style="width:38px;">Pert.</th>
+            <th style="width:95px;">Tanggal / Jam</th>
+            <th>Tujuan Pembelajaran / Materi Pokok</th>
+            <th>Kegiatan Pembelajaran</th>
+            <th style="width:76px;">Absensi</th>
+            <th style="width:120px;">Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${jurnalRowsHtml}
+        </tbody>
+      </table>
+      ${signatureBlockHtml}
+    </div>
+  `;
 
-    function handleScoreInput(studentId, field, rawVal) {
-      const bundle = getGradeBundleForContext();
-      if (!bundle.scores[studentId]) {
-        bundle.scores[studentId] = { tp1: '', tp2: '', tp3: '', slm: '', sas: '' };
-      }
-
-      if (rawVal === '') {
-        bundle.scores[studentId][field] = '';
-      } else {
-        let num = Number(rawVal);
-        if (num < 0) num = 0;
-        if (num > 100) num = 100;
-        bundle.scores[studentId][field] = num;
-      }
-
-      saveState();
-      renderGradesTable();
-    }
-
-    // Export CSV / Excel
-    function exportGradesToCSV() {
-      const students = getStudentsForSelectedClass();
-      const bundle = getGradeBundleForContext();
-      if (students.length === 0) {
-        showToast('Tidak ada data siswa untuk diekspor.', 'warning');
-        return;
-      }
-
-      const headers = ['No', 'NIS', 'Nama Siswa', 'TP 1', 'TP 2', 'TP 3', 'Rata-rata Formatif', 'SLM', 'SAS', 'Nilai Akhir', 'Keterangan'];
-      const rows = students.map((st, idx) => {
-        const sc = bundle.scores[st.id] || {};
+  const nilaiRowsHtml = students.length > 0
+    ? students.map((st, idx) => {
+        const sc = getStudentScoreEntry(bundle, st) || {};
         const m = computeStudentGradeMetrics(sc, bundle);
-        return [
-          idx + 1,
-          `"${st.nis}"`,
-          `"${st.nama.replace(/"/g, '""')}"`,
-          sc.tp1 ?? '',
-          sc.tp2 ?? '',
-          sc.tp3 ?? '',
-          m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '',
-          sc.slm ?? '',
-          sc.sas ?? '',
-          m.finalScore !== null ? m.finalScore.toFixed(1) : '',
-          `"${m.predikat}"`
-        ].join(',');
-      });
-
-      const csvContent = '\ufeff' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const cleanKelas = state.selectedKelas.replace(/\s+/g, '_');
-      const cleanMapel = state.selectedMapel.replace(/\s+/g, '_');
-      a.href = url;
-      a.download = `Daftar_Nilai_${cleanKelas}_${cleanMapel}_${state.tahunAjaran.replace('/', '-')}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('File CSV Daftar Nilai berhasil diunduh!');
-    }
-
-    // =========================================================================
-    // TAB 3: PRATINJAU CETAK DOKUMEN RESMI
-    // =========================================================================
-   function renderOfficialPrintDocument() {
-      const students = getStudentsForSelectedClass();
-      const journals = getJournalsForContext();
-      const bundle = getGradeBundleForContext();
-      const t = state.teacher;
-
-      const kopSuratHtml = `
-        <div style="border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:16px;display:flex;align-items:center;gap:14px;">
-          <img
-            src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
-            alt="Logo SMP Plus An Nuur"
-            style="width:64px;height:64px;object-fit:contain;flex-shrink:0;"
-            onerror="this.style.display='none'"
-          />
-          <div style="text-align:center;flex:1;">
-            <div style="font-size:11pt;font-weight:bold;letter-spacing:0.5px;">YAYASAN PENDIDIKAN ISLAM AN NUUR</div>
-            <div style="font-size:15pt;font-weight:bold;letter-spacing:0.5px;">SMP PLUS AN NUUR SINGAPARNA</div>
-            <div style="font-size:9.5pt;">Jl. Raya Singaparna - Garut Km. 4, Cintaraja, Kec. Singaparna, Kab. Tasikmalaya</div>
-          </div>
-        </div>
-      `;
-
-      const identitasBlokHtml = `
-        <table style="width:100%;border:none;font-size:10.5pt;margin-bottom:12px;">
+        return `
           <tr>
-            <td style="width:18%;font-weight:bold;">Mata Pelajaran</td>
-            <td style="width:32%;">: ${escapeHtml(state.selectedMapel)}</td>
-            <td style="width:18%;font-weight:bold;">Tahun Pelajaran</td>
-            <td style="width:32%;">: ${escapeHtml(state.tahunAjaran)}</td>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="text-align:center;">${escapeHtml(st.nis || st.nisn || '-')}</td>
+            <td>${escapeHtml(st.nama || '')}</td>
+            <td style="text-align:center;">${sc.tp1 ?? '-'}</td>
+            <td style="text-align:center;">${sc.tp2 ?? '-'}</td>
+            <td style="text-align:center;">${sc.tp3 ?? '-'}</td>
+            <td style="text-align:center;font-weight:bold;">${m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '-'}</td>
+            <td style="text-align:center;">${sc.slm ?? '-'}</td>
+            <td style="text-align:center;">${sc.sas ?? '-'}</td>
+            <td style="text-align:center;font-weight:bold;">${m.finalScore !== null ? m.finalScore.toFixed(1) : '-'}</td>
+            <td style="text-align:center;font-size:9pt;">${m.tuntas === null ? '-' : (m.tuntas ? 'Tuntas' : 'Perlu Bimbingan')}</td>
+          </tr>
+        `;
+      }).join('')
+    : `<tr><td colspan="11" style="text-align:center;font-style:italic;padding:12px;">Belum ada daftar siswa di kelas ini.</td></tr>`;
+
+  const page2Html = `
+    <div class="a4-document page-break">
+      ${kopSuratHtml}
+      <div style="text-align:center;font-size:12.5pt;font-weight:bold;text-transform:uppercase;margin-bottom:12px;text-decoration:underline;">
+        DAFTAR NILAI ASESMEN FORMATIF DAN SUMATIF
+      </div>
+      ${identitasBlokHtml}
+      <table class="official-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:28px;">No</th>
+            <th rowspan="2" style="width:72px;">NIS</th>
+            <th rowspan="2">Nama Peserta Didik</th>
+            <th colspan="4">Formatif (${bundle.bobotFormatif ?? 40}%)</th>
+            <th colspan="2">Sumatif</th>
+            <th rowspan="2" style="width:48px;">Nilai Akhir</th>
+            <th rowspan="2" style="width:82px;">Ketuntasan</th>
           </tr>
           <tr>
-            <td style="font-weight:bold;">Kelas / Rombel</td>
-            <td>: ${escapeHtml(state.selectedKelas)}</td>
-            <td style="font-weight:bold;">KKTP</td>
-            <td>: ${bundle.kktp}</td>
+            <th style="width:34px;">TP1</th>
+            <th style="width:34px;">TP2</th>
+            <th style="width:34px;">TP3</th>
+            <th style="width:40px;">Rata2</th>
+            <th style="width:42px;">SLM<br/>(${bundle.bobotSlm ?? 30}%)</th>
+            <th style="width:42px;">SAS<br/>(${bundle.bobotSas ?? 30}%)</th>
           </tr>
-          <tr>
-            <td style="font-weight:bold;">Guru Pengampu</td>
-            <td colspan="3">: ${escapeHtml(t.nama)} (NIP/NIY: ${escapeHtml(t.nip || '-')})</td>
-          </tr>
-        </table>
-      `;
+        </thead>
+        <tbody>
+          ${nilaiRowsHtml}
+        </tbody>
+      </table>
+      ${signatureBlockHtml}
+    </div>
+  `;
 
-      const signatureBlockHtml = `
-        <table style="width:100%;border:none;font-size:10.5pt;margin-top:26px;">
-          <tr>
-            <td style="width:50%;vertical-align:top;">
-              Mengetahui,<br/>
-              Kepala SMP Plus An Nuur,
-              <div style="height:56px;"></div>
-              <strong><u>${escapeHtml(t.kepsekNama)}</u></strong><br/>
-              NIP/NIY. ${escapeHtml(t.kepsekNip || '-')}
-            </td>
-            <td style="width:50%;vertical-align:top;padding-left:30px;">
-              ${escapeHtml(t.tanggalCetak)}<br/>
-              Guru Mata Pelajaran,
-              <div style="height:56px;"></div>
-              <strong><u>${escapeHtml(t.nama)}</u></strong><br/>
-              NIP/NIY. ${escapeHtml(t.nip || '-')}
-            </td>
-          </tr>
-        </table>
-      `;
+  container.innerHTML = page1Html + page2Html;
+}
 
-      // Halaman 1: Jurnal Mengajar
-      const jurnalRowsHtml = journals.length > 0
-        ? journals.map(j => {
-            const st = calculateAttendanceStats(j.attendanceMap, students);
-            return `
-              <tr>
-                <td style="text-align:center;">${j.pertemuan}</td>
-                <td style="white-space:nowrap;">${formatDateIndo(j.tanggal)}<br/><span style="font-size:9pt;">Jam ke-${escapeHtml(j.jam)}</span></td>
-                <td>${escapeHtml(j.materi)}</td>
-                <td>${escapeHtml(j.kegiatan)}</td>
-                <td style="text-align:center;font-size:9.5pt;">H:${st.h} | S:${st.s}<br/>I:${st.i} | A:${st.a}</td>
-                <td>${escapeHtml(j.catatan || '-')}</td>
-              </tr>
-            `;
-          }).join('')
-        : `<tr><td colspan="6" style="text-align:center;font-style:italic;padding:12px;">Belum ada data jurnal mengajar pada kelas dan mata pelajaran ini.</td></tr>`;
+function printReportDirectly() {
+  renderOfficialPrintDocument();
+  switchTab('cetak');
+  setTimeout(() => window.print(), 150);
+}
 
-      const page1Html = `
-        <div class="a4-document">
-          ${kopSuratHtml}
-          <div style="text-align:center;font-size:12.5pt;font-weight:bold;text-transform:uppercase;margin-bottom:12px;text-decoration:underline;">
-            JURNAL MENGAJAR DAN AGENDA HARIAN GURU
-          </div>
-          ${identitasBlokHtml}
-          <table class="official-table">
-            <thead>
-              <tr>
-                <th style="width:38px;">Pert.</th>
-                <th style="width:95px;">Tanggal / Jam</th>
-                <th>Tujuan Pembelajaran / Materi Pokok</th>
-                <th>Kegiatan Pembelajaran</th>
-                <th style="width:76px;">Absensi</th>
-                <th style="width:120px;">Catatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${jurnalRowsHtml}
-            </tbody>
-          </table>
-          ${signatureBlockHtml}
-        </div>
-      `;
+// =========================================================================
+// MODALS: PROFIL GURU, KELOLA SISWA, TAMBAH MAPEL, RESET
+// =========================================================================
+function openTeacherProfileModal() {
+  const t = ensureTeacherProfile();
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v ?? '';
+  };
+  setVal('input-guru-nama', t.nama);
+  setVal('input-guru-nip', t.nip);
+  setVal('input-kepsek-nama', t.kepsekNama);
+  setVal('input-kepsek-nip', t.kepsekNip);
+  setVal('input-tgl-cetak', t.tanggalCetak);
+  openModal('modal-teacher');
+}
 
-      // Halaman 2: Daftar Nilai Formatif & Sumatif
-      const nilaiRowsHtml = students.length > 0
-        ? students.map((st, idx) => {
-            const sc = bundle.scores[st.id] || {};
-            const m = computeStudentGradeMetrics(sc, bundle);
-            return `
-              <tr>
-                <td style="text-align:center;">${idx + 1}</td>
-                <td style="text-align:center;">${escapeHtml(st.nis)}</td>
-                <td>${escapeHtml(st.nama)}</td>
-                <td style="text-align:center;">${sc.tp1 ?? '-'}</td>
-                <td style="text-align:center;">${sc.tp2 ?? '-'}</td>
-                <td style="text-align:center;">${sc.tp3 ?? '-'}</td>
-                <td style="text-align:center;font-weight:bold;">${m.avgFormatif !== null ? m.avgFormatif.toFixed(1) : '-'}</td>
-                <td style="text-align:center;">${sc.slm ?? '-'}</td>
-                <td style="text-align:center;">${sc.sas ?? '-'}</td>
-                <td style="text-align:center;font-weight:bold;">${m.finalScore !== null ? m.finalScore.toFixed(1) : '-'}</td>
-                <td style="text-align:center;font-size:9pt;">${m.tuntas === null ? '-' : (m.tuntas ? 'Tuntas' : 'Perlu Bimbingan')}</td>
-              </tr>
-            `;
-          }).join('')
-        : `<tr><td colspan="11" style="text-align:center;font-style:italic;padding:12px;">Belum ada daftar siswa di kelas ini.</td></tr>`;
+function saveTeacherProfile() {
+  const t = ensureTeacherProfile();
+  const nama = (document.getElementById('input-guru-nama')?.value || '').trim();
+  if (!nama) {
+    if (typeof showToast === 'function') showToast('Nama guru wajib diisi.', 'warning');
+    return;
+  }
+  t.nama = nama;
+  t.nip = (document.getElementById('input-guru-nip')?.value || '').trim();
+  t.kepsekNama = (document.getElementById('input-kepsek-nama')?.value || '').trim();
+  t.kepsekNip = (document.getElementById('input-kepsek-nip')?.value || '').trim();
+  t.tanggalCetak = (document.getElementById('input-tgl-cetak')?.value || '').trim();
 
-      const page2Html = `
-        <div class="a4-document page-break">
-          ${kopSuratHtml}
-          <div style="text-align:center;font-size:12.5pt;font-weight:bold;text-transform:uppercase;margin-bottom:12px;text-decoration:underline;">
-            DAFTAR NILAI ASESMEN FORMATIF DAN SUMATIF
-          </div>
-          ${identitasBlokHtml}
-          <table class="official-table">
-            <thead>
-              <tr>
-                <th rowspan="2" style="width:28px;">No</th>
-                <th rowspan="2" style="width:72px;">NIS</th>
-                <th rowspan="2">Nama Peserta Didik</th>
-                <th colspan="4">Formatif (${bundle.bobotFormatif}%)</th>
-                <th colspan="2">Sumatif</th>
-                <th rowspan="2" style="width:48px;">Nilai Akhir</th>
-                <th rowspan="2" style="width:82px;">Ketuntasan</th>
-              </tr>
-              <tr>
-                <th style="width:34px;">TP1</th>
-                <th style="width:34px;">TP2</th>
-                <th style="width:34px;">TP3</th>
-                <th style="width:40px;">Rata2</th>
-                <th style="width:42px;">SLM<br/>(${bundle.bobotSlm}%)</th>
-                <th style="width:42px;">SAS<br/>(${bundle.bobotSas}%)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${nilaiRowsHtml}
-            </tbody>
-          </table>
-          ${signatureBlockHtml}
-        </div>
-      `;
+  saveState();
+  if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+  renderOfficialPrintDocument();
+  closeModal('modal-teacher');
+  if (typeof showToast === 'function') showToast('Identitas guru & pengesahan berhasil disimpan.');
+}
 
-      document.getElementById('official-print-container').innerHTML = page1Html + page2Html;
-    }
+function openManageStudentsModal() {
+  const labelEl = document.getElementById('modal-students-kelas');
+  if (labelEl) labelEl.textContent = state.selectedKelas || '-';
+  renderModalStudentList();
+  openModal('modal-students');
+}
 
-    function printReportDirectly() {
-      renderOfficialPrintDocument();
-      switchTab('cetak');
-      setTimeout(() => window.print(), 150);
-    }
-
-    // =========================================================================
-    // MODALS: PROFIL GURU, KELOLA SISWA, TAMBAH MAPEL, RESET
-    // =========================================================================
-    function openTeacherProfileModal() {
-      document.getElementById('input-guru-nama').value = state.teacher.nama;
-      document.getElementById('input-guru-nip').value = state.teacher.nip;
-      document.getElementById('input-kepsek-nama').value = state.teacher.kepsekNama;
-      document.getElementById('input-kepsek-nip').value = state.teacher.kepsekNip;
-      document.getElementById('input-tgl-cetak').value = state.teacher.tanggalCetak;
-      openModal('modal-teacher');
-    }
-
-    function saveTeacherProfile() {
-      const nama = document.getElementById('input-guru-nama').value.trim();
-      if (!nama) {
-        showToast('Nama guru wajib diisi.', 'warning');
-        return;
-      }
-      state.teacher.nama = nama;
-      state.teacher.nip = document.getElementById('input-guru-nip').value.trim();
-      state.teacher.kepsekNama = document.getElementById('input-kepsek-nama').value.trim();
-      state.teacher.kepsekNip = document.getElementById('input-kepsek-nip').value.trim();
-      state.teacher.tanggalCetak = document.getElementById('input-tgl-cetak').value.trim();
-
-      saveState();
-      populateHeaderSelectors();
-      renderOfficialPrintDocument();
-      closeModal('modal-teacher');
-      showToast('Identitas guru & pengesahan berhasil disimpan.');
-    }
-
-    function openManageStudentsModal() {
-      document.getElementById('modal-students-kelas').textContent = state.selectedKelas;
-      renderModalStudentList();
-      openModal('modal-students');
-    }
-
-    function renderModalStudentList() {
-      const students = getStudentsForSelectedClass();
-      const container = document.getElementById('modal-student-list');
-      if (students.length === 0) {
-        container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Belum ada siswa di kelas ini.</div>`;
-        return;
-      }
-      container.innerHTML = students.map((s, i) => `
-        <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-slate-50">
-          <div>
-            <span class="font-bold text-slate-800">${i + 1}. ${escapeHtml(s.nama)}</span>
-            <span class="text-slate-400 ml-2 font-mono">(${escapeHtml(s.nis)})</span>
-          </div>
-          <button onclick="removeStudentFromClass('${s.id}')" class="text-rose-500 hover:text-rose-700 p-1" title="Hapus Siswa">
-            <i class="fa-solid fa-trash"></i>
-          </button>
-        </div>
-      `).join('');
-    }
+function renderModalStudentList() {
+  const students = getStudentsForSelectedClass();
+  const container = document.getElementById('modal-student-list');
+  if (!container) return;
+  if (students.length === 0) {
+    container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Belum ada siswa di kelas ini.</div>`;
+    return;
+  }
+  container.innerHTML = students.map((s, i) => `
+    <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-slate-50">
+      <div>
+        <span class="font-bold text-slate-800">${i + 1}. ${escapeHtml(s.nama || '')}</span>
+        <span class="text-slate-400 ml-2 font-mono">(${escapeHtml(s.nis || s.nisn || '-')})</span>
+      </div>
+      <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(s.id))}')" class="text-rose-500 hover:text-rose-700 p-1" title="Hapus Siswa">
+        <i class="fa-solid fa-trash"></i>
+      </button>
+    </div>
+  `).join('');
+}
 
 function addSingleStudent() {
-      const nisInput = document.getElementById("new-student-nis") || document.getElementById("single-student-nis");
-      const namaInput = document.getElementById("new-student-nama") || document.getElementById("single-student-name");
-      const nis = nisInput ? nisInput.value.trim() || "-" : "-";
-      const nama = namaInput ? namaInput.value.trim() : "";
+  const nisInput = document.getElementById('new-student-nis') || document.getElementById('single-student-nis');
+  const namaInput = document.getElementById('new-student-nama') || document.getElementById('single-student-name');
+  const nis = nisInput ? (nisInput.value.trim() || '-') : '-';
+  const nama = namaInput ? namaInput.value.trim() : '';
 
-      if (!nama) {
-        showToast("Nama siswa wajib diisi.", "warning");
-        return;
-      }
+  if (!nama) {
+    if (typeof showToast === 'function') showToast('Nama siswa wajib diisi.', 'warning');
+    return;
+  }
 
-      if (!Array.isArray(state.studentsByClass[state.selectedKelas])) {
-        state.studentsByClass[state.selectedKelas] = [];
-      }
+  const list = ensureClassStudents(state.selectedKelas);
+  const newId = `st-${Date.now()}`;
+  list.push({ id: newId, nis, nama });
+  if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
+    currentAttendanceDraft[newId] = 'H';
+  }
 
-      const newId = `st-${Date.now()}`;
-      state.studentsByClass[state.selectedKelas].push({ id: newId, nis, nama });
-      if (typeof currentAttendanceDraft === "object" && currentAttendanceDraft) {
-        currentAttendanceDraft[newId] = "H";
-      }
+  if (nisInput) nisInput.value = '';
+  if (namaInput) namaInput.value = '';
 
-      if (nisInput) nisInput.value = "";
-      if (namaInput) namaInput.value = "";
+  saveState();
+  renderModalStudentList();
+  renderStudentManagerList();
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof showToast === 'function') showToast(`Siswa "${nama}" ditambahkan ke ${state.selectedKelas}.`);
+}
 
-      saveState();
-      if (typeof renderModalStudentList === "function") renderModalStudentList();
-      if (typeof renderStudentManagerList === "function") renderStudentManagerList();
-      if (typeof renderAll === "function") renderAll();
-      showToast(`Siswa "${nama}" ditambahkan ke ${state.selectedKelas}.`);
+function importBulkStudents() {
+  const textarea = document.getElementById('bulk-students-textarea') || document.getElementById('bulk-student-names');
+  const raw = textarea ? textarea.value : '';
+  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  if (lines.length === 0) {
+    if (typeof showToast === 'function') showToast('Masukkan minimal satu baris nama siswa.', 'warning');
+    return;
+  }
+
+  const list = ensureClassStudents(state.selectedKelas);
+  let addedCount = 0;
+  lines.forEach((line, idx) => {
+    let nis = '-';
+    let nama = line;
+    if (line.includes(' - ')) {
+      const parts = line.split(' - ');
+      nis = parts[0].trim() || '-';
+      nama = parts.slice(1).join(' - ').trim();
+    } else if (line.includes('\t')) {
+      const parts = line.split('\t');
+      nis = parts[0].trim() || '-';
+      nama = parts.slice(1).join(' ').trim();
     }
 
-    function importBulkStudents() {
-      const textarea = document.getElementById("bulk-students-textarea") || document.getElementById("bulk-student-names");
-      const raw = textarea ? textarea.value : "";
-      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-      if (lines.length === 0) {
-        showToast("Masukkan minimal satu baris nama siswa.", "warning");
-        return;
+    nama = nama.replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+    if (nama) {
+      const id = `st-${Date.now()}-${idx}`;
+      list.push({ id, nis, nama });
+      if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
+        currentAttendanceDraft[id] = 'H';
       }
-
-      if (!Array.isArray(state.studentsByClass[state.selectedKelas])) {
-        state.studentsByClass[state.selectedKelas] = [];
-      }
-
-      let addedCount = 0;
-      lines.forEach((line, idx) => {
-        let nis = "-";
-        let nama = line;
-        if (line.includes(" - ")) {
-          const parts = line.split(" - ");
-          nis = parts[0].trim() || "-";
-          nama = parts.slice(1).join(" - ").trim();
-        } else if (line.includes("\t")) {
-          const parts = line.split("\t");
-          nis = parts[0].trim() || "-";
-          nama = parts.slice(1).join(" ").trim();
-        }
-
-        nama = nama.replace(/^\s*\d+[\.\)\-:]\s*/, "").trim();
-        if (nama) {
-          const id = `st-${Date.now()}-${idx}`;
-          state.studentsByClass[state.selectedKelas].push({ id, nis, nama });
-          if (typeof currentAttendanceDraft === "object" && currentAttendanceDraft) {
-            currentAttendanceDraft[id] = "H";
-          }
-          addedCount++;
-        }
-      });
-
-      if (textarea) textarea.value = "";
-
-      saveState();
-      if (typeof renderModalStudentList === "function") renderModalStudentList();
-      if (typeof renderStudentManagerList === "function") renderStudentManagerList();
-      if (typeof renderAll === "function") renderAll();
-      showToast(`${addedCount} siswa berhasil ditambahkan ke ${state.selectedKelas}.`);
+      addedCount++;
     }
+  });
 
-    function removeStudentFromClass(studentId) {
-      state.studentsByClass[state.selectedKelas] = (state.studentsByClass[state.selectedKelas] || []).filter(
-        (s) => s.id !== studentId
-      );
-      if (typeof currentAttendanceDraft === "object" && currentAttendanceDraft) {
-        delete currentAttendanceDraft[studentId];
-      }
+  if (textarea) textarea.value = '';
 
-      saveState();
-      if (typeof renderModalStudentList === "function") renderModalStudentList();
-      if (typeof renderStudentManagerList === "function") renderStudentManagerList();
-      if (typeof renderAll === "function") renderAll();
-      showToast("Siswa dihapus dari daftar kelas.");
-    }
+  saveState();
+  renderModalStudentList();
+  renderStudentManagerList();
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof showToast === 'function') showToast(`${addedCount} siswa berhasil ditambahkan ke ${state.selectedKelas}.`);
+}
 
-    function openAddMapelModal() {
-      const input = document.getElementById("new-mapel-name");
-      if (input) input.value = "";
-      openModal("modal-mapel");
-    }
+function removeStudentFromClass(studentId) {
+  const targetClass = state.selectedKelas || 'Kelas IX-A';
+  state.studentsByClass[targetClass] = (state.studentsByClass[targetClass] || []).filter(
+    (s, idx) => String(s?.id ?? idx) !== String(studentId)
+  );
+  if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
+    delete currentAttendanceDraft[studentId];
+  }
 
-    function addNewMapel() {
-      const input = document.getElementById("new-mapel-name");
-      const name = input ? input.value.trim() : "";
-      if (!name) {
-        showToast("Nama mata pelajaran wajib diisi.", "warning");
-        return;
-      }
-      if (!state.mapelList.includes(name)) {
-        state.mapelList.push(name);
-      }
-      state.selectedMapel = name;
-      saveState();
-      if (typeof populateHeaderSelectors === "function") populateHeaderSelectors();
-      if (typeof resetJurnalForm === "function") resetJurnalForm();
-      if (typeof renderAll === "function") renderAll();
-      closeModal("modal-mapel");
-      showToast(`Mata pelajaran "${name}" ditambahkan & dipilih.`);
-    }
+  saveState();
+  renderModalStudentList();
+  renderStudentManagerList();
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof showToast === 'function') showToast('Siswa dihapus dari daftar kelas.');
+}
 
-    function openResetConfirmModal() {
-      openModal("modal-reset");
-    }
+function openAddMapelModal() {
+  const input = document.getElementById('new-mapel-name');
+  if (input) input.value = '';
+  openModal('modal-mapel');
+}
 
-    function executeResetDemo() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = getDefaultState();
-      saveState();
-      if (typeof populateHeaderSelectors === "function") populateHeaderSelectors();
-      if (typeof resetJurnalForm === "function") resetJurnalForm();
-      if (typeof renderAll === "function") renderAll();
-      closeModal("modal-reset");
-      showToast("Data berhasil dikembalikan ke pengaturan awal.");
-    }
+function addNewMapel() {
+  const input = document.getElementById('new-mapel-name');
+  const name = input ? input.value.trim() : '';
+  if (!name) {
+    if (typeof showToast === 'function') showToast('Nama mata pelajaran wajib diisi.', 'warning');
+    return;
+  }
+  const mapelList = ensureMapelList();
+  if (!mapelList.includes(name)) {
+    mapelList.push(name);
+  }
+  state.selectedMapel = name;
+  saveState();
+  if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+  if (typeof resetJurnalForm === 'function') resetJurnalForm();
+  if (typeof renderAll === 'function') renderAll();
+  closeModal('modal-mapel');
+  if (typeof showToast === 'function') showToast(`Mata pelajaran "${name}" ditambahkan & dipilih.`);
+}
+
+function openResetConfirmModal() {
+  openModal('modal-reset');
+}
+
+function executeResetDemo() {
+  localStorage.removeItem(STORAGE_KEY);
+  state = getDefaultState();
+  ensureTeacherProfile();
+  ensureMapelList();
+  saveState();
+  if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+  if (typeof resetJurnalForm === 'function') resetJurnalForm();
+  if (typeof renderAll === 'function') renderAll();
+  closeModal('modal-reset');
+  if (typeof showToast === 'function') showToast('Data berhasil dikembalikan ke pengaturan awal.');
+}
+
 function ensureClassStudents(kelas) {
-      const targetClass = kelas || state.selectedKelas || "Kelas IX-A";
-      if (!state.studentsByClass || typeof state.studentsByClass !== "object") {
-        state.studentsByClass = {};
-      }
-      if (!Array.isArray(state.studentsByClass[targetClass])) {
-        state.studentsByClass[targetClass] = [];
-      }
-      return state.studentsByClass[targetClass];
-    }
+  const targetClass = kelas || state.selectedKelas || 'Kelas IX-A';
+  if (!state.studentsByClass || typeof state.studentsByClass !== 'object') {
+    state.studentsByClass = {};
+  }
+  if (!Array.isArray(state.studentsByClass[targetClass])) {
+    state.studentsByClass[targetClass] = [];
+  }
+  return state.studentsByClass[targetClass];
+}
 
-    function renderStudentManagerList() {
-      const list = ensureClassStudents(state.selectedKelas);
-      const badgeEl = document.getElementById("student-count-badge");
-      const container = document.getElementById("student-list-preview");
-      if (badgeEl) badgeEl.textContent = String(list.length);
-      if (!container) return;
+function renderStudentManagerList() {
+  const list = ensureClassStudents(state.selectedKelas);
+  const badgeEl = document.getElementById('student-count-badge');
+  const container = document.getElementById('student-list-preview');
+  if (badgeEl) badgeEl.textContent = String(list.length);
+  if (!container) return;
 
-      if (list.length === 0) {
-        container.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Belum ada siswa di kelas ${escapeHtml(state.selectedKelas || "-")}.</div>`;
-        return;
-      }
+  if (list.length === 0) {
+    container.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Belum ada siswa di kelas ${escapeHtml(state.selectedKelas || '-')}.</div>`;
+    return;
+  }
 
-      container.innerHTML = list
-        .map((item, idx) => {
-          const nis = typeof item === "object" && item?.nis ? item.nis : "-";
-          const nama = typeof item === "string" ? item : item?.nama || "";
-          const idVal = typeof item === "string" ? idx : item?.id || idx;
-          return `
-            <div class="px-3 py-2 flex items-center justify-between text-xs bg-white">
-              <span class="text-slate-800">
-                <strong class="text-slate-400 mr-2">${idx + 1}.</strong>
-                ${escapeHtml(nama)}
-                <span class="text-slate-400 ml-1">(${escapeHtml(nis)})</span>
-              </span>
-              <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(idVal))}')" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
-            </div>
-          `;
-        })
-        .join("");
-    }
+  container.innerHTML = list
+    .map((item, idx) => {
+      const nis = typeof item === 'object' && (item?.nis || item?.nisn) ? (item.nis || item.nisn) : '-';
+      const nama = typeof item === 'string' ? item : item?.nama || '';
+      const idVal = typeof item === 'string' ? idx : (item?.id ?? idx);
+      return `
+        <div class="px-3 py-2 flex items-center justify-between text-xs bg-white">
+          <span class="text-slate-800">
+            <strong class="text-slate-400 mr-2">${idx + 1}.</strong>
+            ${escapeHtml(nama)}
+            <span class="text-slate-400 ml-1">(${escapeHtml(nis)})</span>
+          </span>
+          <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(idVal))}')" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+        </div>
+      `;
+    })
+    .join('');
+}
 
-    function openStudentManagerModal() {
-      const labelEl = document.getElementById("student-modal-class-label");
-      if (labelEl) labelEl.textContent = state.selectedKelas || "-";
-      renderStudentManagerList();
-      openModal("student-manager-modal");
-    }
-    // Helper Functions
+function openStudentManagerModal() {
+  const labelEl = document.getElementById('student-modal-class-label');
+  if (labelEl) labelEl.textContent = state.selectedKelas || '-';
+  renderStudentManagerList();
+  openModal('student-manager-modal');
+}
+        // Helper Functions
     function openModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
