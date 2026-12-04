@@ -1278,24 +1278,47 @@ Sekolah memfasilitasi peningkatan kompetensi guru melalui kegiatan In-House Trai
     }
 
     // Navigasi Tab
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.remove('border-indigo-600', 'text-indigo-600');
-        b.classList.add('border-transparent', 'text-slate-500', 'hover:text-slate-800', 'hover:border-slate-300');
-      });
+function switchTab(tabKey) {
+  const targetKey = String(tabKey || '').trim();
+  if (!targetKey) return;
 
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-      activeBtn.classList.remove('border-transparent', 'text-slate-500', 'hover:text-slate-800', 'hover:border-slate-300');
-      activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+  // Sesuaikan selector panel & tombol tab jika memakai id/class berbeda di kurgen.html
+  const panels = document.querySelectorAll('[id^="panel-"], .tab-panel');
+  panels.forEach((panel) => {
+    panel.classList.add('hidden');
+  });
 
-      if (tabName === 'preview') {
-        renderDocumentPreview();
-      } else if (tabName === 'editor') {
-        renderChapterEditor();
-      }
+  const activePanel =
+    document.getElementById(`panel-${targetKey}`) ||
+    document.getElementById(targetKey);
+  if (activePanel) {
+    activePanel.classList.remove('hidden');
+  }
+
+  const buttons = document.querySelectorAll('[id^="tab-btn-"], .tab-btn');
+  buttons.forEach((btn) => {
+    btn.classList.remove('bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'text-white', 'shadow-sm');
+    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+  });
+
+  const activeBtn =
+    document.getElementById(`tab-btn-${targetKey}`) ||
+    document.querySelector(`[data-tab="${targetKey}"]`);
+  if (activeBtn) {
+    activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+    activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+  }
+
+  if (targetKey === 'pratinjau' || targetKey === 'cetak') {
+    if (typeof renderOfficialPrintDocument === 'function') {
+      renderOfficialPrintDocument();
+    } else if (typeof renderPrintPreview === 'function') {
+      renderPrintPreview();
     }
+  }
+}
+
+window.switchTab = switchTab;
 
     // Render Dropdown Tahun Pelajaran
     function renderYearSelector() {
