@@ -701,7 +701,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
+ <!-- ===================================================================== -->
   <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
   <!-- ===================================================================== -->
   <script>
@@ -840,6 +840,7 @@ function saveState() {
     }
   }
 }
+
 function getContextKey() {
   return `${state.tahunAjaran}__${state.selectedKelas}__${state.selectedMapel}`;
 }
@@ -852,6 +853,22 @@ function getJournalsForContext() {
   const key = getContextKey();
   if (!state.journals[key]) state.journals[key] = [];
   return state.journals[key];
+}
+
+function getGradeBundleForContext() {
+  const key = getContextKey();
+  state.grades = state.grades || {};
+  if (!state.grades[key] || typeof state.grades[key] !== 'object') {
+    state.grades[key] = {
+      kktp: 75,
+      bobotFormatif: 40,
+      bobotSlm: 30,
+      bobotSas: 30,
+      scores: {}
+    };
+  }
+  state.grades[key].scores = state.grades[key].scores || {};
+  return state.grades[key];
 }
 
 function populateHeaderSelectors() {
@@ -881,7 +898,9 @@ function populateHeaderSelectors() {
   const mapelList = Array.from(new Set([
     state.selectedMapel,
     'Informatika',
-    ...Object.keys(state.grades || {}).map((key) => String(key).split('__')[2] || '')
+    'PJOK',
+    ...Object.keys(state.grades || {}).map((key) => String(key).split('__')[2] || ''),
+    ...Object.keys(state.journals || {}).map((key) => String(key).split('__')[2] || '')
   ].map((m) => String(m || '').trim()).filter(Boolean)));
 
   if (mapelSelect) {
@@ -950,39 +969,41 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof renderAll === 'function') renderAll();
   switchTab('jurnal');
 });
-      
-function terapkanPayloadNilaiCBT(payload) {
-  if (!payload || !Array.isArray(payload.scores) || !payload.scores.length) return 0;
 
-  if (payload.tahunAjaran && state.tahunAjaran !== payload.tahunAjaran) {
-    const hasTa = Array.from(document.getElementById('select-tahun-ajaran')?.options || [])
-      .some((opt) => opt.value === payload.tahunAjaran);
-    if (hasTa) state.tahunAjaran = payload.tahunAjaran;
+function terapkanPayloadNilaiCBT(payload) {
+  if (!payload || !Array.isArray(payload.scores) || !payload.scores.length || !state) return 0;
+
+  if (payload.tahunAjaran) {
+    const taSelect = document.getElementById('select-tahun-ajaran');
+    const hasTa = !taSelect || Array.from(taSelect.options).some((opt) => opt.value === payload.tahunAjaran);
+    if (hasTa) state.tahunAjaran = String(payload.tahunAjaran).trim();
   }
 
-  if (payload.kelas && Array.isArray(state.kelasList)) {
-    const matchKelas = state.kelasList.find(
+  if (payload.kelas) {
+    const availableClasses = Object.keys(state.studentsByClass || {});
+    const matchKelas = availableClasses.find(
       (k) => normalizeContextText(k) === normalizeContextText(payload.kelas)
     );
-    if (matchKelas) state.selectedKelas = matchKelas;
+    state.selectedKelas = matchKelas || String(payload.kelas).trim();
   }
 
-  if (payload.mapel && Array.isArray(state.mapelList)) {
-    const matchMapel = state.mapelList.find(
+  if (payload.mapel) {
+    const availableMapel = [
+      ...Object.keys(state.grades || {}).map((key) => String(key).split('__')[2] || ''),
+      ...Object.keys(state.journals || {}).map((key) => String(key).split('__')[2] || '')
+    ].filter(Boolean);
+    const matchMapel = availableMapel.find(
       (m) => normalizeContextText(m) === normalizeContextText(payload.mapel)
     );
-    if (matchMapel) state.selectedMapel = matchMapel;
+    state.selectedMapel = matchMapel || String(payload.mapel).trim();
   }
 
-  if (typeof populateHeaderSelectors === 'function') {
-    populateHeaderSelectors();
-  }
+  populateHeaderSelectors();
 
-  const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
-  const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : null;
+  const students = getStudentsForSelectedClass();
+  const bundle = getGradeBundleForContext();
   if (!bundle || !students.length) return 0;
 
-  bundle.scores = bundle.scores || {};
   const judulKey = normalizeContextText(payload.judulUjian || 'SAS');
   const isSas = judulKey.includes('sas') || judulKey.includes('pas') || judulKey.includes('akhir');
   const isSlm = judulKey.includes('slm') || judulKey.includes('sts') || judulKey.includes('tengah') || judulKey.includes('lingkup');
@@ -1017,7 +1038,9 @@ function terapkanPayloadNilaiCBT(payload) {
       entry.slm = nilaiAngka;
     } else {
       entry.formatif = Array.isArray(entry.formatif) ? entry.formatif : [];
-      entry.formatif.push(nilaiAngka);
+      if (entry.formatif[entry.formatif.length - 1] !== nilaiAngka) {
+        entry.formatif.push(nilaiAngka);
+      }
     }
     entry.nilai = nilaiAngka;
 
@@ -1025,16 +1048,14 @@ function terapkanPayloadNilaiCBT(payload) {
     matchedCount++;
   });
 
-  if (typeof saveState === 'function') {
-    saveState();
-  }
+  saveState();
   if (typeof renderAll === 'function') {
     renderAll();
   }
 
   return matchedCount;
 }
-
+  </script>
 (function initCbtHashReceiver() {
   const hash = window.location.hash || '';
   if (!hash.startsWith('#cbt=')) return;
