@@ -6,6 +6,7 @@
   <title>KurGen — Generator Dokumen 1 KOSP Otomatis</title>
   <link rel="icon" type="image/png" href="./LOGO%20SMP%20PLUS%20AN-NUUR.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -320,44 +321,34 @@
             <p class="text-xs text-slate-500">Otomatis tersinkron ke Admin Guru dan menjadi tabel pada Bab III KOSP.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-  <button type="button" onclick="exportGtkCsv()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
-    <i class="fa-solid fa-file-csv"></i>
-    <span>Export CSV</span>
-  </button>
+            <button type="button" onclick="exportGtkExcel()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>Export Excel</span>
+            </button>
 
-  <button type="button" onclick="triggerGtkCsvImport()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
-    <i class="fa-solid fa-file-import"></i>
-    <span>Import CSV</span>
-  </button>
+            <button type="button" onclick="triggerGtkExcelImport()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-file-import"></i>
+              <span>Import Excel</span>
+            </button>
 
-  <button type="button" onclick="exportFullJson()" title="Backup semua data tahun ajaran (.json)" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">
-    <i class="fa-solid fa-download"></i>
-    <span>JSON</span>
-  </button>
+            <button type="button" onclick="exportFullJson()" title="Backup semua data tahun ajaran (.json)" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-download"></i>
+              <span>JSON</span>
+            </button>
 
-  <button type="button" onclick="triggerJsonImport()" title="Restore backup data (.json)" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">
-    <i class="fa-solid fa-upload"></i>
-    <span>Restore</span>
-  </button>
+            <button type="button" onclick="triggerJsonImport()" title="Restore backup data (.json)" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-upload"></i>
+              <span>Restore</span>
+            </button>
 
-  <input type="file" id="gtk-csv-input" accept=".csv,text/csv" class="hidden" onchange="handleGtkCsvImport(event)" />
-  <input type="file" id="kurgen-json-input" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)" />
+            <input type="file" id="gtk-excel-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleGtkExcelImport(event)" />
+            <input type="file" id="kurgen-json-input" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)" />
 
-  <button type="button" onclick="syncCheckedFromAdminGuru()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
-    <i class="fa-solid fa-square-check"></i>
-    <span>Tarik Ceklis Admin Guru</span>
-  </button>
-
-  <button type="button" onclick="openGtkModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
-    <i class="fa-solid fa-plus"></i>
-    <span>Tambah GTK / Tugas</span>
-  </button>
-</div>
-          <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="syncCheckedFromAdminGuru()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
               <i class="fa-solid fa-square-check"></i>
               <span>Tarik Ceklis Admin Guru</span>
             </button>
+
             <button type="button" onclick="openGtkModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
               <i class="fa-solid fa-plus"></i>
               <span>Tambah GTK / Tugas</span>
@@ -1099,6 +1090,209 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       }, 3200);
     }
 
+    // --- EXPORT / IMPORT EXCEL (.XLSX) & JSON ---
+    function exportGtkExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+        return;
+      }
+
+      const yearData = getCurrentYearData();
+      const gtkList = Array.isArray(yearData?.gtk) ? yearData.gtk : [];
+
+      const rows = gtkList.map((g, idx) => ({
+        'No': idx + 1,
+        'Nama Pendidik': g.nama || '',
+        'NIP/NIY': String(g.nip || '-'),
+        'Mata Pelajaran': g.mapel || '',
+        'Kelas Ampuan': g.kelas || '',
+        'Tugas Tambahan': g.tugas || '',
+        'JP/Minggu': Number(g.jp || 0),
+        'Aktif': g.checked === false ? 'tidak' : 'ya'
+      }));
+
+      if (rows.length === 0) {
+        rows.push({
+          'No': 1,
+          'Nama Pendidik': 'Contoh Guru, S.Pd.',
+          'NIP/NIY': '199001012020011001',
+          'Mata Pelajaran': 'Informatika',
+          'Kelas Ampuan': 'VII A - VII D',
+          'Tugas Tambahan': 'Wali Kelas VII A',
+          'JP/Minggu': 24,
+          'Aktif': 'ya'
+        });
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      worksheet['!cols'] = [
+        { wch: 5 },
+        { wch: 32 },
+        { wch: 24 },
+        { wch: 34 },
+        { wch: 24 },
+        { wch: 32 },
+        { wch: 12 },
+        { wch: 10 }
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Master GTK');
+
+      const safeYear = String(appState.activeYear || '2026-2027').replace(/\//g, '-');
+      XLSX.writeFile(workbook, `Master_GTK_KOSP_${safeYear}.xlsx`);
+      showToast(`Export Excel (.xlsx) berhasil (${gtkList.length} data GTK).`);
+    }
+
+    function triggerGtkExcelImport() {
+      const input = document.getElementById('gtk-excel-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleGtkExcelImport(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat, pastikan koneksi internet aktif.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+          if (!Array.isArray(jsonRows) || jsonRows.length === 0) {
+            showToast('File Excel kosong atau tidak memiliki baris data.', 'warning');
+            return;
+          }
+
+          const parsedGtk = [];
+          for (const row of jsonRows) {
+            const normalizedRow = {};
+            for (const [k, v] of Object.entries(row)) {
+              normalizedRow[String(k).trim().toLowerCase()] = v;
+            }
+
+            const nama = normalizeText(
+              normalizedRow['nama pendidik'] ??
+              normalizedRow['nama'] ??
+              normalizedRow['nama guru'] ??
+              ''
+            );
+            const nip = normalizeText(
+              normalizedRow['nip/niy'] ??
+              normalizedRow['nip'] ??
+              normalizedRow['niy'] ??
+              '-'
+            ) || '-';
+            const mapel = normalizeText(
+              normalizedRow['mata pelajaran'] ??
+              normalizedRow['mapel'] ??
+              ''
+            );
+            const kelas = normalizeText(
+              normalizedRow['kelas ampuan'] ??
+              normalizedRow['kelas'] ??
+              '-'
+            ) || '-';
+            const tugas = normalizeText(
+              normalizedRow['tugas tambahan'] ??
+              normalizedRow['tugas'] ??
+              '-'
+            ) || '-';
+            const jpRaw = normalizedRow['jp/minggu'] ?? normalizedRow['jp'] ?? normalizedRow['jumlah jp'] ?? 0;
+            const jp = Number(String(jpRaw).replace(/[^\d.-]/g, '')) || 0;
+
+            const aktifRaw = String(normalizedRow['aktif'] ?? normalizedRow['status'] ?? 'ya').trim().toLowerCase();
+            const checked = !['0', 'false', 'tidak', 'no', 'nonaktif'].includes(aktifRaw);
+
+            if (!nama && !mapel) continue;
+            parsedGtk.push({
+              nama: nama || 'Tanpa Nama',
+              nip,
+              mapel: mapel || '-',
+              kelas,
+              tugas,
+              jp,
+              checked
+            });
+          }
+
+          if (parsedGtk.length === 0) {
+            showToast('Tidak ada data GTK valid yang ditemukan. Pastikan header kolom sesuai.', 'warning');
+            return;
+          }
+
+          const yearData = getCurrentYearData();
+          yearData.gtk = parsedGtk;
+          await saveState();
+          renderGtkTable();
+          updateStatusBanner();
+          showToast(`Import Excel sukses: ${parsedGtk.length} data GTK dimuat.`);
+        } catch (err) {
+          console.error('Error import Excel:', err);
+          showToast('Gagal membaca file Excel. Pastikan format .xlsx / .xls valid.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportFullJson() {
+      const safeYear = String(appState.activeYear || '2026-2027').replace(/\//g, '-');
+      const payload = JSON.stringify(appState, null, 2);
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_KurGen_KOSP_${safeYear}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh.');
+    }
+
+    function triggerJsonImport() {
+      const input = document.getElementById('kurgen-json-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleJsonImport(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || ''));
+          const normalized = normalizeKurgenState(parsed);
+          if (!normalized || Object.keys(normalized.years).length === 0) {
+            showToast('Struktur file JSON tidak sesuai dengan format KurGen.', 'error');
+            return;
+          }
+          appState = normalized;
+          await saveState();
+          renderYearSelector();
+          renderAllViews();
+          showToast(`Data berhasil di-restore (Tahun aktif: ${appState.activeYear}).`);
+        } catch (err) {
+          console.error('Error restore JSON:', err);
+          showToast('File JSON tidak valid atau rusak.', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
     function switchTab(tabKey) {
       const rawKey = String(tabKey || '').trim().toLowerCase();
       const aliasMap = { master: 'master', editor: 'editor', preview: 'preview', pratinjau: 'preview', cetak: 'preview' };
@@ -1215,7 +1409,7 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       let totalJp = 0;
 
       if (gtkList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">Belum ada data GTK. Klik tombol "Tambah GTK / Tugas" di atas.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">Belum ada data GTK. Klik tombol "Tambah GTK / Tugas" atau "Import Excel" di atas.</td></tr>`;
       } else {
         tbody.innerHTML = gtkList.map((g, idx) => {
           totalJp += Number(g.jp || 0);
@@ -1945,199 +2139,6 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       renderAllViews();
       switchTab('master');
     }
-    function csvEscapeCell(val) {
-  const s = String(val ?? '').replace(/"/g, '""');
-  return `"${s}"`;
-}
-
-function parseCsvLine(line, delimiter = ',') {
-  const result = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    const next = line[i + 1];
-
-    if (ch === '"' && inQuotes && next === '"') {
-      current += '"';
-      i++;
-    } else if (ch === '"') {
-      inQuotes = !inQuotes;
-    } else if (ch === delimiter && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current.trim());
-  return result;
-}
-
-function detectCsvDelimiter(headerLine) {
-  const commaCount = (headerLine.match(/,/g) || []).length;
-  const semiCount = (headerLine.match(/;/g) || []).length;
-  return semiCount > commaCount ? ';' : ',';
-}
-
-function exportGtkCsv() {
-  const yearData = getCurrentYearData();
-  const gtkList = Array.isArray(yearData?.gtk) ? yearData.gtk : [];
-
-  const headers = ['No', 'Nama Pendidik', 'NIP/NIY', 'Mata Pelajaran', 'Kelas Ampuan', 'Tugas Tambahan', 'JP/Minggu', 'Aktif'];
-  const rows = gtkList.map((g, idx) => [
-    idx + 1,
-    g.nama || '',
-    g.nip || '',
-    g.mapel || '',
-    g.kelas || '',
-    g.tugas || '',
-    Number(g.jp || 0),
-    g.checked === false ? 'tidak' : 'ya'
-  ]);
-
-  const csvContent = '\ufeff' + [headers, ...rows]
-    .map((row) => row.map(csvEscapeCell).join(','))
-    .join('\r\n');
-
-  const safeYear = String(appState.activeYear || '2026-2027').replace(/\//g, '-');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Master_GTK_KOSP_${safeYear}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast(`Export CSV berhasil (${gtkList.length} data GTK).`);
-}
-
-function triggerGtkCsvImport() {
-  const input = document.getElementById('gtk-csv-input');
-  if (!input) return;
-  input.value = '';
-  input.click();
-}
-
-function handleGtkCsvImport(event) {
-  const file = event?.target?.files?.[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    try {
-      const rawText = String(e.target?.result || '').replace(/^\ufeff/, '');
-      const lines = rawText
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-
-      if (lines.length < 2) {
-        showToast('File CSV kosong atau tidak memiliki baris data.', 'warning');
-        return;
-      }
-
-      const delimiter = detectCsvDelimiter(lines[0]);
-      const firstCells = parseCsvLine(lines[0], delimiter).map((c) => c.toLowerCase());
-      const hasHeader = firstCells.some((c) => c.includes('nama') || c.includes('mapel') || c.includes('nip'));
-      const dataLines = hasHeader ? lines.slice(1) : lines;
-
-      const parsedGtk = [];
-      for (const line of dataLines) {
-        const cols = parseCsvLine(line, delimiter);
-        // Dukungan fleksibel: jika kolom pertama angka (No), geser indeks
-        const startsWithNo = /^\d+$/.test(cols[0] || '') && cols.length >= 7;
-        const offset = startsWithNo ? 1 : 0;
-
-        const nama = normalizeText(cols[offset] || '');
-        const nip = normalizeText(cols[offset + 1] || '-') || '-';
-        const mapel = normalizeText(cols[offset + 2] || '');
-        const kelas = normalizeText(cols[offset + 3] || '-') || '-';
-        const tugas = normalizeText(cols[offset + 4] || '-') || '-';
-        const jp = Number(String(cols[offset + 5] || '0').replace(/[^\d.-]/g, '')) || 0;
-        const aktifRaw = String(cols[offset + 6] || 'ya').trim().toLowerCase();
-        const checked = !['0', 'false', 'tidak', 'no', 'nonaktif'].includes(aktifRaw);
-
-        if (!nama && !mapel) continue;
-        parsedGtk.push({
-          nama: nama || 'Tanpa Nama',
-          nip,
-          mapel: mapel || '-',
-          kelas,
-          tugas,
-          jp,
-          checked
-        });
-      }
-
-      if (parsedGtk.length === 0) {
-        showToast('Tidak ada data GTK valid yang ditemukan di CSV.', 'warning');
-        return;
-      }
-
-      const yearData = getCurrentYearData();
-      yearData.gtk = parsedGtk;
-      await saveState();
-      renderGtkTable();
-      updateStatusBanner();
-      showToast(`Import CSV sukses: ${parsedGtk.length} data GTK dimuat.`);
-    } catch (err) {
-      console.error('Error import CSV:', err);
-      showToast('Gagal membaca file CSV. Pastikan formatnya benar.', 'error');
-    }
-  };
-  reader.readAsText(file, 'utf-8');
-}
-
-function exportFullJson() {
-  const safeYear = String(appState.activeYear || '2026-2027').replace(/\//g, '-');
-  const payload = JSON.stringify(appState, null, 2);
-  const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Backup_KurGen_KOSP_${safeYear}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast('Backup JSON berhasil diunduh.');
-}
-
-function triggerJsonImport() {
-  const input = document.getElementById('kurgen-json-input');
-  if (!input) return;
-  input.value = '';
-  input.click();
-}
-
-function handleJsonImport(event) {
-  const file = event?.target?.files?.[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    try {
-      const parsed = JSON.parse(String(e.target?.result || ''));
-      const normalized = normalizeKurgenState(parsed);
-      if (!normalized || Object.keys(normalized.years).length === 0) {
-        showToast('Struktur file JSON tidak sesuai dengan format KurGen.', 'error');
-        return;
-      }
-      appState = normalized;
-      await saveState();
-      renderYearSelector();
-      renderAllViews();
-      showToast(`Data berhasil di-restore (Tahun aktif: ${appState.activeYear}).`);
-    } catch (err) {
-      console.error('Error restore JSON:', err);
-      showToast('File JSON tidak valid atau rusak.', 'error');
-    }
-  };
-  reader.readAsText(file, 'utf-8');
-}
 
     Object.assign(window, {
       initKurgenApp,
@@ -2167,7 +2168,13 @@ function handleJsonImport(event) {
       closeModal,
       syncCheckedFromAdminGuru,
       pushGtkToAdminGuru,
-      applyCheckedFromAdminGuru
+      applyCheckedFromAdminGuru,
+      exportGtkExcel,
+      triggerGtkExcelImport,
+      handleGtkExcelImport,
+      exportFullJson,
+      triggerJsonImport,
+      handleJsonImport
     });
 
     window.addEventListener('online', () => {
@@ -2179,7 +2186,6 @@ function handleJsonImport(event) {
       }
     });
 
-    // Jalankan inisialisasi awal segera agar UI/data tampil walau auth module masih proses atau gagal
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => initKurgenApp());
     } else {
