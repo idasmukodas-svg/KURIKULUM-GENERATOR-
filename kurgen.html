@@ -361,11 +361,6 @@
             <tbody id="gtk-table-body" class="divide-y divide-slate-100 text-sm">
               <!-- Diisi via JS -->
             </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-            </tbody>
             <tfoot>
               <tr class="bg-indigo-50/60 font-bold text-slate-900 border-t border-slate-200">
                 <td colspan="5" class="py-3 px-4 text-right text-xs uppercase tracking-wider">Total Jam Pelajaran (JP) Keseluruhan:</td>
@@ -383,11 +378,11 @@
           <div>
             <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-table-list text-indigo-600"></i>
-              Struktur Kurikulum (Alokasi Waktu Intrakurikuler & Kokurikuler/P5)
+              Struktur Kurikulum (Alokasi Waktu Intrakurikuler &amp; Kokurikuler/P5)
             </h3>
             <p class="text-xs text-slate-500">Atur beban belajar per mata pelajaran per minggu (JP) untuk Kelas VII, VIII, dan IX.</p>
           </div>
-          <button onclick="openStrukturModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
+          <button type="button" onclick="openStrukturModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
             <i class="fa-solid fa-plus"></i>
             <span>Tambah Mata Pelajaran</span>
           </button>
@@ -423,7 +418,7 @@
             </h3>
             <p class="text-xs text-slate-500">Agenda akademik tahunan (MPLS, STS, SAS, PSAT, Pembagian Rapor, Libur Semester) yang otomatis dirender di Bab III.</p>
           </div>
-          <button onclick="openKalenderModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
+          <button type="button" onclick="openKalenderModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
             <i class="fa-solid fa-plus"></i>
             <span>Tambah Agenda Kalender</span>
           </button>
@@ -492,7 +487,7 @@
               </div>
 
               <div class="flex items-center gap-2">
-                <button id="btn-mark-reviewed" onclick="toggleChapterReviewed()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                <button type="button" id="btn-mark-reviewed" onclick="toggleChapterReviewed()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                   <i class="fa-solid fa-check-double"></i>
                   <span>Tandai Sudah Direview</span>
                 </button>
@@ -507,7 +502,7 @@
 
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <label class="block text-xs font-semibold text-slate-700">Konten Narasi & Variabel Tabel</label>
+                  <label class="block text-xs font-semibold text-slate-700">Konten Narasi &amp; Variabel Tabel</label>
                   <span class="text-[11px] text-slate-400">Gunakan baris kosong untuk paragraf baru</span>
                 </div>
                 <textarea id="editor-content-textarea" rows="16" oninput="updateChapterContent(this.value)" class="w-full rounded-xl border border-slate-300 p-4 text-sm leading-relaxed font-sans focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"></textarea>
@@ -515,7 +510,7 @@
 
               <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
                 <span><i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-1"></i>Perubahan otomatis tersimpan ke penyimpanan lokal.</span>
-                <button onclick="switchTab('preview')" class="text-indigo-600 hover:text-indigo-800 font-semibold inline-flex items-center gap-1">
+                <button type="button" onclick="switchTab('preview')" class="text-indigo-600 hover:text-indigo-800 font-semibold inline-flex items-center gap-1">
                   <span>Lihat Hasil di Pratinjau</span>
                   <i class="fa-solid fa-arrow-right"></i>
                 </button>
@@ -539,11 +534,11 @@
           <p class="text-xs text-slate-500">Seluruh variabel sekolah, tabel GTK, struktur kurikulum, dan kalender pendidikan telah digabungkan secara otomatis.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button onclick="downloadAsWord()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <button type="button" onclick="downloadAsWord()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
             <i class="fa-solid fa-file-word"></i>
             <span>Download Word (.doc)</span>
           </button>
-          <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
             <i class="fa-solid fa-print"></i>
             <span>Cetak / Simpan PDF</span>
           </button>
@@ -571,7 +566,7 @@
           <i class="fa-solid fa-clone"></i>
           Clone Tahun Pelajaran Baru
         </h3>
-        <button onclick="closeModal('clone-modal')" class="text-white/80 hover:text-white">
+        <button type="button" onclick="closeModal('clone-modal')" class="text-white/80 hover:text-white">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
@@ -588,8 +583,8 @@
           <input type="text" id="clone-target-year" placeholder="Contoh: 2027/2028" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
-          <button onclick="closeModal('clone-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Batal</button>
-          <button onclick="executeCloneYear()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">
+          <button type="button" onclick="closeModal('clone-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Batal</button>
+          <button type="button" onclick="executeCloneYear()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">
             <i class="fa-solid fa-wand-sparkles mr-1"></i> Duplikasi Sekarang
           </button>
         </div>
@@ -604,12 +599,12 @@
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
         <h3 id="gtk-modal-title" class="font-display font-bold text-base">Tambah Data GTK</h3>
-        <button onclick="closeModal('gtk-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeModal('gtk-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-6 space-y-3">
         <input type="hidden" id="gtk-edit-index" value="-1" />
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap & Gelar</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
           <input type="text" id="gtk-nama" placeholder="Contoh: Ahmad Fauzi, S.Pd." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div>
@@ -637,8 +632,8 @@
           </div>
         </div>
         <div class="pt-3 flex justify-end gap-2">
-          <button onclick="closeModal('gtk-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button onclick="saveGtk()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Data GTK</button>
+          <button type="button" onclick="closeModal('gtk-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="saveGtk()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Data GTK</button>
         </div>
       </div>
     </div>
@@ -651,7 +646,7 @@
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
         <h3 id="struktur-modal-title" class="font-display font-bold text-base">Tambah Mata Pelajaran</h3>
-        <button onclick="closeModal('struktur-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeModal('struktur-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-6 space-y-3">
         <input type="hidden" id="struktur-edit-index" value="-1" />
@@ -691,8 +686,8 @@
           </div>
         </div>
         <div class="pt-3 flex justify-end gap-2">
-          <button onclick="closeModal('struktur-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button onclick="saveStruktur()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Struktur</button>
+          <button type="button" onclick="closeModal('struktur-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="saveStruktur()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Struktur</button>
         </div>
       </div>
     </div>
@@ -705,7 +700,7 @@
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
         <h3 id="kalender-modal-title" class="font-display font-bold text-base">Tambah Agenda Kalender Pendidikan</h3>
-        <button onclick="closeModal('kalender-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeModal('kalender-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-6 space-y-3">
         <input type="hidden" id="kalender-edit-index" value="-1" />
@@ -715,15 +710,15 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Uraian Kegiatan Akademik</label>
-          <input type="text" id="kalender-kegiatan" placeholder="Contoh: Hari Pertama Masuk Sekolah & MPLS" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          <input type="text" id="kalender-kegiatan" placeholder="Contoh: Hari Pertama Masuk Sekolah &amp; MPLS" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Semester / Keterangan</label>
           <input type="text" id="kalender-ket" placeholder="Contoh: Semester Ganjil (Pekan Efektif 1)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
         </div>
         <div class="pt-3 flex justify-end gap-2">
-          <button onclick="closeModal('kalender-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button onclick="saveKalender()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Agenda</button>
+          <button type="button" onclick="closeModal('kalender-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="saveKalender()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Agenda</button>
         </div>
       </div>
     </div>
@@ -739,15 +734,15 @@
           <i class="fa-solid fa-triangle-exclamation"></i>
           Reset Data ke Pengaturan Awal?
         </h3>
-        <button onclick="closeModal('reset-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeModal('reset-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-6 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
           Tindakan ini akan menghapus seluruh tahun pelajaran tambahan dan mengembalikan data default <strong>SMP Plus An Nuur Singaparna Tahun Pelajaran 2026/2027</strong>. Lanjutkan?
         </p>
         <div class="flex justify-end gap-2">
-          <button onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button onclick="executeResetDemo()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Reset Data</button>
+          <button type="button" onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="executeResetDemo()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Reset Data</button>
         </div>
       </div>
     </div>
