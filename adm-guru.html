@@ -13,11 +13,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  
-<!-- Firebase App & Firestore Compat SDK -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Firebase App & Firestore Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -204,7 +205,7 @@
         </div>
       </div>
 
-      <!-- Baris Filter Kelas & Mapel -->
+      <!-- Baris Filter Kelas & Mapel (Terkunci dari Data Master KOSP) -->
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-1.5">
@@ -216,34 +217,9 @@
               onchange="handleFilterChange()"
               class="bg-transparent text-xs sm:text-sm font-bold text-emerald-950 focus:outline-none cursor-pointer pr-1"
             >
-              <!-- Diisi via JS -->
+              <!-- Diisi via JS dari data master KOSP -->
             </select>
           </div>
-
-          <button
-            type="button"
-            onclick="openKelasModal('add')"
-            title="Tambah Kelas Baru"
-            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition"
-          >
-            <i class="fa-solid fa-plus text-indigo-600"></i> Kelas
-          </button>
-          <button
-            type="button"
-            onclick="openKelasModal('edit')"
-            title="Edit Nama Kelas Aktif"
-            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition"
-          >
-            <i class="fa-solid fa-pen text-amber-600"></i>
-          </button>
-          <button
-            type="button"
-            onclick="deleteSelectedKelas()"
-            title="Hapus Kelas Aktif"
-            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-semibold transition"
-          >
-            <i class="fa-solid fa-trash"></i>
-          </button>
 
           <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
             <label for="select-mapel" class="text-xs font-semibold text-slate-600 mr-2">
@@ -254,18 +230,9 @@
               onchange="handleFilterChange()"
               class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer pr-1"
             >
-              <!-- Diisi via JS -->
+              <!-- Diisi via JS dari data master KOSP -->
             </select>
           </div>
-
-          <button
-            type="button"
-            onclick="openAddMapelModal()"
-            title="Tambah Mata Pelajaran Baru"
-            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition"
-          >
-            <i class="fa-solid fa-plus text-emerald-600"></i> Mapel
-          </button>
 
           <button
             type="button"
@@ -842,700 +809,7 @@
       </div>
     </div>
   </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: TAMBAH MATA PELAJARAN BARU                                   -->
-  <!-- ===================================================================== -->
-  <div id="modal-mapel" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
-        <h3 class="font-display font-bold text-base">Tambah Mata Pelajaran</h3>
-        <button type="button" onclick="closeModal('modal-mapel')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="p-6 space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Mata Pelajaran</label>
-          <input type="text" id="new-mapel-name" placeholder="Contoh: Bahasa Sunda / Matematika" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none" />
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-mapel')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button type="button" onclick="addNewMapel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Tambah Mapel</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 4: TAMBAH / EDIT NAMA KELAS                                     -->
-  <!-- ===================================================================== -->
-  <div id="modal-kelas" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
-        <h3 id="modal-kelas-title" class="font-display font-bold text-base">Tambah Kelas Baru</h3>
-        <button type="button" onclick="closeModal('modal-kelas')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="p-6 space-y-3">
-        <input type="hidden" id="kelas-modal-mode" value="add" />
-        <input type="hidden" id="kelas-old-name" value="" />
-        <div>
-          <label for="input-nama-kelas" class="block text-xs font-semibold text-slate-700 mb-1">Nama Kelas / Rombel</label>
-          <input type="text" id="input-nama-kelas" placeholder="Contoh: Kelas IX-B atau VII-A" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();saveKelasEntry();}" />
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-kelas')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
-          <button type="button" onclick="saveKelasEntry()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Kelas</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
-  <!-- ===================================================================== -->
-  <script>
-    const STORAGE_KEY = 'adm_guru_state_v1';
-    const SHARED_KOSP_ADMIN_KEY = 'trihira_kosp_adm_sync_v1';
-    const BUKU_INDUK_SISWA_KEY = 'trihira_buku_induk_siswa_v1';
-
-    let state = null;
-    let currentAttendanceDraft = {};
-
-    function getDefaultState() {
-      return {
-        tahunAjaran: '2026/2027',
-        selectedKelas: 'Kelas IX-A',
-        selectedMapel: 'Informatika',
-        teacher: {
-          nama: 'Idas Mukodas, S.Pd.',
-          nip: '-',
-          kepsekNama: 'Kepala Sekolah',
-          kepsekNip: '-',
-          tanggalCetak: 'Singaparna, 2026'
-        },
-        mapelList: ['Informatika', 'PJOK'],
-        studentsByClass: {
-          'Kelas IX-A': []
-        },
-        journals: {},
-        grades: {},
-        syncStatus: 'clean'
-      };
-    }
-
-    function loadState() {
-      const def = getDefaultState();
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (raw && typeof raw === 'object') {
-          state = {
-            ...def,
-            ...raw,
-            teacher: { ...def.teacher, ...(raw.teacher || {}) },
-            mapelList: Array.isArray(raw.mapelList) && raw.mapelList.length > 0 ? raw.mapelList : def.mapelList,
-            studentsByClass: raw.studentsByClass && typeof raw.studentsByClass === 'object' ? raw.studentsByClass : def.studentsByClass,
-            journals: raw.journals && typeof raw.journals === 'object' ? raw.journals : {},
-            grades: raw.grades && typeof raw.grades === 'object' ? raw.grades : {}
-          };
-        } else {
-          state = def;
-        }
-      } catch (_) {
-        state = def;
-      }
-      window.state = state;
-      return state;
-    }
-
-    function saveState() {
-      const s = getActiveAdmState();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-      } catch (err) {
-        console.warn('Gagal menyimpan state ke localStorage:', err);
-      }
-    }
-
-    function getActiveAdmState() {
-      if (typeof state !== 'undefined' && state && typeof state === 'object') {
-        window.state = state;
-        return state;
-      }
-      if (window.state && typeof window.state === 'object') {
-        state = window.state;
-        return state;
-      }
-      return loadState();
-    }
-
-    window.getDefaultState = getDefaultState;
-    window.loadState = loadState;
-    window.saveState = saveState;
-    window.getActiveAdmState = getActiveAdmState;
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-    window.escapeHtml = escapeHtml;
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const colorMap = {
-        success: 'bg-emerald-700 text-white border-emerald-800',
-        warning: 'bg-amber-600 text-white border-amber-700',
-        error: 'bg-rose-700 text-white border-rose-800',
-        info: 'bg-slate-800 text-white border-slate-900'
-      };
-      const toast = document.createElement('div');
-      toast.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold transition ${colorMap[type] || colorMap.info}`;
-      toast.textContent = String(message || '');
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 250);
-      }, 2800);
-    }
-    window.showToast = showToast;
-
-    function formatDateIndo(dateStr) {
-      if (!dateStr) return '-';
-      const parts = String(dateStr).split('-');
-      if (parts.length !== 3) return String(dateStr);
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      const mIdx = Number(parts[1]) - 1;
-      const monthLabel = months[mIdx] || parts[1];
-      return `${Number(parts[2])} ${monthLabel} ${parts[0]}`;
-    }
-    window.formatDateIndo = formatDateIndo;
-
-    function openModal(id) {
-      const modal = document.getElementById(id);
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeModal(id) {
-      const modal = document.getElementById(id);
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function openKelasModal(mode = 'add') {
-      const s = getActiveAdmState();
-      const modeEl = document.getElementById('kelas-modal-mode');
-      const oldEl = document.getElementById('kelas-old-name');
-      const inputEl = document.getElementById('input-nama-kelas');
-      const titleEl = document.getElementById('modal-kelas-title');
-
-      if (modeEl) modeEl.value = mode;
-      if (mode === 'edit') {
-        if (titleEl) titleEl.textContent = 'Edit Nama Kelas Aktif';
-        if (oldEl) oldEl.value = s.selectedKelas || '';
-        if (inputEl) inputEl.value = s.selectedKelas || '';
-      } else {
-        if (titleEl) titleEl.textContent = 'Tambah Kelas Baru';
-        if (oldEl) oldEl.value = '';
-        if (inputEl) inputEl.value = '';
-      }
-      openModal('modal-kelas');
-      if (inputEl) setTimeout(() => inputEl.focus(), 50);
-    }
-
-    function getContextKey() {
-      const s = getActiveAdmState();
-      return `${s.tahunAjaran || '2026/2027'}__${s.selectedKelas || 'Kelas IX-A'}__${s.selectedMapel || 'Informatika'}`;
-    }
-
-    function getJournalsForContext() {
-      const s = getActiveAdmState();
-      s.journals = s.journals && typeof s.journals === 'object' ? s.journals : {};
-      const key = getContextKey();
-      if (!Array.isArray(s.journals[key])) s.journals[key] = [];
-      return s.journals[key];
-    }
-
-    function getGradeBundleForContext() {
-      const s = getActiveAdmState();
-      s.grades = s.grades && typeof s.grades === 'object' ? s.grades : {};
-      const key = getContextKey();
-      if (!s.grades[key] || typeof s.grades[key] !== 'object') {
-        s.grades[key] = {
-          kktp: 75,
-          bobotFormatif: 40,
-          bobotSlm: 30,
-          bobotSas: 30,
-          bobotKehadiran: 0,
-          scores: {}
-        };
-      }
-      s.grades[key].scores = s.grades[key].scores && typeof s.grades[key].scores === 'object'
-        ? s.grades[key].scores
-        : {};
-      return s.grades[key];
-    }
-
-    function switchTab(tabName) {
-      const target = ['jurnal', 'nilai', 'cetak'].includes(tabName) ? tabName : 'jurnal';
-      ['jurnal', 'nilai', 'cetak'].forEach((name) => {
-        const panel = document.getElementById(`panel-${name}`);
-        const btn = document.getElementById(`tab-btn-${name}`);
-        if (panel) {
-          if (name === target) panel.classList.remove('hidden');
-          else panel.classList.add('hidden');
-        }
-        if (btn) {
-          if (name === target) btn.classList.add('active-tab');
-          else btn.classList.remove('active-tab');
-        }
-      });
-
-      if (target === 'nilai') renderGradesTable();
-      if (target === 'cetak') renderOfficialPrintDocument();
-    }
-
-    function changeTahunAjaran(newTa) {
-      const s = getActiveAdmState();
-      if (newTa) s.tahunAjaran = String(newTa).trim();
-      markDirtyAndSave();
-      resetJurnalForm();
-      renderAll();
-    }
-
-    function handleFilterChange() {
-      const s = getActiveAdmState();
-      const kelasSelect = document.getElementById('select-kelas');
-      const mapelSelect = document.getElementById('select-mapel');
-      if (kelasSelect && kelasSelect.value) s.selectedKelas = kelasSelect.value;
-      if (mapelSelect && mapelSelect.value) s.selectedMapel = mapelSelect.value;
-      markDirtyAndSave();
-      resetJurnalForm();
-      renderAll();
-    }
-
-    function renderAll() {
-      const s = getActiveAdmState();
-      const guruNamaEl = document.getElementById('header-guru-nama');
-      const guruNipEl = document.getElementById('header-guru-nip');
-      if (guruNamaEl && s.teacher?.nama) guruNamaEl.textContent = s.teacher.nama;
-      if (guruNipEl) guruNipEl.textContent = `NIP/NIY: ${s.teacher?.nip || '-'}`;
-
-      renderAttendanceChecklist();
-      renderJurnalHistory();
-      renderGradesTable();
-      renderOfficialPrintDocument();
-    }
-
-    Object.assign(window, {
-      openModal,
-      closeModal,
-      openKelasModal,
-      getContextKey,
-      getJournalsForContext,
-      getGradeBundleForContext,
-      switchTab,
-      changeTahunAjaran,
-      handleFilterChange,
-      renderAll
-    });
-
-    // =========================================================================
-    // PENGELOLAAN KELAS & SISWA
-    // =========================================================================
-    function getStudentsForSelectedClass() {
-      const s = getActiveAdmState();
-      const kelas = s.selectedKelas || 'Kelas IX-A';
-      if (typeof getBukuIndukStudentsByClass === 'function') {
-        const list = getBukuIndukStudentsByClass(kelas);
-        if (Array.isArray(list) && list.length > 0) return list;
-      }
-      return Array.isArray(s.studentsByClass?.[kelas]) ? s.studentsByClass[kelas] : [];
-    }
-
-    function ensureClassStudents(kelas) {
-      const s = getActiveAdmState();
-      const targetClass = kelas || s.selectedKelas || 'Kelas IX-A';
-      if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
-        s.studentsByClass = {};
-      }
-      if (!Array.isArray(s.studentsByClass[targetClass])) {
-        const fromBukuInduk = typeof getBukuIndukStudentsByClass === 'function' ? getBukuIndukStudentsByClass(targetClass) : [];
-        s.studentsByClass[targetClass] = Array.isArray(fromBukuInduk) ? [...fromBukuInduk] : [];
-      }
-      return s.studentsByClass[targetClass];
-    }
-
-    function migrateContextKeysForClass(oldClass, newClass) {
-      const s = getActiveAdmState();
-      if (!oldClass || !newClass || oldClass === newClass) return;
-
-      if (typeof readBukuIndukStudentsMap === 'function' && typeof writeBukuIndukStudentsMap === 'function') {
-        const bukuIndukMap = readBukuIndukStudentsMap();
-        if (Array.isArray(bukuIndukMap[oldClass])) {
-          const existingNew = Array.isArray(bukuIndukMap[newClass]) ? bukuIndukMap[newClass] : [];
-          bukuIndukMap[newClass] = existingNew.length > 0 ? existingNew : bukuIndukMap[oldClass];
-          delete bukuIndukMap[oldClass];
-          writeBukuIndukStudentsMap(bukuIndukMap);
-        }
-      }
-
-      if (Array.isArray(s.studentsByClass?.[oldClass])) {
-        const existingNew = Array.isArray(s.studentsByClass[newClass]) ? s.studentsByClass[newClass] : [];
-        s.studentsByClass[newClass] = existingNew.length > 0 ? existingNew : s.studentsByClass[oldClass];
-        delete s.studentsByClass[oldClass];
-      }
-
-      ['journals', 'grades'].forEach((bucket) => {
-        const src = s[bucket] || {};
-        const updated = {};
-        Object.keys(src).forEach((fullKey) => {
-          const parts = String(fullKey).split('__');
-          if (parts.length === 3 && parts[1] === oldClass) {
-            const targetKey = `${parts[0]}__${newClass}__${parts[2]}`;
-            updated[targetKey] = src[fullKey];
-          } else {
-            updated[fullKey] = src[fullKey];
-          }
-        });
-        s[bucket] = updated;
-      });
-    }
-
-    function saveKelasEntry() {
-      const s = getActiveAdmState();
-      const mode = document.getElementById('kelas-modal-mode')?.value || 'add';
-      const oldName = (document.getElementById('kelas-old-name')?.value || '').trim();
-      const newName = (document.getElementById('input-nama-kelas')?.value || '').trim();
-
-      if (!newName) {
-        showToast('Nama kelas wajib diisi.', 'warning');
-        return;
-      }
-
-      s.studentsByClass = s.studentsByClass || {};
-      const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
-
-      if (mode === 'edit' && oldName) {
-        if (oldName !== newName && (s.studentsByClass[newName] || bukuIndukMap[newName])) {
-          showToast(`Kelas "${newName}" sudah ada.`, 'warning');
-          return;
-        }
-        migrateContextKeysForClass(oldName, newName);
-        s.selectedKelas = newName;
-        showToast(`Nama kelas diubah menjadi "${newName}".`, 'success');
-      } else {
-        if (!Array.isArray(s.studentsByClass[newName])) {
-          s.studentsByClass[newName] = [];
-        }
-        if (typeof saveBukuIndukStudentsByClass === 'function' && !Array.isArray(bukuIndukMap[newName])) {
-          saveBukuIndukStudentsByClass(newName, []);
-        }
-        s.selectedKelas = newName;
-        showToast(`Kelas "${newName}" berhasil ditambahkan.`, 'success');
-      }
-
-      markDirtyAndSave();
-      populateHeaderSelectors();
-      if (typeof resetJurnalForm === 'function') resetJurnalForm();
-      if (typeof renderAll === 'function') renderAll();
-      closeModal('modal-kelas');
-    }
-
-    function deleteSelectedKelas() {
-      const s = getActiveAdmState();
-      const targetClass = s.selectedKelas || '';
-      if (!targetClass) {
-        showToast('Tidak ada kelas aktif yang dipilih.', 'warning');
-        return;
-      }
-
-      const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
-      const allClasses = Array.from(new Set([
-        ...Object.keys(s.studentsByClass || {}),
-        ...Object.keys(bukuIndukMap || {})
-      ]));
-
-      if (allClasses.length <= 1) {
-        showToast('Minimal harus ada 1 kelas tersisa.', 'warning');
-        return;
-      }
-
-      if (!confirm(`Hapus "${targetClass}" beserta data siswa, jurnal, dan nilai di kelas ini?`)) {
-        return;
-      }
-
-      delete s.studentsByClass[targetClass];
-      if (typeof writeBukuIndukStudentsMap === 'function' && bukuIndukMap[targetClass]) {
-        delete bukuIndukMap[targetClass];
-        writeBukuIndukStudentsMap(bukuIndukMap);
-      }
-
-      ['journals', 'grades'].forEach((bucket) => {
-        const src = s[bucket] || {};
-        Object.keys(src).forEach((fullKey) => {
-          const parts = String(fullKey).split('__');
-          if (parts.length === 3 && parts[1] === targetClass) {
-            delete src[fullKey];
-          }
-        });
-      });
-
-      const remaining = allClasses.filter((k) => k !== targetClass);
-      s.selectedKelas = remaining[0] || '';
-
-      markDirtyAndSave();
-      populateHeaderSelectors();
-      if (typeof resetJurnalForm === 'function') resetJurnalForm();
-      if (typeof renderAll === 'function') renderAll();
-      showToast(`Kelas "${targetClass}" telah dihapus.`, 'info');
-    }
-
-   function getMatchedActiveGtkRecord() {
-  const s = getActiveAdmState();
-  const activeName = s?.teacher?.nama || '';
-  const gtkList = typeof readGtkFromSharedSync === 'function' ? readGtkFromSharedSync() : [];
-  if (!Array.isArray(gtkList) || gtkList.length === 0) return null;
-
-  return gtkList.find((g) =>
-    typeof isTeacherNameMatch === 'function'
-      ? isTeacherNameMatch(activeName, g.nama)
-      : String(g.nama || '').trim().toLowerCase() === String(activeName).trim().toLowerCase()
-  ) || null;
-}
-
-function normalizeClassMatchKey(label) {
-  const clean = String(label || '').replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
-  const dashed = /^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i.test(clean)
-    ? clean.replace(/^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i, (_, rom, sub) => `${rom.toUpperCase()}-${sub.toUpperCase()}`)
-    : clean;
-  return dashed.toLowerCase();
-}
-
-function resolveClassNameAgainstStored(rawClassName, allStoredClasses) {
-  const clean = String(rawClassName || '').replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
-  const targetKey = normalizeClassMatchKey(clean);
-  const found = (allStoredClasses || []).find((c) => normalizeClassMatchKey(c) === targetKey);
-  if (found) return found;
-
-  return /^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i.test(clean)
-    ? clean.replace(/^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i, (_, rom, sub) => `${rom.toUpperCase()}-${sub.toUpperCase()}`)
-    : clean;
-}
-
-function getClassesForTeacherAndMapel(matchedGtk, selectedMapel, allStoredClasses) {
-  if (!matchedGtk) return allStoredClasses;
-
-  // 1. Cek jika data GTK memiliki daftar assignments: [{ mapel, kelas }]
-  if (Array.isArray(matchedGtk.assignments) && matchedGtk.assignments.length > 0 && selectedMapel) {
-    const targetMapel = String(selectedMapel).trim().toLowerCase();
-    const matchedAssignments = matchedGtk.assignments.filter(
-      (a) => String(a?.mapel || '').trim().toLowerCase() === targetMapel
-    );
-    if (matchedAssignments.length > 0) {
-      const classes = [];
-      matchedAssignments.forEach((a) => {
-        const rawList = Array.isArray(a.kelas)
-          ? a.kelas
-          : String(a.kelas || '').split(/[,;]+/);
-        rawList.forEach((k) => {
-          const resolved = resolveClassNameAgainstStored(k, allStoredClasses);
-          if (resolved && !classes.includes(resolved)) classes.push(resolved);
-        });
-      });
-      if (classes.length > 0) return classes;
-    }
-  }
-
-  // 2. Cek jika data GTK memiliki map pemetaan kelas per mapel
-  const perMapelObj = matchedGtk.mapelClasses || matchedGtk.kelasByMapel;
-  if (perMapelObj && typeof perMapelObj === 'object' && selectedMapel) {
-    const matchedKey = Object.keys(perMapelObj).find(
-      (k) => String(k).trim().toLowerCase() === String(selectedMapel).trim().toLowerCase()
-    );
-    if (matchedKey) {
-      const rawList = Array.isArray(perMapelObj[matchedKey])
-        ? perMapelObj[matchedKey]
-        : String(perMapelObj[matchedKey] || '').split(/[,;]+/);
-      const classes = rawList
-        .map((k) => resolveClassNameAgainstStored(k, allStoredClasses))
-        .filter(Boolean);
-      if (classes.length > 0) return Array.from(new Set(classes));
-    }
-  }
-
-  // 3. Fallback ke daftar kelas umum milik guru di data GTK
-  if (Array.isArray(matchedGtk.kelasList) && matchedGtk.kelasList.length > 0) {
-    const classes = matchedGtk.kelasList
-      .map((k) => resolveClassNameAgainstStored(k, allStoredClasses))
-      .filter(Boolean);
-    if (classes.length > 0) return Array.from(new Set(classes));
-  }
-
-  return allStoredClasses;
-}
-
-function populateHeaderSelectors() {
-  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
-  if (!s) return;
-
-  const matchedGtk = typeof getMatchedActiveGtkRecord === 'function' ? getMatchedActiveGtkRecord() : null;
-  if (matchedGtk) {
-    if ((!s.teacher?.nip || s.teacher.nip === '-') && matchedGtk.nip && matchedGtk.nip !== '-') {
-      s.teacher.nip = matchedGtk.nip;
-    }
-  }
-
-  const guruNamaEl = document.getElementById('header-guru-nama');
-  const guruNipEl = document.getElementById('header-guru-nip');
-  if (guruNamaEl && s.teacher?.nama) guruNamaEl.textContent = s.teacher.nama;
-  if (guruNipEl) guruNipEl.textContent = `NIP/NIY: ${s.teacher?.nip || '-'}`;
-
-  const taSelect = document.getElementById('select-tahun-ajaran');
-  if (taSelect && s.tahunAjaran) {
-    const exists = Array.from(taSelect.options).some((o) => o.value === s.tahunAjaran);
-    if (!exists) {
-      const opt = document.createElement('option');
-      opt.value = s.tahunAjaran;
-      opt.textContent = s.tahunAjaran;
-      taSelect.appendChild(opt);
-    }
-    taSelect.value = s.tahunAjaran;
-  }
-
-  const kelasSelect =
-    document.getElementById('select-kelas') ||
-    document.getElementById('header-kelas-select') ||
-    document.querySelector('select[data-role="kelas"]');
-  const mapelSelect =
-    document.getElementById('select-mapel') ||
-    document.getElementById('header-mapel-select') ||
-    document.querySelector('select[data-role="mapel"]');
-
-  const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
-  const allStoredClasses = Array.from(
-    new Set(
-      [
-        ...Object.keys(bukuIndukMap || {}),
-        ...Object.keys(s.studentsByClass || {})
-      ]
-        .map((k) => String(k || '').replace(/\s+/g, ' ').trim())
-        .filter((k) => k && k !== 'Kelas IX-A')
-    )
-  );
-
-  // Kumpulkan daftar mapel dari assignments, mapelList GTK, atau state aktif
-  const assignmentMapels = Array.isArray(matchedGtk?.assignments)
-    ? matchedGtk.assignments.map((a) => String(a?.mapel || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
-    : [];
-  const gtkMapels = Array.isArray(matchedGtk?.mapelList)
-    ? matchedGtk.mapelList.map((m) => String(m || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
-    : [];
-
-  const combinedGtkMapels = Array.from(new Set([...assignmentMapels, ...gtkMapels]));
-  const mapelList = combinedGtkMapels.length > 0
-    ? combinedGtkMapels
-    : Array.from(
-        new Set(
-          [
-            ...(Array.isArray(s.mapelList) ? s.mapelList : []),
-            s.selectedMapel,
-            'Informatika',
-            'PJOK'
-          ]
-            .map((m) => String(m || '').replace(/\s+/g, ' ').trim())
-            .filter(Boolean)
-        )
-      );
-
-  s.mapelList = mapelList;
-  if (!mapelList.includes(s.selectedMapel)) {
-    s.selectedMapel = mapelList[0] || 'Informatika';
-  }
-
-  if (mapelSelect) {
-    mapelSelect.innerHTML =
-      `<option value="">Pilih Mapel</option>` +
-      mapelList
-        .map(
-          (m) =>
-            `<option value="${escapeHtml(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`
-        )
-        .join('');
-  }
-
-  let kelasList = getClassesForTeacherAndMapel(matchedGtk, s.selectedMapel, allStoredClasses);
-  if (kelasList.length === 0) {
-    kelasList = [s.selectedKelas || 'IX-A'];
-  }
-
-  const resolvedSelected = resolveClassNameAgainstStored(s.selectedKelas, kelasList);
-  s.selectedKelas = kelasList.includes(resolvedSelected) ? resolvedSelected : kelasList[0];
-
-  if (kelasSelect) {
-    kelasSelect.innerHTML =
-      `<option value="">Pilih Kelas</option>` +
-      kelasList
-        .map(
-          (k) =>
-            `<option value="${escapeHtml(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`
-        )
-        .join('');
-  }
-}
-
-Object.assign(window, {
-  normalizeClassMatchKey,
-  resolveClassNameAgainstStored,
-  getClassesForTeacherAndMapel,
-  populateHeaderSelectors
-});
-    
-    function openManageStudentsModal() {
-      const s = getActiveAdmState();
-      const labelEl = document.getElementById('modal-students-kelas');
-      if (labelEl) labelEl.textContent = s.selectedKelas || '-';
-      renderModalStudentList();
-      openModal('modal-students');
-    }
-
-    function renderModalStudentList() {
-      const students = getStudentsForSelectedClass();
-      const badgeEl = document.getElementById('student-count-badge');
-      const container = document.getElementById('modal-student-list');
-      if (badgeEl) badgeEl.textContent = String(students.length);
-      if (!container) return;
-
-      if (students.length === 0) {
-        container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Belum ada siswa di kelas ini.</div>`;
-        return;
-      }
-
-      container.innerHTML = students
-        .map(
-          (st, i) => `
-          <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-slate-50 bg-white">
-            <div>
-              <span class="font-bold text-slate-800">${i + 1}. ${escapeHtml(st.nama || '')}</span>
-              <span class="text-slate-400 ml-2 font-mono">(${escapeHtml(st.nis || st.nisn || '-')})</span>
-            </div>
-            <button type="button" onclick="removeStudentFromClass('${escapeHtml(String(st.id))}')" class="text-rose-500 hover:text-rose-700 p-1" title="Hapus Siswa">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
-        `
-        )
-        .join('');
-    }
-
-    function addSingleStudent() {
+  function addSingleStudent() {
       const s = getActiveAdmState();
       const nisInput = document.getElementById('new-student-nis');
       const namaInput = document.getElementById('new-student-nama');
@@ -1660,33 +934,6 @@ Object.assign(window, {
       showToast('Siswa dihapus dari kelas.');
     }
 
-    function openAddMapelModal() {
-      const input = document.getElementById('new-mapel-name');
-      if (input) input.value = '';
-      openModal('modal-mapel');
-    }
-
-    function addNewMapel() {
-      const s = getActiveAdmState();
-      const input = document.getElementById('new-mapel-name');
-      const name = input ? input.value.trim() : '';
-      if (!name) {
-        showToast('Nama mata pelajaran wajib diisi.', 'warning');
-        return;
-      }
-      const mapelList = ensureMapelList();
-      if (!mapelList.includes(name)) {
-        mapelList.push(name);
-      }
-      s.selectedMapel = name;
-      markDirtyAndSave();
-      populateHeaderSelectors();
-      resetJurnalForm();
-      renderAll();
-      closeModal('modal-mapel');
-      showToast(`Mata pelajaran "${name}" ditambahkan & dipilih.`);
-    }
-
     function openTeacherProfileModal() {
       const t = ensureTeacherProfile();
       const setVal = (id, v) => {
@@ -1724,17 +971,12 @@ Object.assign(window, {
     Object.assign(window, {
       getStudentsForSelectedClass,
       ensureClassStudents,
-      migrateContextKeysForClass,
-      saveKelasEntry,
-      deleteSelectedKelas,
       populateHeaderSelectors,
       openManageStudentsModal,
       renderModalStudentList,
       addSingleStudent,
       importBulkStudents,
       removeStudentFromClass,
-      openAddMapelModal,
-      addNewMapel,
       openTeacherProfileModal,
       saveTeacherProfile
     });
@@ -2900,8 +2142,17 @@ Object.assign(window, {
         if (!raw || !Array.isArray(raw.gtk)) return null;
 
         return raw.gtk.map((item, idx) => {
-          const mapelList = toList(item.mapel);
-          const kelasList = toList(item.kelas);
+          const mapelList = Array.isArray(item.mapelList) && item.mapelList.length > 0
+            ? toList(item.mapelList)
+            : toList(item.mapel);
+          const kelasList = Array.isArray(item.kelasList) && item.kelasList.length > 0
+            ? toList(item.kelasList)
+            : toList(item.kelas);
+          const assignments = Array.isArray(item.assignments) ? item.assignments : [];
+          const mapelClasses = item.mapelClasses && typeof item.mapelClasses === 'object'
+            ? item.mapelClasses
+            : null;
+
           return {
             no: idx + 1,
             id: item.id || `gtk-${idx + 1}`,
@@ -2909,6 +2160,8 @@ Object.assign(window, {
             nip: String(item.nip ?? '-').trim() || '-',
             mapelList,
             kelasList,
+            assignments,
+            mapelClasses,
             mapel: mapelList.join(', '),
             kelas: kelasList.join(', '),
             tugasTambahan: String(item.tugasTambahan ?? item.tugas ?? '-').trim() || '-',
@@ -2923,147 +2176,147 @@ Object.assign(window, {
     }
 
     function normalizeGtkTokenList(val) {
-  if (Array.isArray(val)) {
-    return val
-      .map((v) => String(v ?? '').replace(/\s+/g, ' ').trim())
-      .filter(Boolean);
-  }
-  if (typeof toList === 'function') {
-    return toList(val)
-      .map((v) => String(v ?? '').replace(/\s+/g, ' ').trim())
-      .filter(Boolean);
-  }
-  return String(val ?? '')
-    .split(/[,;]+/)
-    .map((v) => v.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
-}
-
-function saveGtkCheckboxToSharedSync(gtkList) {
-  try {
-    let existing = {};
-    try {
-      existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || '{}') || {};
-    } catch (_) {
-      existing = {};
+      if (Array.isArray(val)) {
+        return val
+          .map((v) => String(v ?? '').replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+      }
+      if (typeof toList === 'function') {
+        return toList(val)
+          .map((v) => String(v ?? '').replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+      }
+      return String(val ?? '')
+        .split(/[,;]+/)
+        .map((v) => v.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
     }
 
-    const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
-    const tahunAktif = s?.tahunAjaran || existing.tahunAjaran || '2026/2027';
+    function saveGtkCheckboxToSharedSync(gtkList) {
+      try {
+        let existing = {};
+        try {
+          existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || '{}') || {};
+        } catch (_) {
+          existing = {};
+        }
 
-    const normalized = (Array.isArray(gtkList) ? gtkList : []).map((g, idx) => {
-      const mapelList = Array.isArray(g.mapelList)
-        ? normalizeGtkTokenList(g.mapelList)
-        : normalizeGtkTokenList(g.mapel);
-      const kelasList = Array.isArray(g.kelasList)
-        ? normalizeGtkTokenList(g.kelasList)
-        : normalizeGtkTokenList(g.kelas);
+        const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
+        const tahunAktif = s?.tahunAjaran || existing.tahunAjaran || '2026/2027';
 
-      const itemObj = {
-        no: idx + 1,
-        id: g.id || `gtk-${idx + 1}`,
-        nama: String(g.nama ?? '').replace(/\s+/g, ' ').trim(),
-        nip: String(g.nip ?? '-').trim() || '-',
-        mapel: mapelList,
-        kelas: kelasList,
-        tugasTambahan: String(g.tugasTambahan ?? g.tugas ?? '-').trim() || '-',
-        jp: Number(g.jp ?? 0) || 0,
-        checked: Boolean(g.checked)
-      };
+        const normalized = (Array.isArray(gtkList) ? gtkList : []).map((g, idx) => {
+          const mapelList = Array.isArray(g.mapelList)
+            ? normalizeGtkTokenList(g.mapelList)
+            : normalizeGtkTokenList(g.mapel);
+          const kelasList = Array.isArray(g.kelasList)
+            ? normalizeGtkTokenList(g.kelasList)
+            : normalizeGtkTokenList(g.kelas);
 
-      if (Array.isArray(g.assignments) && g.assignments.length > 0) {
-        itemObj.assignments = g.assignments;
+          const itemObj = {
+            no: idx + 1,
+            id: g.id || `gtk-${idx + 1}`,
+            nama: String(g.nama ?? '').replace(/\s+/g, ' ').trim(),
+            nip: String(g.nip ?? '-').trim() || '-',
+            mapel: mapelList,
+            kelas: kelasList,
+            tugasTambahan: String(g.tugasTambahan ?? g.tugas ?? '-').trim() || '-',
+            jp: Number(g.jp ?? 0) || 0,
+            checked: Boolean(g.checked)
+          };
+
+          if (Array.isArray(g.assignments) && g.assignments.length > 0) {
+            itemObj.assignments = g.assignments;
+          }
+          if (g.mapelClasses && typeof g.mapelClasses === 'object') {
+            itemObj.mapelClasses = g.mapelClasses;
+          }
+
+          return itemObj;
+        });
+
+        localStorage.setItem(
+          SHARED_KOSP_ADMIN_KEY,
+          JSON.stringify({
+            ...existing,
+            source: 'adm-guru',
+            tahunAjaran: String(tahunAktif).trim(),
+            updatedAt: new Date().toISOString(),
+            gtk: normalized
+          })
+        );
+      } catch (err) {
+        console.warn('Gagal menyimpan status checkbox ke trihira_kosp_adm_sync_v1:', err);
       }
-      if (g.mapelClasses && typeof g.mapelClasses === 'object') {
-        itemObj.mapelClasses = g.mapelClasses;
-      }
+    }
 
-      return itemObj;
+    function mergeGtkWithSharedSync(currentGtkList = []) {
+      const syncedList = typeof readGtkFromSharedSync === 'function' ? readGtkFromSharedSync() : null;
+      if (!Array.isArray(syncedList)) return currentGtkList;
+
+      const currentMap = new Map(
+        (Array.isArray(currentGtkList) ? currentGtkList : []).map((g) => [
+          normalizeNameKey(g.nama),
+          g
+        ])
+      );
+
+      const merged = syncedList.map((item, idx) => {
+        const prev = currentMap.get(normalizeNameKey(item.nama)) || {};
+        return {
+          ...prev,
+          ...item,
+          mapelList: Array.isArray(item.mapelList) && item.mapelList.length > 0
+            ? item.mapelList
+            : (prev.mapelList || []),
+          kelasList: Array.isArray(item.kelasList) && item.kelasList.length > 0
+            ? item.kelasList
+            : (prev.kelasList || []),
+          no: idx + 1,
+          checked: Boolean(item.checked)
+        };
+      });
+
+      const syncedNames = new Set(syncedList.map((item) => normalizeNameKey(item.nama)));
+      (Array.isArray(currentGtkList) ? currentGtkList : []).forEach((oldItem) => {
+        const key = normalizeNameKey(oldItem.nama);
+        if (key && !syncedNames.has(key)) {
+          merged.push({
+            ...oldItem,
+            no: merged.length + 1,
+            checked: Boolean(oldItem.checked ?? true)
+          });
+        }
+      });
+
+      return merged;
+    }
+
+    function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
+      if (!Array.isArray(gtkList) || !gtkList[index]) return;
+      gtkList[index].checked = Boolean(isChecked);
+      saveGtkCheckboxToSharedSync(gtkList);
+      if (typeof window.markActiveTeacherCheckedInSync === 'function') {
+        window.markActiveTeacherCheckedInSync();
+      }
+    }
+
+    Object.assign(window, {
+      normalizeText,
+      normalizeNameKey,
+      stripTitlesAndPunctuation,
+      isTeacherNameMatch,
+      normalizeGtkTokenList,
+      ensureKospBackButton,
+      ensureLogoutButton,
+      renderSyncIndicator,
+      syncAdmHeaderControls,
+      readGtkFromSharedSync,
+      saveGtkCheckboxToSharedSync,
+      mergeGtkWithSharedSync,
+      handleAdmGtkCheckboxChange,
+      handleHeaderLogout
     });
 
-    localStorage.setItem(
-      SHARED_KOSP_ADMIN_KEY,
-      JSON.stringify({
-        ...existing,
-        source: 'adm-guru',
-        tahunAjaran: String(tahunAktif).trim(),
-        updatedAt: new Date().toISOString(),
-        gtk: normalized
-      })
-    );
-  } catch (err) {
-    console.warn('Gagal menyimpan status checkbox ke trihira_kosp_adm_sync_v1:', err);
-  }
-}
-
-function mergeGtkWithSharedSync(currentGtkList = []) {
-  const syncedList = typeof readGtkFromSharedSync === 'function' ? readGtkFromSharedSync() : null;
-  if (!Array.isArray(syncedList)) return currentGtkList;
-
-  const currentMap = new Map(
-    (Array.isArray(currentGtkList) ? currentGtkList : []).map((g) => [
-      normalizeNameKey(g.nama),
-      g
-    ])
-  );
-
-  const merged = syncedList.map((item, idx) => {
-    const prev = currentMap.get(normalizeNameKey(item.nama)) || {};
-    return {
-      ...prev,
-      ...item,
-      mapelList: Array.isArray(item.mapelList) && item.mapelList.length > 0
-        ? item.mapelList
-        : (prev.mapelList || []),
-      kelasList: Array.isArray(item.kelasList) && item.kelasList.length > 0
-        ? item.kelasList
-        : (prev.kelasList || []),
-      no: idx + 1,
-      checked: Boolean(item.checked)
-    };
-  });
-
-  const syncedNames = new Set(syncedList.map((item) => normalizeNameKey(item.nama)));
-  (Array.isArray(currentGtkList) ? currentGtkList : []).forEach((oldItem) => {
-    const key = normalizeNameKey(oldItem.nama);
-    if (key && !syncedNames.has(key)) {
-      merged.push({
-        ...oldItem,
-        no: merged.length + 1,
-        checked: Boolean(oldItem.checked ?? true)
-      });
-    }
-  });
-
-  return merged;
-}
-
-function handleAdmGtkCheckboxChange(index, isChecked, gtkList) {
-  if (!Array.isArray(gtkList) || !gtkList[index]) return;
-  gtkList[index].checked = Boolean(isChecked);
-  saveGtkCheckboxToSharedSync(gtkList);
-  if (typeof window.markActiveTeacherCheckedInSync === 'function') {
-    window.markActiveTeacherCheckedInSync();
-  }
-}
-
-Object.assign(window, {
-  normalizeText,
-  normalizeNameKey,
-  stripTitlesAndPunctuation,
-  isTeacherNameMatch,
-  normalizeGtkTokenList,
-  ensureKospBackButton,
-  ensureLogoutButton,
-  renderSyncIndicator,
-  syncAdmHeaderControls,
-  readGtkFromSharedSync,
-  saveGtkCheckboxToSharedSync,
-  mergeGtkWithSharedSync,
-  handleAdmGtkCheckboxChange,
-  handleHeaderLogout
-});
-    
     // =========================================================================
     // BUKU INDUK SISWA TERPISAH PER KELAS
     // =========================================================================
@@ -3363,7 +2616,7 @@ Object.assign(window, {
           renderModalStudentList();
 
           showToast(
-            `Impor selesai: ${importedStudents} siswa di${importedClasses} kelas.`,
+            `Impor selesai: ${importedStudents} siswa di ${importedClasses} kelas.`,
             'success'
           );
         } catch (err) {
@@ -3409,6 +2662,8 @@ Object.assign(window, {
     window.addEventListener('storage', (event) => {
       if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
         triggerSafeMarkTeacherChecked();
+        populateHeaderSelectors();
+        renderAll();
         if (typeof window.onSharedGtkSyncUpdated === 'function') {
           window.onSharedGtkSyncUpdated(readGtkFromSharedSync() || []);
         }
@@ -3449,6 +2704,149 @@ Object.assign(window, {
         if (attempts >= 12) clearInterval(timer);
       }, 300);
     })();
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- KONEKSI & SINKRONISASI FIREBASE FIRESTORE                             -->
+  <!-- ===================================================================== -->
+  <script>
+    const FIREBASE_CONFIG_ANNUUR = {
+      apiKey: "ISI_API_KEY_FIREBASE_KAMU",
+      authDomain: "ISI_PROJECT_ID.firebaseapp.com",
+      projectId: "ISI_PROJECT_ID",
+      storageBucket: "ISI_PROJECT_ID.appspot.com",
+      messagingSenderId: "ISI_SENDER_ID",
+      appId: "ISI_APP_ID"
+    };
+
+    let admDb = null;
+    let admSyncTimer = null;
+
+    function initAdmFirestore() {
+      if (typeof firebase === 'undefined') return null;
+      if (!FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) {
+        return null;
+      }
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG_ANNUUR);
+      }
+      admDb = firebase.firestore();
+      return admDb;
+    }
+
+    function getTeacherDocId() {
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
+      const rawName = String(s?.teacher?.nama || 'guru-default').trim().toLowerCase();
+      const slug = rawName.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'guru-default';
+      const ta = String(s?.tahunAjaran || '2026-2027').replace(/[^a-z0-9]+/gi, '-');
+      return `${ta}__${slug}`;
+    }
+
+    async function pullAdmGuruFromFirestore() {
+      const db = admDb || initAdmFirestore();
+      if (!db) return;
+
+      try {
+        const bukuIndukSnap = await db.collection('sekolah_data').doc('buku_induk_siswa').get();
+        if (bukuIndukSnap.exists) {
+          const remoteClasses = bukuIndukSnap.data()?.classes;
+          if (remoteClasses && typeof remoteClasses === 'object' && typeof writeBukuIndukStudentsMap === 'function') {
+            writeBukuIndukStudentsMap(remoteClasses);
+          }
+        }
+
+        const gtkSnap = await db.collection('sekolah_data').doc('gtk_kosp').get();
+        if (gtkSnap.exists) {
+          const gtkData = gtkSnap.data();
+          if (gtkData && Array.isArray(gtkData.gtk)) {
+            localStorage.setItem(SHARED_KOSP_ADMIN_KEY, JSON.stringify(gtkData));
+          }
+        }
+
+        const docId = getTeacherDocId();
+        const admSnap = await db.collection('adm_guru').doc(docId).get();
+        if (admSnap.exists) {
+          const remote = admSnap.data() || {};
+          const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
+          if (s && typeof s === 'object') {
+            if (remote.journals && typeof remote.journals === 'object') {
+              s.journals = { ...(s.journals || {}), ...remote.journals };
+            }
+            if (remote.grades && typeof remote.grades === 'object') {
+              s.grades = { ...(s.grades || {}), ...remote.grades };
+            }
+            if (Array.isArray(remote.mapelList) && remote.mapelList.length > 0) {
+              s.mapelList = Array.from(new Set([...(s.mapelList || []), ...remote.mapelList]));
+            }
+            s.syncStatus = 'clean';
+            if (typeof saveState === 'function') saveState();
+          }
+        }
+
+        if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderSyncIndicator === 'function') renderSyncIndicator('Cloud Firestore Aktif', false);
+      } catch (err) {
+        console.warn('Gagal menarik data Firestore:', err);
+        if (typeof renderSyncIndicator === 'function') renderSyncIndicator('Mode Offline / Lokal', true);
+      }
+    }
+
+    async function syncAdmGuruToFirestore(immediate = false) {
+      const db = admDb || initAdmFirestore();
+      if (!db) return;
+
+      const runUpload = async () => {
+        try {
+          const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
+          if (!s) return;
+
+          const docId = getTeacherDocId();
+          await db.collection('adm_guru').doc(docId).set({
+            tahunAjaran: s.tahunAjaran || '2026/2027',
+            teacher: s.teacher || {},
+            mapelList: s.mapelList || [],
+            journals: s.journals || {},
+            grades: s.grades || {},
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+
+          if (typeof readBukuIndukStudentsMap === 'function') {
+            const classesMap = readBukuIndukStudentsMap();
+            if (Object.keys(classesMap).length > 0) {
+              await db.collection('sekolah_data').doc('buku_induk_siswa').set({
+                classes: classesMap,
+                updatedAt: new Date().toISOString()
+              }, { merge: true });
+            }
+          }
+
+          s.syncStatus = 'clean';
+          if (typeof saveState === 'function') saveState();
+          if (typeof renderSyncIndicator === 'function') renderSyncIndicator('Tersimpan ke Cloud', false);
+        } catch (err) {
+          console.warn('Gagal sinkronisasi ke Firestore:', err);
+          if (typeof renderSyncIndicator === 'function') renderSyncIndicator('Gagal Sync Cloud', true);
+        }
+      };
+
+      if (immediate) {
+        clearTimeout(admSyncTimer);
+        await runUpload();
+      } else {
+        clearTimeout(admSyncTimer);
+        admSyncTimer = setTimeout(runUpload, 1200);
+      }
+    }
+
+    window.syncAdmGuruToFirestore = syncAdmGuruToFirestore;
+    window.pullAdmGuruFromFirestore = pullAdmGuruFromFirestore;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        pullAdmGuruFromFirestore();
+      }, 350);
+    });
   </script>
 </body>
 </html>
