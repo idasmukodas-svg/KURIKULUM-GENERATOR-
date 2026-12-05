@@ -1124,11 +1124,17 @@ if (mapelSelect) {
     var BUKU_INDUK_SISWA_KEY = window.BUKU_INDUK_SISWA_KEY || "trihira_buku_induk_siswa_v1";
     window.BUKU_INDUK_SISWA_KEY = BUKU_INDUK_SISWA_KEY;
 
+    function getSharedKospAdminKey() {
+      return typeof SHARED_KOSP_ADMIN_KEY !== 'undefined' && SHARED_KOSP_ADMIN_KEY
+        ? SHARED_KOSP_ADMIN_KEY
+        : 'trihira_kosp_adm_sync_v1';
+    }
+
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
     // =========================================================================
     function initDraftAttendanceForClass(existingMap = null) {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       currentAttendanceDraft = {};
       students.forEach((st) => {
         const sid = String(st.id);
@@ -1137,7 +1143,7 @@ if (mapelSelect) {
     }
 
     function setDefaultJurnalFormValues() {
-      const journals = getJournalsForContext();
+      const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
       const nextMeeting = journals.length > 0
         ? Math.max(...journals.map((j) => Number(j.pertemuan || 0))) + 1
         : 1;
@@ -1177,30 +1183,32 @@ if (mapelSelect) {
     }
 
     function renderAttendanceChecklist() {
-      const s = getActiveAdmState();
-      const students = getStudentsForSelectedClass();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : {};
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
+
       const labelEl = document.getElementById('checklist-kelas-label');
-      if (labelEl) labelEl.textContent = s.selectedKelas || '-';
+      if (labelEl) labelEl.textContent = s?.selectedKelas || '-';
 
       const container = document.getElementById('attendance-checklist-container');
       if (!container) return;
 
       if (students.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di ${escapeHtml(s.selectedKelas || '-')}. Klik "Kelola Siswa Kelas" untuk menambah data siswa.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di ${esc(s?.selectedKelas || '-')}. Klik "Kelola Siswa Kelas" untuk menambah data siswa.</div>`;
         updateAttendanceSummaryBox();
         return;
       }
 
       container.innerHTML = students.map((st, idx) => {
         const sid = String(st.id);
-        const safeSid = escapeHtml(sid);
+        const safeSid = esc(sid);
         const status = currentAttendanceDraft[sid] || 'H';
         const btnBase = 'w-7 h-7 rounded-lg text-xs font-bold transition border';
-        const nisText = escapeHtml(st.nis || st.nisn || '-');
+        const nisText = esc(st.nis || st.nisn || '-');
         return `
           <div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
             <div class="min-w-0">
-              <div class="text-xs font-semibold text-slate-900 truncate">${idx + 1}. ${escapeHtml(st.nama || '')}</div>
+              <div class="text-xs font-semibold text-slate-900 truncate">${idx + 1}. ${esc(st.nama || '')}</div>
               <div class="text-[10px] text-slate-400">NIS: ${nisText}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -1222,12 +1230,12 @@ if (mapelSelect) {
     }
 
     function markAllPresent() {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       students.forEach((st) => {
         currentAttendanceDraft[String(st.id)] = 'H';
       });
       renderAttendanceChecklist();
-      showToast('Semua siswa ditandai Hadir (H).');
+      if (typeof showToast === 'function') showToast('Semua siswa ditandai Hadir (H).');
     }
 
     function calculateAttendanceStats(attendanceMap, students) {
@@ -1254,7 +1262,7 @@ if (mapelSelect) {
     }
 
     function updateAttendanceSummaryBox() {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       const stats = calculateAttendanceStats(currentAttendanceDraft, students);
 
       const setText = (id, val) => {
@@ -1287,7 +1295,7 @@ if (mapelSelect) {
       const kegiatan = (document.getElementById('jurnal-kegiatan')?.value || '').trim();
       const catatan = (document.getElementById('jurnal-catatan')?.value || '').trim();
 
-      const journals = getJournalsForContext();
+      const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
       const entryData = {
         id: editId || `j-${Date.now()}`,
         tanggal,
@@ -1302,10 +1310,10 @@ if (mapelSelect) {
       if (editId) {
         const idx = journals.findIndex((j) => j.id === editId);
         if (idx >= 0) journals[idx] = entryData;
-        showToast('Entri jurnal mengajar berhasil diperbarui.');
+        if (typeof showToast === 'function') showToast('Entri jurnal mengajar berhasil diperbarui.');
       } else {
         journals.push(entryData);
-        showToast('Jurnal mengajar & kehadiran berhasil disimpan!');
+        if (typeof showToast === 'function') showToast('Jurnal mengajar & kehadiran berhasil disimpan!');
       }
 
       journals.sort((a, b) => Number(a.pertemuan) - Number(b.pertemuan));
@@ -1315,12 +1323,14 @@ if (mapelSelect) {
     }
 
     function renderJurnalHistory() {
-      const s = getActiveAdmState();
-      const journals = getJournalsForContext();
-      const students = getStudentsForSelectedClass();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : {};
+      const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
+      const fmtDate = (val) => (typeof formatDateIndo === 'function' ? formatDateIndo(val) : String(val || '-'));
 
       const titleEl = document.getElementById('riwayat-kelas-mapel-title');
-      if (titleEl) titleEl.textContent = `${s.selectedKelas || '-'} (${s.selectedMapel || '-'})`;
+      if (titleEl) titleEl.textContent = `${s?.selectedKelas || '-'} (${s?.selectedMapel || '-'})`;
 
       const badgeEl = document.getElementById('badge-count-jurnal');
       if (badgeEl) badgeEl.textContent = String(journals.length);
@@ -1332,7 +1342,7 @@ if (mapelSelect) {
         tbody.innerHTML = `
           <tr>
             <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-              Belum ada catatan jurnal mengajar untuk <strong>${escapeHtml(s.selectedKelas || '-')} — ${escapeHtml(s.selectedMapel || '-')}</strong>.
+              Belum ada catatan jurnal mengajar untuk <strong>${esc(s?.selectedKelas || '-')} — ${esc(s?.selectedMapel || '-')}</strong>.
             </td>
           </tr>
         `;
@@ -1341,16 +1351,16 @@ if (mapelSelect) {
 
       tbody.innerHTML = journals.map((j) => {
         const stats = calculateAttendanceStats(j.attendanceMap, students);
-        const safeId = escapeHtml(String(j.id));
+        const safeId = esc(String(j.id));
         return `
           <tr class="hover:bg-slate-50/80 transition align-top">
             <td class="py-3 px-4 whitespace-nowrap">
-              <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1">Pertemuan ${escapeHtml(String(j.pertemuan))}</span>
-              <div class="text-xs text-slate-600 font-medium">${formatDateIndo(j.tanggal)}</div>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1">Pertemuan ${esc(String(j.pertemuan))}</span>
+              <div class="text-xs text-slate-600 font-medium">${fmtDate(j.tanggal)}</div>
             </td>
-            <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700">${escapeHtml(j.jam || '-')}</td>
-            <td class="py-3 px-4 text-xs font-semibold text-slate-900">${escapeHtml(j.materi || '-')}</td>
-            <td class="py-3 px-4 text-xs text-slate-600 leading-relaxed">${escapeHtml(j.kegiatan || '-')}</td>
+            <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700">${esc(j.jam || '-')}</td>
+            <td class="py-3 px-4 text-xs font-semibold text-slate-900">${esc(j.materi || '-')}</td>
+            <td class="py-3 px-4 text-xs text-slate-600 leading-relaxed">${esc(j.kegiatan || '-')}</td>
             <td class="py-3 px-4 text-center">
               <div class="inline-flex items-center gap-1 text-[11px] font-bold">
                 <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700" title="Hadir">H:${stats.h}</span>
@@ -1359,11 +1369,11 @@ if (mapelSelect) {
                 <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700" title="Alpa">A:${stats.a}</span>
               </div>
               ${stats.absentDetails.length > 0
-                ? `<div class="text-[10px] text-slate-500 mt-1">${escapeHtml(stats.absentDetails.join(', '))}</div>`
+                ? `<div class="text-[10px] text-slate-500 mt-1">${esc(stats.absentDetails.join(', '))}</div>`
                 : `<div class="text-[10px] text-emerald-600 mt-1">Nihil</div>`
               }
             </td>
-            <td class="py-3 px-4 text-xs text-slate-600 italic">${escapeHtml(j.catatan || '-')}</td>
+            <td class="py-3 px-4 text-xs text-slate-600 italic">${esc(j.catatan || '-')}</td>
             <td class="py-3 px-4 text-center">
               <div class="inline-flex items-center gap-1">
                 <button type="button" onclick="copyToNextMeeting('${safeId}')" title="Salin ke Pertemuan Berikutnya" class="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition">
@@ -1383,9 +1393,10 @@ if (mapelSelect) {
     }
 
     function editJurnalEntry(id) {
-      const journals = getJournalsForContext();
+      const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
       const item = journals.find((j) => j.id === id);
       if (!item) return;
+      const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
 
       const setVal = (elId, val) => {
         const el = document.getElementById(elId);
@@ -1407,7 +1418,7 @@ if (mapelSelect) {
       if (headingEl) {
         headingEl.innerHTML = `
           <i class="fa-solid fa-pen text-amber-600"></i>
-          <span>Edit Jurnal Pertemuan Ke-${escapeHtml(String(item.pertemuan))}</span>
+          <span>Edit Jurnal Pertemuan Ke-${esc(String(item.pertemuan))}</span>
         `;
       }
 
@@ -1421,7 +1432,7 @@ if (mapelSelect) {
     }
 
     function copyToNextMeeting(id) {
-      const journals = getJournalsForContext();
+      const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
       const item = journals.find((j) => j.id === id);
       if (!item) return;
 
@@ -1462,17 +1473,19 @@ if (mapelSelect) {
       if (cancelBtn) cancelBtn.classList.remove('hidden');
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`Agenda disalin ke Pertemuan Ke-${nextMeeting}. Silakan sesuaikan materi & kehadiran.`);
+      if (typeof showToast === 'function') {
+        showToast(`Agenda disalin ke Pertemuan Ke-${nextMeeting}. Silakan sesuaikan materi & kehadiran.`);
+      }
     }
 
     function deleteJurnalEntry(id) {
-      const s = getActiveAdmState();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
       if (typeof getContextKey !== 'function' || !s?.journals) return;
       const key = getContextKey();
       s.journals[key] = (s.journals[key] || []).filter((j) => j.id !== id);
       markDirtyAndSave();
       renderJurnalHistory();
-      showToast('Entri jurnal dihapus.');
+      if (typeof showToast === 'function') showToast('Entri jurnal dihapus.');
     }
 
     // =========================================================================
@@ -1671,7 +1684,7 @@ if (mapelSelect) {
     }
 
     function updateGradeSettings() {
-      const bundle = getGradeBundleForContext();
+      const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : {};
       bundle.kktp = Number(document.getElementById('input-kktp')?.value || 75);
       bundle.bobotFormatif = Number(document.getElementById('bobot-formatif')?.value || 0);
       bundle.bobotSlm = Number(document.getElementById('bobot-slm')?.value || 0);
@@ -1692,12 +1705,13 @@ if (mapelSelect) {
     }
 
     function renderGradesTable() {
-      const s = getActiveAdmState();
-      const students = getStudentsForSelectedClass();
-      const bundle = getGradeBundleForContext();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : {};
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : {};
+      const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
 
       const titleEl = document.getElementById('nilai-kelas-mapel-title');
-      if (titleEl) titleEl.textContent = `${s.selectedKelas} (${s.selectedMapel})`;
+      if (titleEl) titleEl.textContent = `${s?.selectedKelas || '-'} (${s?.selectedMapel || '-'})`;
 
       const kktpEl = document.getElementById('input-kktp');
       const fmtEl = document.getElementById('bobot-formatif');
@@ -1740,7 +1754,7 @@ if (mapelSelect) {
       let countRemedial = 0;
 
       tbody.innerHTML = students.map((st, idx) => {
-        const rawSc = getStudentScoreEntry(bundle, st) || {};
+        const rawSc = typeof getStudentScoreEntry === 'function' ? (getStudentScoreEntry(bundle, st) || {}) : {};
         const sc = {
           tp1: rawSc.tp1 ?? '',
           tp2: rawSc.tp2 ?? '',
@@ -1756,14 +1770,14 @@ if (mapelSelect) {
 
         let statusBadge = `<span class="text-[11px] text-slate-400">Belum diisi</span>`;
         if (metrics.tuntas === true) {
-          statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
+          statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${esc(metrics.predikat)}</span>`;
         } else if (metrics.tuntas === false) {
-          statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${escapeHtml(metrics.predikat)}</span>`;
+          statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${esc(metrics.predikat)}</span>`;
         }
 
-        const nisText = escapeHtml(st.nis || st.nisn || '-');
-        const namaText = escapeHtml(st.nama || '');
-        const safeId = escapeHtml(String(st.id));
+        const nisText = esc(st.nis || st.nisn || '-');
+        const namaText = esc(st.nama || '');
+        const safeId = esc(String(st.id));
         const attSub = Number(bundle.bobotKehadiran || 0) > 0 && metrics.attInfo?.score !== null
           ? `<div class="text-[10px] font-medium text-slate-500 mt-0.5">Hadir: ${metrics.attInfo.score}%</div>`
           : '';
@@ -1802,7 +1816,7 @@ if (mapelSelect) {
       }).join('');
 
       students.forEach((st) => {
-        const rawSc = getStudentScoreEntry(bundle, st) || {};
+        const rawSc = typeof getStudentScoreEntry === 'function' ? (getStudentScoreEntry(bundle, st) || {}) : {};
         ['tp1', 'tp2', 'tp3', 'slm', 'sas'].forEach((field) => {
           const inp = tbody.querySelector(
             `input[data-student-id="${CSS.escape(String(st.id))}"][data-field="${field}"]`
@@ -1821,7 +1835,7 @@ if (mapelSelect) {
     }
 
     function handleScoreInput(studentId, field, rawVal) {
-      const bundle = getGradeBundleForContext();
+      const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : {};
       if (!bundle.scores || typeof bundle.scores !== 'object') {
         bundle.scores = {};
       }
@@ -1847,11 +1861,11 @@ if (mapelSelect) {
     }
 
     function exportGradesToCSV() {
-      const s = getActiveAdmState();
-      const students = getStudentsForSelectedClass();
-      const bundle = getGradeBundleForContext();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : {};
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : {};
       if (students.length === 0) {
-        showToast('Tidak ada data siswa untuk diekspor.', 'warning');
+        if (typeof showToast === 'function') showToast('Tidak ada data siswa untuk diekspor.', 'warning');
         return;
       }
 
@@ -1860,7 +1874,7 @@ if (mapelSelect) {
         'Rata-rata Formatif', 'SLM', 'SAS', '% Kehadiran', 'Nilai Akhir', 'Keterangan'
       ];
       const rows = students.map((st, idx) => {
-        const sc = getStudentScoreEntry(bundle, st) || {};
+        const sc = typeof getStudentScoreEntry === 'function' ? (getStudentScoreEntry(bundle, st) || {}) : {};
         const m = computeFinalGradeWithAttendance(sc, bundle, st.id);
         const nisVal = String(st.nis || st.nisn || '-').replace(/"/g, '""');
         const namaVal = String(st.nama || '').replace(/"/g, '""');
@@ -1885,16 +1899,16 @@ if (mapelSelect) {
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const cleanKelas = String(s.selectedKelas || 'Kelas').replace(/\s+/g, '_');
-      const cleanMapel = String(s.selectedMapel || 'Mapel').replace(/\s+/g, '_');
-      const cleanTa = String(s.tahunAjaran || '2026-2027').replace(/\//g, '-');
+      const cleanKelas = String(s?.selectedKelas || 'Kelas').replace(/\s+/g, '_');
+      const cleanMapel = String(s?.selectedMapel || 'Mapel').replace(/\s+/g, '_');
+      const cleanTa = String(s?.tahunAjaran || '2026-2027').replace(/\//g, '-');
       a.href = url;
       a.download = `Daftar_Nilai_${cleanKelas}_${cleanMapel}_${cleanTa}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('File CSV Daftar Nilai berhasil diunduh!');
+      if (typeof showToast === 'function') showToast('File CSV Daftar Nilai berhasil diunduh!');
     }
 
     // =========================================================================
@@ -1904,11 +1918,13 @@ if (mapelSelect) {
       const container = document.getElementById('official-print-container');
       if (!container) return;
 
-      const s = getActiveAdmState();
-      const students = getStudentsForSelectedClass();
-      const journals = getJournalsForContext();
-      const bundle = getGradeBundleForContext();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : {};
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      const journals = typeof getJournalsForContext === 'function' ? getJournalsForContext() : [];
+      const bundle = typeof getGradeBundleForContext === 'function' ? getGradeBundleForContext() : {};
       const t = ensureTeacherProfile();
+      const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
+      const fmtDate = (val) => (typeof formatDateIndo === 'function' ? formatDateIndo(val) : String(val || '-'));
 
       const kopSuratHtml = `
         <div style="border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:16px;display:flex;align-items:center;gap:14px;">
@@ -1930,19 +1946,19 @@ if (mapelSelect) {
         <table style="width:100%;border:none;font-size:10.5pt;margin-bottom:12px;">
           <tr>
             <td style="width:18%;font-weight:bold;">Mata Pelajaran</td>
-            <td style="width:32%;">: ${escapeHtml(s.selectedMapel || '-')}</td>
+            <td style="width:32%;">: ${esc(s?.selectedMapel || '-')}</td>
             <td style="width:18%;font-weight:bold;">Tahun Pelajaran</td>
-            <td style="width:32%;">: ${escapeHtml(s.tahunAjaran || '-')}</td>
+            <td style="width:32%;">: ${esc(s?.tahunAjaran || '-')}</td>
           </tr>
           <tr>
             <td style="font-weight:bold;">Kelas / Rombel</td>
-            <td>: ${escapeHtml(s.selectedKelas || '-')}</td>
+            <td>: ${esc(s?.selectedKelas || '-')}</td>
             <td style="font-weight:bold;">KKTP</td>
-            <td>: ${escapeHtml(String(bundle.kktp ?? 75))}</td>
+            <td>: ${esc(String(bundle.kktp ?? 75))}</td>
           </tr>
           <tr>
             <td style="font-weight:bold;">Guru Pengampu</td>
-            <td colspan="3">: ${escapeHtml(t.nama || '-')} (NIP/NIY: ${escapeHtml(t.nip || '-')})</td>
+            <td colspan="3">: ${esc(t.nama || '-')} (NIP/NIY: ${esc(t.nip || '-')})</td>
           </tr>
         </table>
       `;
@@ -1954,15 +1970,15 @@ if (mapelSelect) {
               Mengetahui,<br/>
               Kepala SMP Plus An Nuur,
               <div style="height:56px;"></div>
-              <strong><u>${escapeHtml(t.kepsekNama || '-')}</u></strong><br/>
-              NIP/NIY. ${escapeHtml(t.kepsekNip || '-')}
+              <strong><u>${esc(t.kepsekNama || '-')}</u></strong><br/>
+              NIP/NIY. ${esc(t.kepsekNip || '-')}
             </td>
             <td style="width:50%;vertical-align:top;padding-left:30px;">
-              ${escapeHtml(t.tanggalCetak || '-')}<br/>
+              ${esc(t.tanggalCetak || '-')}<br/>
               Guru Mata Pelajaran,
               <div style="height:56px;"></div>
-              <strong><u>${escapeHtml(t.nama || '-')}</u></strong><br/>
-              NIP/NIY. ${escapeHtml(t.nip || '-')}
+              <strong><u>${esc(t.nama || '-')}</u></strong><br/>
+              NIP/NIY. ${esc(t.nip || '-')}
             </td>
           </tr>
         </table>
@@ -1971,15 +1987,15 @@ if (mapelSelect) {
       const jurnalRowsHtml = journals.length > 0
         ? journals.map((j) => {
             const st = calculateAttendanceStats(j.attendanceMap, students);
-            const tglText = formatDateIndo(j.tanggal);
+            const tglText = fmtDate(j.tanggal);
             return `
               <tr>
-                <td style="text-align:center;">${escapeHtml(String(j.pertemuan ?? ''))}</td>
-                <td style="white-space:nowrap;">${tglText}<br/><span style="font-size:9pt;">Jam ke-${escapeHtml(j.jam || '-')}</span></td>
-                <td>${escapeHtml(j.materi || '-')}</td>
-                <td>${escapeHtml(j.kegiatan || '-')}</td>
+                <td style="text-align:center;">${esc(String(j.pertemuan ?? ''))}</td>
+                <td style="white-space:nowrap;">${tglText}<br/><span style="font-size:9pt;">Jam ke-${esc(j.jam || '-')}</span></td>
+                <td>${esc(j.materi || '-')}</td>
+                <td>${esc(j.kegiatan || '-')}</td>
                 <td style="text-align:center;font-size:9.5pt;">H:${st.h} | S:${st.s}<br/>I:${st.i} | A:${st.a}</td>
-                <td>${escapeHtml(j.catatan || '-')}</td>
+                <td>${esc(j.catatan || '-')}</td>
               </tr>
             `;
           }).join('')
@@ -2011,13 +2027,13 @@ if (mapelSelect) {
 
       const nilaiRowsHtml = students.length > 0
         ? students.map((st, idx) => {
-            const sc = getStudentScoreEntry(bundle, st) || {};
+            const sc = typeof getStudentScoreEntry === 'function' ? (getStudentScoreEntry(bundle, st) || {}) : {};
             const m = computeStudentGradeMetrics(sc, bundle);
             return `
               <tr>
                 <td style="text-align:center;">${idx + 1}</td>
-                <td style="text-align:center;">${escapeHtml(st.nis || st.nisn || '-')}</td>
-                <td>${escapeHtml(st.nama || '')}</td>
+                <td style="text-align:center;">${esc(st.nis || st.nisn || '-')}</td>
+                <td>${esc(st.nama || '')}</td>
                 <td style="text-align:center;">${sc.tp1 ?? '-'}</td>
                 <td style="text-align:center;">${sc.tp2 ?? '-'}</td>
                 <td style="text-align:center;">${sc.tp3 ?? '-'}</td>
@@ -2069,10 +2085,11 @@ if (mapelSelect) {
 
     function printReportDirectly() {
       renderOfficialPrintDocument();
-      switchTab('cetak');
+      if (typeof switchTab === 'function') switchTab('cetak');
       setTimeout(() => window.print(), 150);
     }
   </script>
+
   <script>
     function handleHeaderLogout() {
       const redirectLogin = () => {
@@ -2251,7 +2268,7 @@ if (mapelSelect) {
 
     function readGtkFromSharedSync() {
       try {
-        const raw = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
+        const raw = JSON.parse(localStorage.getItem(getSharedKospAdminKey()) || 'null');
         if (!raw || !Array.isArray(raw.gtk)) return null;
 
         return raw.gtk.map((item, idx) => {
@@ -2303,9 +2320,10 @@ if (mapelSelect) {
 
     function saveGtkCheckboxToSharedSync(gtkList) {
       try {
+        const key = getSharedKospAdminKey();
         let existing = {};
         try {
-          existing = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || '{}') || {};
+          existing = JSON.parse(localStorage.getItem(key) || '{}') || {};
         } catch (_) {
           existing = {};
         }
@@ -2344,7 +2362,7 @@ if (mapelSelect) {
         });
 
         localStorage.setItem(
-          SHARED_KOSP_ADMIN_KEY,
+          key,
           JSON.stringify({
             ...existing,
             source: 'adm-guru',
@@ -2422,7 +2440,8 @@ if (mapelSelect) {
       handleAdmGtkCheckboxChange,
       handleHeaderLogout
     });
-
+  </script>
+  
     // =========================================================================
     // BUKU INDUK SISWA TERPISAH PER KELAS
     // =========================================================================
