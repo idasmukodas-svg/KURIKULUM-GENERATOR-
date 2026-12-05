@@ -118,7 +118,7 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-<!-- ===================================================================== -->
+  <!-- ===================================================================== -->
   <!-- HANDLER HEADER & NAVIGASI TAB                                         -->
   <!-- ===================================================================== -->
   <script>
@@ -174,19 +174,6 @@
           if (typeof window.renderGradesTable === 'function') window.renderGradesTable();
         } else if (targetTab === 'cetak') {
           if (typeof window.renderOfficialPrintDocument === 'function') window.renderOfficialPrintDocument();
-        }
-      };
-    }
-
-    if (typeof window.openTeacherProfileModal !== 'function') {
-      window.openTeacherProfileModal = function openTeacherProfileModal() {
-        const modal =
-          document.getElementById('modal-teacher-profile') ||
-          document.getElementById('modal-guru') ||
-          document.getElementById('teacherProfileModal');
-        if (modal) {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
         }
       };
     }
@@ -680,7 +667,7 @@
     </div>
   </div>
 
-<!-- ===================================================================== -->
+  <!-- ===================================================================== -->
   <!-- MODAL 2: KELOLA & IMPOR SISWA PER KELAS                               -->
   <!-- ===================================================================== -->
   <div id="modal-students" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
@@ -769,35 +756,62 @@
       return `${prefix}-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
     }
 
+    function notifyAdmToast(message, type = 'info') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+      } else if (message) {
+        console.log(`[${type}] ${message}`);
+      }
+    }
+
+    function openAdmModalElement(modalId) {
+      if (typeof window.openModal === 'function' && window.openModal !== openAdmModalElement) {
+        window.openModal(modalId);
+        return;
+      }
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeModal(modalId) {
+      if (typeof window.closeModal === 'function' && window.closeModal !== closeModal) {
+        window.closeModal(modalId);
+        return;
+      }
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+    window.closeModal = closeModal;
+
     function openManageStudentsModal() {
-      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
       const kelas = (s && s.selectedKelas) || 'Kelas IX-A';
       if (s && !s.selectedKelas) s.selectedKelas = kelas;
 
       const labelEl = document.getElementById('modal-students-kelas');
       if (labelEl) labelEl.textContent = kelas;
 
-      if (typeof ensureClassStudents === 'function') {
-        ensureClassStudents(kelas);
+      if (typeof window.ensureClassStudents === 'function') {
+        window.ensureClassStudents(kelas);
       }
-      if (typeof renderModalStudentList === 'function') {
-        renderModalStudentList();
+      if (typeof window.renderModalStudentList === 'function') {
+        window.renderModalStudentList();
+      } else if (typeof window.renderManageStudentsList === 'function') {
+        window.renderManageStudentsList();
       }
-      if (typeof openModal === 'function') {
-        openModal('modal-students');
-      } else {
-        const modal = document.getElementById('modal-students');
-        if (modal) {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        }
-      }
+      openAdmModalElement('modal-students');
     }
 
     function addSingleStudent() {
-      const s = getActiveAdmState();
-      const kelas = s.selectedKelas || 'Kelas IX-A';
-      if (!s.selectedKelas) s.selectedKelas = kelas;
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      const kelas = (s && s.selectedKelas) || 'Kelas IX-A';
+      if (s && !s.selectedKelas) s.selectedKelas = kelas;
 
       const nisInput = document.getElementById('new-student-nis');
       const namaInput = document.getElementById('new-student-nama');
@@ -806,11 +820,11 @@
       const nama = namaInput ? namaInput.value.trim() : '';
 
       if (!nama) {
-        showToast('Nama siswa wajib diisi.', 'warning');
+        notifyAdmToast('Nama siswa wajib diisi.', 'warning');
         return;
       }
 
-      const list = ensureClassStudents(kelas);
+      const list = typeof window.ensureClassStudents === 'function' ? window.ensureClassStudents(kelas) : [];
       const newId = generateUniqueStudentId('st', list.length);
       list.push({
         id: newId,
@@ -819,26 +833,26 @@
         nama
       });
 
-      if (typeof saveBukuIndukStudentsByClass === 'function') {
-        saveBukuIndukStudentsByClass(kelas, list);
+      if (typeof window.saveBukuIndukStudentsByClass === 'function') {
+        window.saveBukuIndukStudentsByClass(kelas, list);
       }
-      if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
-        currentAttendanceDraft[newId] = 'H';
+      if (typeof window.currentAttendanceDraft === 'object' && window.currentAttendanceDraft) {
+        window.currentAttendanceDraft[newId] = 'H';
       }
 
       if (nisInput) nisInput.value = '';
       if (namaInput) namaInput.value = '';
 
-      markDirtyAndSave();
-      renderModalStudentList();
-      renderAll();
-      showToast(`Siswa "${nama}" ditambahkan ke ${kelas}.`, 'success');
+      if (typeof window.markDirtyAndSave === 'function') window.markDirtyAndSave();
+      if (typeof window.renderModalStudentList === 'function') window.renderModalStudentList();
+      if (typeof window.renderAll === 'function') window.renderAll();
+      notifyAdmToast(`Siswa "${nama}" ditambahkan ke ${kelas}.`, 'success');
     }
 
     function importBulkStudents() {
-      const s = getActiveAdmState();
-      const kelas = s.selectedKelas || 'Kelas IX-A';
-      if (!s.selectedKelas) s.selectedKelas = kelas;
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      const kelas = (s && s.selectedKelas) || 'Kelas IX-A';
+      if (s && !s.selectedKelas) s.selectedKelas = kelas;
 
       const textarea = document.getElementById('bulk-students-textarea');
       const raw = textarea ? textarea.value : '';
@@ -848,11 +862,11 @@
         .filter(Boolean);
 
       if (!lines.length) {
-        showToast('Masukkan minimal satu baris nama siswa.', 'warning');
+        notifyAdmToast('Masukkan minimal satu baris nama siswa.', 'warning');
         return;
       }
 
-      const list = ensureClassStudents(kelas);
+      const list = typeof window.ensureClassStudents === 'function' ? window.ensureClassStudents(kelas) : [];
       let addedCount = 0;
 
       lines.forEach((line, idx) => {
@@ -888,51 +902,51 @@
 
         const id = generateUniqueStudentId('st', idx);
         list.push({ id, nisn, nis, nama });
-        if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
-          currentAttendanceDraft[id] = 'H';
+        if (typeof window.currentAttendanceDraft === 'object' && window.currentAttendanceDraft) {
+          window.currentAttendanceDraft[id] = 'H';
         }
         addedCount++;
       });
 
       if (addedCount === 0) {
-        showToast('Tidak ada nama siswa valid yang bisa disimpan.', 'warning');
+        notifyAdmToast('Tidak ada nama siswa valid yang bisa disimpan.', 'warning');
         return;
       }
 
-      if (typeof saveBukuIndukStudentsByClass === 'function') {
-        saveBukuIndukStudentsByClass(kelas, list);
+      if (typeof window.saveBukuIndukStudentsByClass === 'function') {
+        window.saveBukuIndukStudentsByClass(kelas, list);
       }
 
       if (textarea) textarea.value = '';
-      markDirtyAndSave();
-      populateHeaderSelectors();
-      renderModalStudentList();
-      renderAll();
-      showToast(`${addedCount} siswa berhasil disimpan ke ${kelas}.`, 'success');
+      if (typeof window.markDirtyAndSave === 'function') window.markDirtyAndSave();
+      if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
+      if (typeof window.renderModalStudentList === 'function') window.renderModalStudentList();
+      if (typeof window.renderAll === 'function') window.renderAll();
+      notifyAdmToast(`${addedCount} siswa berhasil disimpan ke ${kelas}.`, 'success');
     }
 
     function removeStudentFromClass(studentId) {
-      const s = getActiveAdmState();
-      const kelas = s.selectedKelas || 'Kelas IX-A';
-      if (typeof removeBukuIndukStudent === 'function') {
-        removeBukuIndukStudent(kelas, studentId);
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      const kelas = (s && s.selectedKelas) || 'Kelas IX-A';
+      if (typeof window.removeBukuIndukStudent === 'function') {
+        window.removeBukuIndukStudent(kelas, studentId);
       }
-      if (Array.isArray(s.studentsByClass?.[kelas])) {
+      if (s && Array.isArray(s.studentsByClass?.[kelas])) {
         s.studentsByClass[kelas] = s.studentsByClass[kelas].filter(
           (st) => String(st.id) !== String(studentId)
         );
       }
-      if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
-        delete currentAttendanceDraft[String(studentId)];
+      if (typeof window.currentAttendanceDraft === 'object' && window.currentAttendanceDraft) {
+        delete window.currentAttendanceDraft[String(studentId)];
       }
-      markDirtyAndSave();
-      renderModalStudentList();
-      renderAll();
-      showToast('Siswa dihapus dari kelas.');
+      if (typeof window.markDirtyAndSave === 'function') window.markDirtyAndSave();
+      if (typeof window.renderModalStudentList === 'function') window.renderModalStudentList();
+      if (typeof window.renderAll === 'function') window.renderAll();
+      notifyAdmToast('Siswa dihapus dari kelas.');
     }
 
     function openTeacherProfileModal() {
-      const t = ensureTeacherProfile();
+      const t = typeof window.ensureTeacherProfile === 'function' ? window.ensureTeacherProfile() : {};
       const setVal = (id, v) => {
         const el = document.getElementById(id);
         if (el) el.value = v ?? '';
@@ -942,14 +956,14 @@
       setVal('input-kepsek-nama', t.kepsekNama);
       setVal('input-kepsek-nip', t.kepsekNip);
       setVal('input-tgl-cetak', t.tanggalCetak);
-      openModal('modal-teacher');
+      openAdmModalElement('modal-teacher');
     }
 
     function saveTeacherProfile() {
-      const t = ensureTeacherProfile();
+      const t = typeof window.ensureTeacherProfile === 'function' ? window.ensureTeacherProfile() : {};
       const nama = (document.getElementById('input-guru-nama')?.value || '').trim();
       if (!nama) {
-        showToast('Nama guru wajib diisi.', 'warning');
+        notifyAdmToast('Nama guru wajib diisi.', 'warning');
         return;
       }
       t.nama = nama;
@@ -958,103 +972,133 @@
       t.kepsekNip = (document.getElementById('input-kepsek-nip')?.value || '').trim();
       t.tanggalCetak = (document.getElementById('input-tgl-cetak')?.value || '').trim();
 
-      markDirtyAndSave();
-      populateHeaderSelectors();
-      renderOfficialPrintDocument();
+      if (typeof window.markDirtyAndSave === 'function') window.markDirtyAndSave();
+      if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
+      if (typeof window.renderOfficialPrintDocument === 'function') window.renderOfficialPrintDocument();
       closeModal('modal-teacher');
-      showToast('Identitas guru & pengesahan berhasil disimpan.');
+      notifyAdmToast('Identitas guru & pengesahan berhasil disimpan.');
     }
-function getStudentsForSelectedClass(kelasName = null) {
-  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
-  const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim();
 
-  if (typeof ensureClassStudents === 'function') {
-    const list = ensureClassStudents(targetKelas);
-    if (Array.isArray(list)) return list;
-  }
+    function getStudentsForSelectedClass(kelasName = null) {
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim();
 
-  if (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas])) {
-    return s.studentsByClass[targetKelas];
-  }
+      if (typeof window.ensureClassStudents === 'function' && window.ensureClassStudents !== ensureClassStudents) {
+        const list = window.ensureClassStudents(targetKelas);
+        if (Array.isArray(list)) return list;
+      }
 
-  return [];
-}
+      if (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas])) {
+        return s.studentsByClass[targetKelas];
+      }
 
-function ensureClassStudents(kelasName = null) {
-  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
-  const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim() || 'Kelas IX-A';
-
-  if (s) {
-    if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
-      s.studentsByClass = {};
+      return [];
     }
-    if (!Array.isArray(s.studentsByClass[targetKelas])) {
-      s.studentsByClass[targetKelas] = [];
-    }
-  }
 
-  if (typeof getBukuIndukStudentsByClass === 'function') {
-    const bukuIndukList = getBukuIndukStudentsByClass(targetKelas);
-    if (Array.isArray(bukuIndukList) && bukuIndukList.length > 0) {
+    function ensureClassStudents(kelasName = null) {
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim() || 'Kelas IX-A';
+
       if (s) {
         if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
           s.studentsByClass = {};
         }
-        s.studentsByClass[targetKelas] = bukuIndukList;
+        if (!Array.isArray(s.studentsByClass[targetKelas])) {
+          s.studentsByClass[targetKelas] = [];
+        }
       }
-      return bukuIndukList;
+
+      if (typeof window.getBukuIndukStudentsByClass === 'function') {
+        const bukuIndukList = window.getBukuIndukStudentsByClass(targetKelas);
+        if (Array.isArray(bukuIndukList) && bukuIndukList.length > 0) {
+          if (s) {
+            if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
+              s.studentsByClass = {};
+            }
+            s.studentsByClass[targetKelas] = bukuIndukList;
+          }
+          return bukuIndukList;
+        }
+      }
+
+      return (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas]))
+        ? s.studentsByClass[targetKelas]
+        : [];
     }
-  }
 
-  return (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas]))
-    ? s.studentsByClass[targetKelas]
-    : [];
-}
+    function populateHeaderSelectors() {
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      if (!s) return;
 
-function populateHeaderSelectors() {
-  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
-  if (!s) return;
+      const esc = (val) => (typeof window.escapeHtml === 'function' ? window.escapeHtml(String(val)) : String(val));
 
-  const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
+      const kelasSelect = document.getElementById('filter-kelas') || document.getElementById('select-kelas');
+      const mapelSelect = document.getElementById('filter-mapel') || document.getElementById('select-mapel');
 
-  const kelasSelect = document.getElementById('filter-kelas') || document.getElementById('select-kelas');
-  const mapelSelect = document.getElementById('filter-mapel') || document.getElementById('select-mapel');
+      const classSet = new Set([
+        s.selectedKelas || 'Kelas IX-A',
+        ...Object.keys((s.studentsByClass && typeof s.studentsByClass === 'object') ? s.studentsByClass : {})
+      ]);
 
-  const classSet = new Set([
-    s.selectedKelas || 'Kelas IX-A',
-    ...Object.keys((s.studentsByClass && typeof s.studentsByClass === 'object') ? s.studentsByClass : {})
-  ]);
+      if (kelasSelect) {
+        const classes = Array.from(classSet).filter(Boolean);
+        kelasSelect.innerHTML = classes
+          .map((k) => `<option value="${esc(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${esc(k)}</option>`)
+          .join('');
+      }
 
-  if (kelasSelect) {
-    const classes = Array.from(classSet).filter(Boolean);
-    kelasSelect.innerHTML = classes
-      .map((k) => `<option value="${esc(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${esc(k)}</option>`)
-      .join('');
-  }
+      if (mapelSelect) {
+        const mapelList = Array.isArray(s.mapelList) && s.mapelList.length > 0
+          ? s.mapelList
+          : [s.selectedMapel || 'Informatika'];
+        const uniqueMapel = Array.from(new Set(mapelList.filter(Boolean)));
+        mapelSelect.innerHTML = uniqueMapel
+          .map((m) => `<option value="${esc(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${esc(m)}</option>`)
+          .join('');
+      }
+    }
 
-  if (mapelSelect) {
-    const mapelList = Array.isArray(s.mapelList) && s.mapelList.length > 0
-      ? s.mapelList
-      : [s.selectedMapel || 'Informatika'];
-    const uniqueMapel = Array.from(new Set(mapelList.filter(Boolean)));
-    mapelSelect.innerHTML = uniqueMapel
-      .map((m) => `<option value="${esc(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${esc(m)}</option>`)
-      .join('');
-  }
-}
+    if (typeof window.renderModalStudentList !== 'function') {
+      window.renderModalStudentList = function renderModalStudentList() {
+        const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+        const kelas = (s && s.selectedKelas) || 'Kelas IX-A';
+        const list = ensureClassStudents(kelas);
+        const container = document.getElementById('modal-student-list');
+        const badge = document.getElementById('student-count-badge');
+        if (badge) badge.textContent = String(list.length);
+        if (!container) return;
 
-Object.assign(window, {
-  getStudentsForSelectedClass: typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass : window.getStudentsForSelectedClass,
-  ensureClassStudents: typeof ensureClassStudents === 'function' ? ensureClassStudents : window.ensureClassStudents,
-  populateHeaderSelectors: typeof populateHeaderSelectors === 'function' ? populateHeaderSelectors : window.populateHeaderSelectors,
-  openManageStudentsModal: typeof openManageStudentsModal === 'function' ? openManageStudentsModal : window.openManageStudentsModal,
-  renderModalStudentList: typeof renderModalStudentList === 'function' ? renderModalStudentList : window.renderModalStudentList,
-  addSingleStudent: typeof addSingleStudent === 'function' ? addSingleStudent : window.addSingleStudent,
-  importBulkStudents: typeof importBulkStudents === 'function' ? importBulkStudents : window.importBulkStudents,
-  removeStudentFromClass: typeof removeStudentFromClass === 'function' ? removeStudentFromClass : window.removeStudentFromClass,
-  openTeacherProfileModal: typeof openTeacherProfileModal === 'function' ? openTeacherProfileModal : window.openTeacherProfileModal,
-  saveTeacherProfile: typeof saveTeacherProfile === 'function' ? saveTeacherProfile : window.saveTeacherProfile
-});
+        if (!list.length) {
+          container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Belum ada siswa terdaftar di ${kelas}.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map((st, idx) => `
+          <div class="px-3.5 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-800">${idx + 1}. ${st.nama || ''}</span>
+              <span class="text-slate-400 ml-2">NIS: ${st.nis || '-'}</span>
+            </div>
+            <button type="button" onclick="removeStudentFromClass('${String(st.id)}')" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-semibold">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        `).join('');
+      };
+    }
+
+    Object.assign(window, {
+      getStudentsForSelectedClass,
+      ensureClassStudents,
+      populateHeaderSelectors,
+      openManageStudentsModal,
+      renderModalStudentList: window.renderModalStudentList,
+      addSingleStudent,
+      importBulkStudents,
+      removeStudentFromClass,
+      openTeacherProfileModal,
+      saveTeacherProfile
+    });
   </script>
 
   <script>
@@ -1066,8 +1110,7 @@ Object.assign(window, {
         ? SHARED_KOSP_ADMIN_KEY
         : 'trihira_kosp_adm_sync_v1';
     }
-  </script>
-    
+
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
     // =========================================================================
