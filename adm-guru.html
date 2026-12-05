@@ -118,7 +118,7 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- ===================================================================== -->
+<!-- ===================================================================== -->
   <!-- HANDLER HEADER & NAVIGASI TAB                                         -->
   <!-- ===================================================================== -->
   <script>
@@ -748,6 +748,9 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- LOGIKA MANAJEMEN SISWA, PROFIL GURU & RENDER MODAL                   -->
+  <!-- ===================================================================== -->
   <script>
     function generateUniqueStudentId(prefix = 'st', idx = 0) {
       if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -1100,7 +1103,7 @@
       saveTeacherProfile
     });
   </script>
-
+  
   <script>
     var BUKU_INDUK_SISWA_KEY = window.BUKU_INDUK_SISWA_KEY || "trihira_buku_induk_siswa_v1";
     window.BUKU_INDUK_SISWA_KEY = BUKU_INDUK_SISWA_KEY;
