@@ -2888,6 +2888,11 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (typeof window.loadState === 'function') {
     window.loadState();
   }
+
+  if (typeof state !== 'undefined' && state && typeof state === 'object') {
+    window.state = state;
+  }
+
   if (typeof ensureTeacherProfile === 'function') ensureTeacherProfile();
   if (typeof ensureMapelList === 'function') ensureMapelList();
   if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
@@ -2945,7 +2950,9 @@ window.addEventListener('online', () => {
   let attempts = 0;
   const timer = setInterval(() => {
     attempts++;
-    syncAdmHeaderControls();
+    if (typeof syncAdmHeaderControls === 'function') {
+      syncAdmHeaderControls();
+    }
     if (navigator.onLine && isAdmStateDirty()) {
       triggerSafeAdmGuruSync(false);
     }
