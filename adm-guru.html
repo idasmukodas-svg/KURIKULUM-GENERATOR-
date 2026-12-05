@@ -1291,9 +1291,44 @@ function deleteJurnalEntry(id) {
 // =========================================================================
 // HELPER STATE AMAN (TEACHER, MAPEL, & NILAI SISWA)
 // =========================================================================
+function getActiveAdmState() {
+  if (typeof state !== 'undefined' && state && typeof state === 'object') {
+    window.state = state;
+    return state;
+  }
+  if (window.state && typeof window.state === 'object') {
+    return window.state;
+  }
+  if (typeof loadState === 'function') {
+    loadState();
+    if (typeof state !== 'undefined' && state && typeof state === 'object') {
+      window.state = state;
+      return state;
+    }
+  }
+  window.state = {
+    tahunAjaran: '2026/2027',
+    selectedKelas: 'Kelas IX-A',
+    selectedMapel: 'Informatika',
+    teacher: {
+      nama: 'Idas Mukodas, S.Pd',
+      nip: '-',
+      kepsekNama: 'Kepala Sekolah',
+      kepsekNip: '-',
+      tanggalCetak: 'Singaparna, 2026'
+    },
+    mapelList: ['Informatika', 'PJOK'],
+    studentsByClass: {},
+    journals: {},
+    grades: {}
+  };
+  return window.state;
+}
+
 function markDirtyAndSave() {
-  if (state && typeof state === 'object') {
-    state.syncStatus = 'dirty';
+  const s = getActiveAdmState();
+  if (s && typeof s === 'object') {
+    s.syncStatus = 'dirty';
   }
   if (typeof saveState === 'function') {
     saveState();
@@ -1304,8 +1339,9 @@ function markDirtyAndSave() {
 }
 
 function ensureTeacherProfile() {
-  if (!state.teacher || typeof state.teacher !== 'object') {
-    state.teacher = {
+  const s = getActiveAdmState();
+  if (!s.teacher || typeof s.teacher !== 'object') {
+    s.teacher = {
       nama: 'Idas Mukodas, S.Pd',
       nip: '-',
       kepsekNama: 'Kepala Sekolah',
@@ -1313,17 +1349,18 @@ function ensureTeacherProfile() {
       tanggalCetak: 'Singaparna, 2026'
     };
   }
-  return state.teacher;
+  return s.teacher;
 }
 
 function ensureMapelList() {
-  if (!Array.isArray(state.mapelList)) {
-    const fromGrades = Object.keys(state.grades || {}).map((k) => String(k).split('__')[2] || '');
-    const fromJournals = Object.keys(state.journals || {}).map((k) => String(k).split('__')[2] || '');
-    state.mapelList = Array.from(
+  const s = getActiveAdmState();
+  if (!Array.isArray(s.mapelList)) {
+    const fromGrades = Object.keys(s.grades || {}).map((k) => String(k).split('__')[2] || '');
+    const fromJournals = Object.keys(s.journals || {}).map((k) => String(k).split('__')[2] || '');
+    s.mapelList = Array.from(
       new Set(
         [
-          state.selectedMapel || 'Informatika',
+          s.selectedMapel || 'Informatika',
           'Informatika',
           'PJOK',
           ...fromGrades,
@@ -1334,7 +1371,7 @@ function ensureMapelList() {
       )
     );
   }
-  return state.mapelList;
+  return s.mapelList;
 }
 
 function getStudentScoreEntry(bundle, st) {
@@ -1504,11 +1541,12 @@ function updateGradeSettings() {
 }
 
 function renderGradesTable() {
+  const s = getActiveAdmState();
   const students = getStudentsForSelectedClass();
   const bundle = getGradeBundleForContext();
 
   const titleEl = document.getElementById('nilai-kelas-mapel-title');
-  if (titleEl) titleEl.textContent = `${state.selectedKelas} (${state.selectedMapel})`;
+  if (titleEl) titleEl.textContent = `${s.selectedKelas} (${s.selectedMapel})`;
 
   const kktpEl = document.getElementById('input-kktp');
   const fmtEl = document.getElementById('bobot-formatif');
@@ -1540,7 +1578,7 @@ function renderGradesTable() {
   if (!tbody) return;
 
   if (students.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">Belum ada siswa di kelas ini. Klik "Kelola / Impor Siswa".</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">Belum ada siswa di kelas ini. Klik "Kelola Siswa Kelas".</td></tr>`;
     const tEl = document.getElementById('stat-tuntas-count');
     const rEl = document.getElementById('stat-remedial-count');
     if (tEl) tEl.textContent = '0';
@@ -1663,6 +1701,7 @@ function handleScoreInput(studentId, field, rawVal) {
 }
 
 function exportGradesToCSV() {
+  const s = getActiveAdmState();
   const students = getStudentsForSelectedClass();
   const bundle = getGradeBundleForContext();
   if (students.length === 0) {
@@ -1710,9 +1749,9 @@ function exportGradesToCSV() {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const cleanKelas = String(state.selectedKelas || 'Kelas').replace(/\s+/g, '_');
-  const cleanMapel = String(state.selectedMapel || 'Mapel').replace(/\s+/g, '_');
-  const cleanTa = String(state.tahunAjaran || '2026-2027').replace(/\//g, '-');
+  const cleanKelas = String(s.selectedKelas || 'Kelas').replace(/\s+/g, '_');
+  const cleanMapel = String(s.selectedMapel || 'Mapel').replace(/\s+/g, '_');
+  const cleanTa = String(s.tahunAjaran || '2026-2027').replace(/\//g, '-');
   a.href = url;
   a.download = `Daftar_Nilai_${cleanKelas}_${cleanMapel}_${cleanTa}.csv`;
   document.body.appendChild(a);
@@ -1721,7 +1760,7 @@ function exportGradesToCSV() {
   URL.revokeObjectURL(url);
   showToast('File CSV Daftar Nilai berhasil diunduh!');
 }
-
+    
 // =========================================================================
 // TAB 3: PRATINJAU CETAK DOKUMEN RESMI
 // =========================================================================
