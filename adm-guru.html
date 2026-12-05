@@ -2423,165 +2423,128 @@
     });
   </script>
   
-    // =========================================================================
-    // BUKU INDUK SISWA TERPISAH PER KELAS
-    // =========================================================================
-    function normalizeBukuIndukClassKey(kelas) {
-      const s = getActiveAdmState();
-      return String(kelas || s?.selectedKelas || 'Kelas IX-A').trim();
-    }
+   // =========================================================================
+// BUKU INDUK SISWA TERPISAH PER KELAS
+// =========================================================================
+function normalizeBukuIndukClassKey(kelas) {
+  const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+  return String(kelas || s?.selectedKelas || 'Kelas IX-A').trim() || 'Kelas IX-A';
+}
 
-    function readBukuIndukStudentsMap() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(BUKU_INDUK_SISWA_KEY) || 'null');
-        if (!raw || typeof raw !== 'object') return {};
+function readBukuIndukStudentsMap() {
+  try {
+    const key = typeof BUKU_INDUK_SISWA_KEY !== 'undefined' && BUKU_INDUK_SISWA_KEY
+      ? BUKU_INDUK_SISWA_KEY
+      : 'trihira_buku_induk_siswa_v1';
+    const raw = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!raw || typeof raw !== 'object') return {};
 
-        const sourceMap = raw.classes && typeof raw.classes === 'object' ? raw.classes : raw;
-        const cleanMap = {};
+    const sourceMap = raw.classes && typeof raw.classes === 'object' ? raw.classes : raw;
+    const cleanMap = {};
+    const metaKeys = ['updatedAt', 'source', 'version', 'exportedAt', 'classes'];
 
-        Object.keys(sourceMap).forEach((classKey) => {
-          if (['updatedAt', 'source', 'version', 'exportedAt'].includes(classKey)) return;
-          const list = sourceMap[classKey];
-          if (Array.isArray(list)) {
-            cleanMap[String(classKey).trim()] = list
-              .map((item, idx) => {
-                if (typeof item === 'string') {
-                  const nama = item.trim();
-                  if (!nama) return null;
-                  return { id: `st-${classKey}-${idx}`, nis: '-', nisn: '', nama };
-                }
-                if (!item || typeof item !== 'object') return null;
-                const nama = String(item.nama || '').trim();
-                if (!nama) return null;
-                const nisn = String(item.nisn || '').trim();
-                const nis = String(item.nis || nisn || '-').trim() || '-';
-                return {
-                  id: String(item.id || `st-${classKey}-${idx}`),
-                  nis,
-                  nisn,
-                  nama
-                };
-              })
-              .filter(Boolean);
-          }
-        });
+    Object.keys(sourceMap).forEach((classKey) => {
+      if (metaKeys.includes(classKey)) return;
+      const list = sourceMap[classKey];
+      if (!Array.isArray(list)) return;
 
-        return cleanMap;
-      } catch (err) {
-        console.warn('Gagal membaca data Buku Induk siswa:', err);
-        return {};
-      }
-    }
+      const cleanClassKey = String(classKey).trim();
+      if (!cleanClassKey) return;
 
-    function writeBukuIndukStudentsMap(classesMap) {
-      try {
-        const normalized = {};
-        Object.keys(classesMap || {}).forEach((classKey) => {
-          const k = String(classKey || '').trim();
-          if (!k) return;
-          normalized[k] = Array.isArray(classesMap[k]) ? classesMap[k] : [];
-        });
-
-        localStorage.setItem(
-          BUKU_INDUK_SISWA_KEY,
-          JSON.stringify({
-            source: 'buku-induk-adm-guru',
-            updatedAt: new Date().toISOString(),
-            classes: normalized
-          })
-        );
-        return true;
-      } catch (err) {
-        console.warn('Gagal menyimpan data Buku Induk siswa:', err);
-        return false;
-      }
-    }
-
-    function getBukuIndukStudentsByClass(kelas) {
-      const s = getActiveAdmState();
-      const key = normalizeBukuIndukClassKey(kelas);
-      const map = readBukuIndukStudentsMap();
-
-      if (Array.isArray(map[key]) && map[key].length > 0) {
-        return map[key];
-      }
-
-      const legacyList = s?.studentsByClass?.[key];
-      if (Array.isArray(legacyList) && legacyList.length > 0) {
-        saveBukuIndukStudentsByClass(key, legacyList);
-        return readBukuIndukStudentsMap()[key] || [];
-      }
-
-      return Array.isArray(map[key]) ? map[key] : [];
-    }
-
-    function saveBukuIndukStudentsByClass(kelas, studentsList) {
-      const s = getActiveAdmState();
-      const key = normalizeBukuIndukClassKey(kelas);
-      const map = readBukuIndukStudentsMap();
-
-      map[key] = (Array.isArray(studentsList) ? studentsList : [])
+      cleanMap[cleanClassKey] = list
         .map((item, idx) => {
           if (typeof item === 'string') {
             const nama = item.trim();
             if (!nama) return null;
-            return { id: `st-${Date.now()}-${idx}`, nis: '-', nisn: '', nama };
+            return { id: `st-${cleanClassKey}-${idx}`, nis: '-', nisn: '', nama };
           }
           if (!item || typeof item !== 'object') return null;
           const nama = String(item.nama || '').trim();
           if (!nama) return null;
           const nisn = String(item.nisn || '').trim();
           const nis = String(item.nis || nisn || '-').trim() || '-';
-          return {
-            id: String(item.id || `st-${Date.now()}-${idx}`),
-            nis,
-            nisn,
-            nama
-          };
+          const id = String(item.id || `st-${cleanClassKey}-${idx}`);
+          return { id, nis, nisn, nama };
         })
         .filter(Boolean);
+    });
 
-      writeBukuIndukStudentsMap(map);
+    return cleanMap;
+  } catch (err) {
+    console.warn('Gagal membaca data Buku Induk siswa:', err);
+    return {};
+  }
+}
 
-      if (s && typeof s === 'object') {
-        if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
-          s.studentsByClass = {};
-        }
-        s.studentsByClass[key] = map[key];
+function writeBukuIndukStudentsMap(classesMap) {
+  try {
+    const key = typeof BUKU_INDUK_SISWA_KEY !== 'undefined' && BUKU_INDUK_SISWA_KEY
+      ? BUKU_INDUK_SISWA_KEY
+      : 'trihira_buku_induk_siswa_v1';
+    const normalized = {};
+    Object.keys(classesMap || {}).forEach((classKey) => {
+      const k = String(classKey || '').trim();
+      if (!k) return;
+      normalized[k] = Array.isArray(classesMap[k]) ? classesMap[k] : [];
+    });
+
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        source: 'buku-induk-adm-guru',
+        updatedAt: new Date().toISOString(),
+        classes: normalized
+      })
+    );
+    return true;
+  } catch (err) {
+    console.warn('Gagal menyimpan data Buku Induk siswa:', err);
+    return false;
+  }
+}
+
+function getBukuIndukStudentsByClass(kelas) {
+  const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+  const key = normalizeBukuIndukClassKey(kelas);
+  const map = readBukuIndukStudentsMap();
+
+  if (Array.isArray(map[key]) && map[key].length > 0) {
+    return map[key];
+  }
+
+  const legacyList = s?.studentsByClass?.[key];
+  if (Array.isArray(legacyList) && legacyList.length > 0) {
+    saveBukuIndukStudentsByClass(key, legacyList);
+    return readBukuIndukStudentsMap()[key] || [];
+  }
+
+  return Array.isArray(map[key]) ? map[key] : [];
+}
+
+function saveBukuIndukStudentsByClass(kelas, studentsList) {
+  const key = normalizeBukuIndukClassKey(kelas);
+  const map = readBukuIndukStudentsMap();
+  const rawList = Array.isArray(studentsList) ? studentsList : [];
+
+  map[key] = rawList
+    .map((item, idx) => {
+      if (typeof item === 'string') {
+        const nama = item.trim();
+        if (!nama) return null;
+        return { id: `st-${Date.now()}-${idx}`, nis: '-', nisn: '', nama };
       }
+      if (!item || typeof item !== 'object') return null;
+      const nama = String(item.nama || '').trim();
+      if (!nama) return null;
+      const nisn = String(item.nisn || '').trim();
+      const nis = String(item.nis || nisn || '-').trim() || '-';
+      const id = String(item.id || `st-${Date.now()}-${idx}`);
+      return { id, nis, nisn, nama };
+    })
+    .filter(Boolean);
 
-      return map[key];
-    }
-
-    function upsertBukuIndukStudent(kelas, studentData) {
-      const key = normalizeBukuIndukClassKey(kelas);
-      const current = getBukuIndukStudentsByClass(key);
-      const nama = String(studentData?.nama || '').trim();
-      if (!nama) return current;
-
-      const nisn = String(studentData?.nisn || '').trim();
-      const nis = String(studentData?.nis || nisn || '-').trim() || '-';
-      const id = String(studentData?.id || `st-${Date.now()}`);
-
-      const idx = current.findIndex((st) => String(st.id) === id);
-      const nextStudent = { id, nis, nisn, nama };
-
-      if (idx >= 0) {
-        current[idx] = { ...current[idx], ...nextStudent };
-      } else {
-        current.push(nextStudent);
-      }
-
-      return saveBukuIndukStudentsByClass(key, current);
-    }
-
-    function removeBukuIndukStudent(kelas, studentId) {
-      const key = normalizeBukuIndukClassKey(kelas);
-      const current = getBukuIndukStudentsByClass(key);
-      const filtered = current.filter((st) => String(st.id) !== String(studentId));
-      return saveBukuIndukStudentsByClass(key, filtered);
-    }
-
+  return writeBukuIndukStudentsMap(map);
+}
     // =========================================================================
     // EKSPOR & IMPOR JSON BUKU INDUK SISWA
     // =========================================================================
