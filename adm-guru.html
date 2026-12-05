@@ -1028,6 +1028,32 @@ function getStudentsForSelectedClass(kelasName = null) {
 
   return [];
 }
+
+    function ensureClassStudents(kelasName = null) {
+  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+  const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim() || 'Kelas IX-A';
+
+  if (s) {
+    if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
+      s.studentsByClass = {};
+    }
+    if (!Array.isArray(s.studentsByClass[targetKelas])) {
+      s.studentsByClass[targetKelas] = [];
+    }
+  }
+
+  if (typeof getBukuIndukStudentsByClass === 'function') {
+    const bukuIndukList = getBukuIndukStudentsByClass(targetKelas);
+    if (Array.isArray(bukuIndukList) && bukuIndukList.length > 0) {
+      if (s) s.studentsByClass[targetKelas] = bukuIndukList;
+      return bukuIndukList;
+    }
+  }
+
+  return s ? s.studentsByClass[targetKelas] : [];
+}
+window.ensureClassStudents = ensureClassStudents;
+    
 window.getStudentsForSelectedClass = getStudentsForSelectedClass;
     Object.assign(window, {
       getStudentsForSelectedClass,
