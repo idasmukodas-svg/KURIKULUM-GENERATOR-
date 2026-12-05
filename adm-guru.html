@@ -1029,7 +1029,7 @@ function getStudentsForSelectedClass(kelasName = null) {
   return [];
 }
 
-    function ensureClassStudents(kelasName = null) {
+function ensureClassStudents(kelasName = null) {
   const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
   const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim() || 'Kelas IX-A';
 
@@ -1042,7 +1042,7 @@ function getStudentsForSelectedClass(kelasName = null) {
     }
   }
 
- if (typeof getBukuIndukStudentsByClass === 'function') {
+  if (typeof getBukuIndukStudentsByClass === 'function') {
     const bukuIndukList = getBukuIndukStudentsByClass(targetKelas);
     if (Array.isArray(bukuIndukList) && bukuIndukList.length > 0) {
       if (s) {
@@ -1059,8 +1059,6 @@ function getStudentsForSelectedClass(kelasName = null) {
     ? s.studentsByClass[targetKelas]
     : [];
 }
-
-window.ensureClassStudents = ensureClassStudents;
 
 function populateHeaderSelectors() {
   const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
@@ -1094,30 +1092,18 @@ function populateHeaderSelectors() {
   }
 }
 
-if (mapelSelect) {
-        const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
-        const mapelList = Array.isArray(s.mapelList) && s.mapelList.length > 0
-          ? s.mapelList
-          : [s.selectedMapel || 'Informatika'];
-        const uniqueMapel = Array.from(new Set(mapelList.filter(Boolean)));
-        mapelSelect.innerHTML = uniqueMapel
-          .map((m) => `<option value="${esc(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${esc(m)}</option>`)
-          .join('');
-      }
-    }
-
-    Object.assign(window, {
-      getStudentsForSelectedClass,
-      ensureClassStudents,
-      populateHeaderSelectors,
-      openManageStudentsModal,
-      renderModalStudentList,
-      addSingleStudent,
-      importBulkStudents,
-      removeStudentFromClass,
-      openTeacherProfileModal,
-      saveTeacherProfile
-    });
+Object.assign(window, {
+  getStudentsForSelectedClass,
+  ensureClassStudents,
+  populateHeaderSelectors,
+  openManageStudentsModal,
+  renderModalStudentList,
+  addSingleStudent,
+  importBulkStudents,
+  removeStudentFromClass,
+  openTeacherProfileModal,
+  saveTeacherProfile
+});
   </script>
 
   <script>
@@ -1129,7 +1115,7 @@ if (mapelSelect) {
         ? SHARED_KOSP_ADMIN_KEY
         : 'trihira_kosp_adm_sync_v1';
     }
-
+    
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
     // =========================================================================
