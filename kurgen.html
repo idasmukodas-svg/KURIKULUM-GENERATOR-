@@ -749,11 +749,14 @@ function splitTokensClean(val) {
 
 function buildGtkMultiMapelPayload(primaryMapelRaw, primaryKelasRaw) {
   const assignments = [];
+  const mapelClasses = {};
+
   const primaryMapels = splitTokensClean(primaryMapelRaw);
   const primaryClasses = splitTokensClean(primaryKelasRaw);
 
   primaryMapels.forEach((m) => {
     assignments.push({ mapel: m, kelas: [...primaryClasses] });
+    mapelClasses[m] = Array.from(new Set([...(mapelClasses[m] || []), ...primaryClasses]));
   });
 
   document.querySelectorAll('#gtk-extra-mapel-container .gtk-extra-mapel-row').forEach((row) => {
@@ -761,6 +764,7 @@ function buildGtkMultiMapelPayload(primaryMapelRaw, primaryKelasRaw) {
     const kList = splitTokensClean(row.querySelector('[data-role="extra-kelas"]')?.value || '');
     mList.forEach((m) => {
       assignments.push({ mapel: m, kelas: [...kList] });
+      mapelClasses[m] = Array.from(new Set([...(mapelClasses[m] || []), ...kList]));
     });
   });
 
@@ -769,13 +773,14 @@ function buildGtkMultiMapelPayload(primaryMapelRaw, primaryKelasRaw) {
 
   return {
     assignments,
+    mapelClasses,
     mapel: mapelList,
     kelas: kelasList,
     mapelList,
     kelasList
   };
 }
-
+    
 Object.assign(window, {
   addGtkExtraMapelRow,
   splitTokensClean,
