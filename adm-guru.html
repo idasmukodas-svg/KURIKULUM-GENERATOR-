@@ -2400,6 +2400,8 @@ function getStudentsForSelectedClass(kelasName = null) {
       return String(kelas || s?.selectedKelas || 'Kelas IX-A').trim();
     }
 
+    const BUKU_INDUK_SISWA_KEY = "trihira_buku_induk_siswa_v1";
+
     function readBukuIndukStudentsMap() {
       try {
         const raw = JSON.parse(localStorage.getItem(BUKU_INDUK_SISWA_KEY) || 'null');
@@ -2694,7 +2696,7 @@ function getStudentsForSelectedClass(kelasName = null) {
     }
 
     Object.assign(window, {
-      const BUKU_INDUK_SISWA_KEY = "trihira_buku_induk_siswa_v1";
+      BUKU_INDUK_SISWA_KEY,
       readBukuIndukStudentsMap,
       writeBukuIndukStudentsMap,
       getBukuIndukStudentsByClass,
