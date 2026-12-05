@@ -1094,21 +1094,17 @@ function populateHeaderSelectors() {
   }
 }
 
-window.populateHeaderSelectors = populateHeaderSelectors;
-
-      if (mapelSelect) {
+if (mapelSelect) {
+        const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
         const mapelList = Array.isArray(s.mapelList) && s.mapelList.length > 0
           ? s.mapelList
           : [s.selectedMapel || 'Informatika'];
         const uniqueMapel = Array.from(new Set(mapelList.filter(Boolean)));
         mapelSelect.innerHTML = uniqueMapel
-          .map((m) => `<option value="${escapeHtml ? escapeHtml(m) : m}" ${m === s.selectedMapel ? 'selected' : ''}>${escapeHtml ? escapeHtml(m) : m}</option>`)
+          .map((m) => `<option value="${esc(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${esc(m)}</option>`)
           .join('');
       }
     }
-
-    window.populateHeaderSelectors = populateHeaderSelectors;
-    window.getStudentsForSelectedClass = getStudentsForSelectedClass;
 
     Object.assign(window, {
       getStudentsForSelectedClass,
@@ -1125,7 +1121,8 @@ window.populateHeaderSelectors = populateHeaderSelectors;
   </script>
 
   <script>
-    var BUKU_INDUK_SISWA_KEY = "trihira_buku_induk_siswa_v1";
+    var BUKU_INDUK_SISWA_KEY = window.BUKU_INDUK_SISWA_KEY || "trihira_buku_induk_siswa_v1";
+    window.BUKU_INDUK_SISWA_KEY = BUKU_INDUK_SISWA_KEY;
 
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
