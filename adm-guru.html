@@ -1052,7 +1052,7 @@ function getStudentsForSelectedClass(kelasName = null) {
 
   return s ? s.studentsByClass[targetKelas] : [];
 }
-<script>
+
     window.ensureClassStudents = ensureClassStudents;
 
     function populateHeaderSelectors() {
@@ -2399,8 +2399,6 @@ function getStudentsForSelectedClass(kelasName = null) {
       const s = getActiveAdmState();
       return String(kelas || s?.selectedKelas || 'Kelas IX-A').trim();
     }
-
-    const BUKU_INDUK_SISWA_KEY = "trihira_buku_induk_siswa_v1";
 
     function readBukuIndukStudentsMap() {
       try {
