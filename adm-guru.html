@@ -118,107 +118,117 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
+<!-- ===================================================================== -->
+  <!-- HANDLER HEADER & NAVIGASI TAB                                         -->
   <!-- ===================================================================== -->
-  <!-- TOP HEADER & FILTER KONTEKS KELAS / MAPEL                             -->
   <script>
-  if (typeof window.switchTab !== 'function') {
-    window.switchTab = function switchTab(tabName = 'jurnal') {
-      const targetTab = ['jurnal', 'nilai', 'cetak'].includes(String(tabName))
-        ? String(tabName)
-        : 'jurnal';
+    if (typeof window.switchTab !== 'function') {
+      window.switchTab = function switchTab(tabName = 'jurnal') {
+        const targetTab = ['jurnal', 'nilai', 'cetak'].includes(String(tabName))
+          ? String(tabName)
+          : 'jurnal';
 
-      const panels = {
-        jurnal: document.getElementById('tab-panel-jurnal') || document.getElementById('panel-jurnal') || document.getElementById('section-jurnal'),
-        nilai: document.getElementById('tab-panel-nilai') || document.getElementById('panel-nilai') || document.getElementById('section-nilai'),
-        cetak: document.getElementById('tab-panel-cetak') || document.getElementById('panel-cetak') || document.getElementById('section-cetak')
-      };
+        const panels = {
+          jurnal:
+            document.getElementById('tab-panel-jurnal') ||
+            document.getElementById('panel-jurnal') ||
+            document.getElementById('section-jurnal'),
+          nilai:
+            document.getElementById('tab-panel-nilai') ||
+            document.getElementById('panel-nilai') ||
+            document.getElementById('section-nilai'),
+          cetak:
+            document.getElementById('tab-panel-cetak') ||
+            document.getElementById('panel-cetak') ||
+            document.getElementById('section-cetak')
+        };
 
-      Object.entries(panels).forEach(([key, el]) => {
-        if (!el) return;
-        if (key === targetTab) {
-          el.classList.remove('hidden');
-          el.style.display = '';
-        } else {
-          el.classList.add('hidden');
+        Object.entries(panels).forEach(([key, el]) => {
+          if (!el) return;
+          if (key === targetTab) {
+            el.classList.remove('hidden');
+            el.style.display = '';
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+
+        const tabButtons = {
+          jurnal: document.getElementById('tab-btn-jurnal'),
+          nilai: document.getElementById('tab-btn-nilai'),
+          cetak: document.getElementById('tab-btn-cetak')
+        };
+
+        Object.entries(tabButtons).forEach(([key, btn]) => {
+          if (!btn) return;
+          const active = key === targetTab;
+          btn.classList.toggle('active-tab', active);
+          btn.classList.toggle('bg-emerald-100', active);
+          btn.classList.toggle('text-emerald-900', active);
+        });
+
+        if (targetTab === 'jurnal') {
+          if (typeof window.renderAttendanceChecklist === 'function') window.renderAttendanceChecklist();
+          if (typeof window.renderJurnalHistory === 'function') window.renderJurnalHistory();
+        } else if (targetTab === 'nilai') {
+          if (typeof window.renderGradesTable === 'function') window.renderGradesTable();
+        } else if (targetTab === 'cetak') {
+          if (typeof window.renderOfficialPrintDocument === 'function') window.renderOfficialPrintDocument();
         }
-      });
-
-      const tabButtons = {
-        jurnal: document.getElementById('tab-btn-jurnal'),
-        nilai: document.getElementById('tab-btn-nilai'),
-        cetak: document.getElementById('tab-btn-cetak')
       };
+    }
 
-      Object.entries(tabButtons).forEach(([key, btn]) => {
-        if (!btn) return;
-        const active = key === targetTab;
-        btn.classList.toggle('active-tab', active);
-        btn.classList.toggle('bg-emerald-100', active);
-        btn.classList.toggle('text-emerald-900', active);
-      });
+    if (typeof window.openTeacherProfileModal !== 'function') {
+      window.openTeacherProfileModal = function openTeacherProfileModal() {
+        const modal =
+          document.getElementById('modal-teacher-profile') ||
+          document.getElementById('modal-guru') ||
+          document.getElementById('teacherProfileModal');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+      };
+    }
 
-      if (targetTab === 'jurnal') {
-        if (typeof window.renderAttendanceChecklist === 'function') window.renderAttendanceChecklist();
-        if (typeof window.renderJurnalHistory === 'function') window.renderJurnalHistory();
-      } else if (targetTab === 'nilai') {
-        if (typeof window.renderGradesTable === 'function') window.renderGradesTable();
-      } else if (targetTab === 'cetak') {
-        if (typeof window.renderOfficialPrintDocument === 'function') window.renderOfficialPrintDocument();
-      }
-    };
-  }
+    if (typeof window.changeTahunAjaran !== 'function') {
+      window.changeTahunAjaran = function changeTahunAjaran(newTa) {
+        const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : window.state;
+        if (s && typeof s === 'object') {
+          s.tahunAjaran = String(newTa || '2026/2027').trim();
+          s.syncStatus = 'dirty';
+        }
+        if (typeof window.saveState === 'function') window.saveState();
+        if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
+        if (typeof window.renderAll === 'function') window.renderAll();
+        if (typeof window.syncAdmGuruToFirestore === 'function') window.syncAdmGuruToFirestore(false);
+      };
+    }
 
-  if (typeof window.openTeacherProfileModal !== 'function') {
-    window.openTeacherProfileModal = function openTeacherProfileModal() {
-      const modal =
-        document.getElementById('modal-teacher-profile') ||
-        document.getElementById('modal-guru') ||
-        document.getElementById('teacherProfileModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-    };
-  }
+    if (typeof window.handleFilterChange !== 'function') {
+      window.handleFilterChange = function handleFilterChange() {
+        const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : window.state;
+        const kelasEl = document.getElementById('select-kelas') || document.getElementById('filter-kelas');
+        const mapelEl = document.getElementById('select-mapel') || document.getElementById('filter-mapel');
 
-  if (typeof window.changeTahunAjaran !== 'function') {
-    window.changeTahunAjaran = function changeTahunAjaran(newTa) {
-      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : window.state;
-      if (s && typeof s === 'object') {
-        s.tahunAjaran = String(newTa || '2026/2027').trim();
-        s.syncStatus = 'dirty';
-      }
-      if (typeof window.saveState === 'function') window.saveState();
-      if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
-      if (typeof window.renderAll === 'function') window.renderAll();
-      if (typeof window.syncAdmGuruToFirestore === 'function') window.syncAdmGuruToFirestore(false);
-    };
-  }
+        if (s && typeof s === 'object') {
+          if (kelasEl && kelasEl.value) s.selectedKelas = kelasEl.value;
+          if (mapelEl && mapelEl.value) s.selectedMapel = mapelEl.value;
+          s.syncStatus = 'dirty';
+        }
 
-  if (typeof window.handleFilterChange !== 'function') {
-    window.handleFilterChange = function handleFilterChange() {
-      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : window.state;
-      const kelasEl = document.getElementById('select-kelas') || document.getElementById('filter-kelas');
-      const mapelEl = document.getElementById('select-mapel') || document.getElementById('filter-mapel');
-
-      if (s && typeof s === 'object') {
-        if (kelasEl && kelasEl.value) s.selectedKelas = kelasEl.value;
-        if (mapelEl && mapelEl.value) s.selectedMapel = mapelEl.value;
-        s.syncStatus = 'dirty';
-      }
-
-      if (typeof window.saveState === 'function') window.saveState();
-      if (typeof window.initDraftAttendanceForClass === 'function') window.initDraftAttendanceForClass();
-      if (typeof window.setDefaultJurnalFormValues === 'function') window.setDefaultJurnalFormValues();
-      if (typeof window.renderAll === 'function') window.renderAll();
-      else {
-        if (typeof window.renderAttendanceChecklist === 'function') window.renderAttendanceChecklist();
-        if (typeof window.renderJurnalHistory === 'function') window.renderJurnalHistory();
-        if (typeof window.renderGradesTable === 'function') window.renderGradesTable();
-      }
-    };
-  }
-</script>
+        if (typeof window.saveState === 'function') window.saveState();
+        if (typeof window.initDraftAttendanceForClass === 'function') window.initDraftAttendanceForClass();
+        if (typeof window.setDefaultJurnalFormValues === 'function') window.setDefaultJurnalFormValues();
+        if (typeof window.renderAll === 'function') window.renderAll();
+        else {
+          if (typeof window.renderAttendanceChecklist === 'function') window.renderAttendanceChecklist();
+          if (typeof window.renderJurnalHistory === 'function') window.renderJurnalHistory();
+          if (typeof window.renderGradesTable === 'function') window.renderGradesTable();
+        }
+      };
+    }
+  </script>
 
   <!-- ===================================================================== -->
   <!-- MAIN CONTENT CONTAINER                                                -->
