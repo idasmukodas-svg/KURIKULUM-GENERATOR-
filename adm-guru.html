@@ -118,7 +118,7 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-<!-- ===================================================================== -->
+  <!-- ===================================================================== -->
   <!-- HANDLER HEADER & NAVIGASI TAB                                         -->
   <!-- ===================================================================== -->
   <script>
@@ -991,6 +991,11 @@
         if (Array.isArray(list)) return list;
       }
 
+      if (typeof window.getBukuIndukStudentsByClass === 'function') {
+        const fromBukuInduk = window.getBukuIndukStudentsByClass(targetKelas);
+        if (Array.isArray(fromBukuInduk) && fromBukuInduk.length > 0) return fromBukuInduk;
+      }
+
       if (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas])) {
         return s.studentsByClass[targetKelas];
       }
@@ -1038,9 +1043,14 @@
       const kelasSelect = document.getElementById('filter-kelas') || document.getElementById('select-kelas');
       const mapelSelect = document.getElementById('filter-mapel') || document.getElementById('select-mapel');
 
+      const bukuIndukMap = typeof window.readBukuIndukStudentsMap === 'function'
+        ? window.readBukuIndukStudentsMap()
+        : {};
+
       const classSet = new Set([
         s.selectedKelas || 'Kelas IX-A',
-        ...Object.keys((s.studentsByClass && typeof s.studentsByClass === 'object') ? s.studentsByClass : {})
+        ...Object.keys((s.studentsByClass && typeof s.studentsByClass === 'object') ? s.studentsByClass : {}),
+        ...Object.keys(bukuIndukMap || {})
       ]);
 
       if (kelasSelect) {
@@ -1103,7 +1113,7 @@
       saveTeacherProfile
     });
   </script>
-  
+
   <script>
     var BUKU_INDUK_SISWA_KEY = window.BUKU_INDUK_SISWA_KEY || "trihira_buku_induk_siswa_v1";
     window.BUKU_INDUK_SISWA_KEY = BUKU_INDUK_SISWA_KEY;
@@ -1114,15 +1124,36 @@
         : 'trihira_kosp_adm_sync_v1';
     }
 
-   // =========================================================================
+    function handleHeaderLogout() {
+      try {
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+          firebase.auth().signOut().catch(() => {});
+        }
+      } catch (_) {}
+      window.location.href = './login.html';
+    }
+
+    // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
     // =========================================================================
     let currentAttendanceDraft = window.currentAttendanceDraft || {};
     window.currentAttendanceDraft = currentAttendanceDraft;
 
     function getJournalsSafe() {
-      const list = typeof window.getJournalsForContext === 'function' ? window.getJournalsForContext() : [];
-      return Array.isArray(list) ? list : [];
+      if (typeof window.getJournalsForContext === 'function') {
+        const list = window.getJournalsForContext();
+        if (Array.isArray(list)) return list;
+      }
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
+      if (!s || !s.journals || typeof s.journals !== 'object') return [];
+      const kelas = s.selectedKelas || 'Kelas IX-A';
+      const mapel = s.selectedMapel || 'Informatika';
+      const ta = s.tahunAjaran || '2026/2027';
+      const keys = [`${kelas}__${mapel}`, `${ta}__${kelas}__${mapel}`];
+      for (const k of keys) {
+        if (Array.isArray(s.journals[k])) return s.journals[k];
+      }
+      return [];
     }
 
     function getGradeBundleSafe() {
@@ -1230,13 +1261,13 @@
       const esc = (val) => (typeof window.escapeHtml === 'function' ? window.escapeHtml(String(val)) : String(val));
 
       const labelEl = document.getElementById('checklist-kelas-label');
-      if (labelEl) labelEl.textContent = s?.selectedKelas || '-';
+      if (labelEl) labelEl.textContent = s?.selectedKelas || 'Kelas IX-A';
 
       const container = document.getElementById('attendance-checklist-container');
       if (!container) return;
 
       if (students.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di ${esc(s?.selectedKelas || '-')}. Klik "Kelola Siswa Kelas" untuk menambah data siswa.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di ${esc(s?.selectedKelas || 'Kelas IX-A')}. Klik "Kelola Siswa Kelas" untuk menambah data siswa.</div>`;
         updateAttendanceSummaryBox();
         return;
       }
@@ -1329,6 +1360,7 @@
     function saveJurnalEntry(e) {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
       const editId = document.getElementById('jurnal-edit-id')?.value || '';
       const tanggal = document.getElementById('jurnal-tanggal')?.value || '';
       const pertemuan = Number(document.getElementById('jurnal-pertemuan')?.value || 1);
@@ -1337,7 +1369,6 @@
       const kegiatan = (document.getElementById('jurnal-kegiatan')?.value || '').trim();
       const catatan = (document.getElementById('jurnal-catatan')?.value || '').trim();
 
-      const journals = getJournalsSafe();
       const entryData = {
         id: editId || `j-${Date.now()}`,
         tanggal,
@@ -1349,16 +1380,27 @@
         catatan
       };
 
+      let journals = getJournalsSafe();
       if (editId) {
-        const idx = journals.findIndex((j) => j.id === editId);
+        const idx = journals.findIndex((j) => String(j.id) === String(editId));
         if (idx >= 0) journals[idx] = entryData;
+        else journals.push(entryData);
         notifyToastSafe('Entri jurnal mengajar berhasil diperbarui.');
       } else {
-        journals.push(entryData);
+        journals = [...journals, entryData];
         notifyToastSafe('Jurnal mengajar & kehadiran berhasil disimpan!');
       }
 
       journals.sort((a, b) => Number(a.pertemuan) - Number(b.pertemuan));
+
+      if (s && typeof s === 'object') {
+        if (!s.journals || typeof s.journals !== 'object') s.journals = {};
+        const key = typeof window.getContextKey === 'function'
+          ? window.getContextKey()
+          : `${s.selectedKelas || 'Kelas IX-A'}__${s.selectedMapel || 'Informatika'}`;
+        s.journals[key] = journals;
+      }
+
       markDirtyAndSave();
       resetJurnalForm();
       renderJurnalHistory();
@@ -1372,7 +1414,7 @@
       const fmtDate = (val) => (typeof window.formatDateIndo === 'function' ? window.formatDateIndo(val) : String(val || '-'));
 
       const titleEl = document.getElementById('riwayat-kelas-mapel-title');
-      if (titleEl) titleEl.textContent = `${s?.selectedKelas || '-'} (${s?.selectedMapel || '-'})`;
+      if (titleEl) titleEl.textContent = `${s?.selectedKelas || 'Kelas IX-A'} (${s?.selectedMapel || 'Informatika'})`;
 
       const badgeEl = document.getElementById('badge-count-jurnal');
       if (badgeEl) badgeEl.textContent = String(journals.length);
@@ -1384,7 +1426,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-              Belum ada catatan jurnal mengajar untuk <strong>${esc(s?.selectedKelas || '-')} — ${esc(s?.selectedMapel || '-')}</strong>.
+              Belum ada catatan jurnal mengajar untuk <strong>${esc(s?.selectedKelas || 'Kelas IX-A')} — ${esc(s?.selectedMapel || 'Informatika')}</strong>.
             </td>
           </tr>
         `;
@@ -1520,12 +1562,22 @@
 
     function deleteJurnalEntry(id) {
       const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
-      if (!s || typeof s !== 'object') return;
-      const key = typeof window.getContextKey === 'function'
-        ? window.getContextKey()
-        : `${s.selectedKelas || 'Kelas IX-A'}__${s.selectedMapel || 'Informatika'}`;
-      if (!s.journals || typeof s.journals !== 'object') return;
-      s.journals[key] = (s.journals[key] || []).filter((j) => String(j.id) !== String(id));
+      if (!s || typeof s !== 'object' || !s.journals || typeof s.journals !== 'object') return;
+      const kelas = s.selectedKelas || 'Kelas IX-A';
+      const mapel = s.selectedMapel || 'Informatika';
+      const ta = s.tahunAjaran || '2026/2027';
+      const candidateKeys = [
+        typeof window.getContextKey === 'function' ? window.getContextKey() : null,
+        `${kelas}__${mapel}`,
+        `${ta}__${kelas}__${mapel}`
+      ].filter(Boolean);
+
+      candidateKeys.forEach((k) => {
+        if (Array.isArray(s.journals[k])) {
+          s.journals[k] = s.journals[k].filter((j) => String(j.id) !== String(id));
+        }
+      });
+
       markDirtyAndSave();
       renderJurnalHistory();
       notifyToastSafe('Entri jurnal dihapus.');
@@ -1565,11 +1617,17 @@
 
     function ensureMapelList() {
       const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
-      const defaultMapel = ['Informatika', 'PJOK'];
+      const defaultMapel = ['Informatika', 'Prakarya', 'PJOK'];
       if (!s || typeof s !== 'object') return defaultMapel;
       if (!Array.isArray(s.mapelList)) {
-        const fromGrades = Object.keys(s.grades || {}).map((k) => String(k).split('__')[2] || '');
-        const fromJournals = Object.keys(s.journals || {}).map((k) => String(k).split('__')[2] || '');
+        const fromGrades = Object.keys(s.grades || {}).map((k) => {
+          const parts = String(k).split('__');
+          return parts[parts.length - 1] || '';
+        });
+        const fromJournals = Object.keys(s.journals || {}).map((k) => {
+          const parts = String(k).split('__');
+          return parts[parts.length - 1] || '';
+        });
         s.mapelList = Array.from(
           new Set(
             [
@@ -1731,7 +1789,7 @@
       const esc = (val) => (typeof window.escapeHtml === 'function' ? window.escapeHtml(String(val)) : String(val));
 
       const titleEl = document.getElementById('nilai-kelas-mapel-title');
-      if (titleEl) titleEl.textContent = `${s?.selectedKelas || '-'} (${s?.selectedMapel || '-'})`;
+      if (titleEl) titleEl.textContent = `${s?.selectedKelas || 'Kelas IX-A'} (${s?.selectedMapel || 'Informatika'})`;
 
       const kktpEl = document.getElementById('input-kktp');
       const fmtEl = document.getElementById('bobot-formatif');
@@ -1966,13 +2024,13 @@
         <table style="width:100%;border:none;font-size:10.5pt;margin-bottom:12px;">
           <tr>
             <td style="width:18%;font-weight:bold;">Mata Pelajaran</td>
-            <td style="width:32%;">: ${esc(s?.selectedMapel || '-')}</td>
+            <td style="width:32%;">: ${esc(s?.selectedMapel || 'Informatika')}</td>
             <td style="width:18%;font-weight:bold;">Tahun Pelajaran</td>
-            <td style="width:32%;">: ${esc(s?.tahunAjaran || '-')}</td>
+            <td style="width:32%;">: ${esc(s?.tahunAjaran || '2026/2027')}</td>
           </tr>
           <tr>
             <td style="font-weight:bold;">Kelas / Rombel</td>
-            <td>: ${esc(s?.selectedKelas || '-')}</td>
+            <td>: ${esc(s?.selectedKelas || 'Kelas IX-A')}</td>
             <td style="font-weight:bold;">KKTP</td>
             <td>: ${esc(String(bundle.kktp ?? 75))}</td>
           </tr>
@@ -2136,7 +2194,7 @@
       renderOfficialPrintDocument,
       printReportDirectly
     });
-    
+
     // =========================================================================
     // HELPER SINKRONISASI GTK & PENCOCOKAN NAMA
     // =========================================================================
@@ -2476,8 +2534,8 @@
       handleHeaderLogout
     });
   </script>
-  
-<script>
+
+  <script>
     // =========================================================================
     // BUKU INDUK SISWA TERPISAH PER KELAS
     // =========================================================================
@@ -2602,12 +2660,12 @@
     }
 
     Object.assign(window, {
-     normalizeBukuIndukClassKey,
-          readBukuIndukStudentsMap,
-          writeBukuIndukStudentsMap,
-          getBukuIndukStudentsByClass,
-          saveBukuIndukStudentsByClass
-        });
+      normalizeBukuIndukClassKey,
+      readBukuIndukStudentsMap,
+      writeBukuIndukStudentsMap,
+      getBukuIndukStudentsByClass,
+      saveBukuIndukStudentsByClass
+    });
   </script>
 
   <script>
@@ -2615,6 +2673,12 @@
     // EKSPOR & IMPOR JSON BUKU INDUK SISWA
     // =========================================================================
     function notifyBukuIndukToast(msg, type = 'info') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(msg, type);
+      } else if (msg) {
+        console.log(`[${type}] ${msg}`);
+      }
+    }
 
     function getBukuIndukTemplateData() {
       return {
@@ -2819,7 +2883,13 @@
       if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
       if (typeof window.initDraftAttendanceForClass === 'function') window.initDraftAttendanceForClass();
       if (typeof window.setDefaultJurnalFormValues === 'function') window.setDefaultJurnalFormValues();
-      if (typeof window.renderAll === 'function') window.renderAll();
+      if (typeof window.renderAll === 'function') {
+        window.renderAll();
+      } else {
+        if (typeof window.renderAttendanceChecklist === 'function') window.renderAttendanceChecklist();
+        if (typeof window.renderJurnalHistory === 'function') window.renderJurnalHistory();
+        if (typeof window.renderGradesTable === 'function') window.renderGradesTable();
+      }
       if (typeof window.switchTab === 'function') window.switchTab('jurnal');
       if (typeof window.syncAdmHeaderControls === 'function') window.syncAdmHeaderControls();
     });
@@ -2839,7 +2909,7 @@
     })();
   </script>
 
-<!-- ===================================================================== -->
+  <!-- ===================================================================== -->
   <!-- KONEKSI & SINKRONISASI FIREBASE FIRESTORE                             -->
   <!-- ===================================================================== -->
   <script>
@@ -2920,7 +2990,14 @@
         }
 
         if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
-        if (typeof renderAll === 'function') renderAll();
+        if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+        if (typeof renderAll === 'function') {
+          renderAll();
+        } else {
+          if (typeof renderAttendanceChecklist === 'function') renderAttendanceChecklist();
+          if (typeof renderJurnalHistory === 'function') renderJurnalHistory();
+          if (typeof renderGradesTable === 'function') renderGradesTable();
+        }
         if (typeof renderSyncIndicator === 'function') renderSyncIndicator('Cloud Firestore Aktif', false);
       } catch (err) {
         console.warn('Gagal menarik data Firestore:', err);
