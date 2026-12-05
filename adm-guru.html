@@ -729,7 +729,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
+<!-- ===================================================================== -->
   <!-- MODAL 2: KELOLA & IMPOR SISWA PER KELAS                               -->
   <!-- ===================================================================== -->
   <div id="modal-students" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
@@ -809,11 +809,49 @@
       </div>
     </div>
   </div>
-  function addSingleStudent() {
+
+  <script>
+    function generateUniqueStudentId(prefix = 'st', idx = 0) {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return `${prefix}-${crypto.randomUUID()}`;
+      }
+      return `${prefix}-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function openManageStudentsModal() {
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+      const kelas = (s && s.selectedKelas) || 'Kelas IX-A';
+      if (s && !s.selectedKelas) s.selectedKelas = kelas;
+
+      const labelEl = document.getElementById('modal-students-kelas');
+      if (labelEl) labelEl.textContent = kelas;
+
+      if (typeof ensureClassStudents === 'function') {
+        ensureClassStudents(kelas);
+      }
+      if (typeof renderModalStudentList === 'function') {
+        renderModalStudentList();
+      }
+      if (typeof openModal === 'function') {
+        openModal('modal-students');
+      } else {
+        const modal = document.getElementById('modal-students');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+      }
+    }
+
+    function addSingleStudent() {
       const s = getActiveAdmState();
+      const kelas = s.selectedKelas || 'Kelas IX-A';
+      if (!s.selectedKelas) s.selectedKelas = kelas;
+
       const nisInput = document.getElementById('new-student-nis');
       const namaInput = document.getElementById('new-student-nama');
-      const nis = nisInput ? nisInput.value.trim() || '-' : '-';
+      const rawNis = nisInput ? nisInput.value.trim() : '';
+      const nis = rawNis || '-';
       const nama = namaInput ? namaInput.value.trim() : '';
 
       if (!nama) {
@@ -821,11 +859,17 @@
         return;
       }
 
-      const list = ensureClassStudents(s.selectedKelas);
-      const newId = `st-${Date.now()}`;
-      list.push({ id: newId, nis, nisn: nis !== '-' ? nis : '', nama });
+      const list = ensureClassStudents(kelas);
+      const newId = generateUniqueStudentId('st', list.length);
+      list.push({
+        id: newId,
+        nis,
+        nisn: rawNis,
+        nama
+      });
+
       if (typeof saveBukuIndukStudentsByClass === 'function') {
-        saveBukuIndukStudentsByClass(s.selectedKelas, list);
+        saveBukuIndukStudentsByClass(kelas, list);
       }
       if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
         currentAttendanceDraft[newId] = 'H';
@@ -837,11 +881,14 @@
       markDirtyAndSave();
       renderModalStudentList();
       renderAll();
-      showToast(`Siswa "${nama}" ditambahkan ke ${s.selectedKelas}.`, 'success');
+      showToast(`Siswa "${nama}" ditambahkan ke ${kelas}.`, 'success');
     }
 
     function importBulkStudents() {
       const s = getActiveAdmState();
+      const kelas = s.selectedKelas || 'Kelas IX-A';
+      if (!s.selectedKelas) s.selectedKelas = kelas;
+
       const textarea = document.getElementById('bulk-students-textarea');
       const raw = textarea ? textarea.value : '';
       const lines = raw
@@ -854,8 +901,7 @@
         return;
       }
 
-      const fallbackKelas = s.selectedKelas || 'Kelas IX-A';
-      const list = ensureClassStudents(fallbackKelas);
+      const list = ensureClassStudents(kelas);
       let addedCount = 0;
 
       lines.forEach((line, idx) => {
@@ -866,17 +912,17 @@
         if (line.includes('\t')) {
           const cols = line.split('\t').map((c) => c.trim()).filter(Boolean);
           const lastCol = cols[cols.length - 1] || '';
-          if (/^\d{5,}$/.test(lastCol)) {
+          if (/^\d{4,}$/.test(lastCol)) {
             nisn = lastCol;
             nis = lastCol;
             nama = cols.slice(0, -1).join(' ').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
-          } else if (/^\d{5,}$/.test(cols[0] || '')) {
+          } else if (/^\d{4,}$/.test(cols[0] || '')) {
             nisn = cols[0];
             nis = cols[0];
             nama = (cols[1] || '').replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
           }
-        } else if (/^(.*?)\s+(\d{5,})$/.test(nama)) {
-          const match = nama.match(/^(.*?)\s+(\d{5,})$/);
+        } else if (/^(.*?)\s+(\d{4,})$/.test(nama)) {
+          const match = nama.match(/^(.*?)\s+(\d{4,})$/);
           nama = (match[1] || '').trim();
           nisn = (match[2] || '').trim();
           nis = nisn || '-';
@@ -889,7 +935,7 @@
 
         if (!nama) return;
 
-        const id = `st-${Date.now()}-${idx}`;
+        const id = generateUniqueStudentId('st', idx);
         list.push({ id, nisn, nis, nama });
         if (typeof currentAttendanceDraft === 'object' && currentAttendanceDraft) {
           currentAttendanceDraft[id] = 'H';
@@ -903,7 +949,7 @@
       }
 
       if (typeof saveBukuIndukStudentsByClass === 'function') {
-        saveBukuIndukStudentsByClass(fallbackKelas, list);
+        saveBukuIndukStudentsByClass(kelas, list);
       }
 
       if (textarea) textarea.value = '';
@@ -911,7 +957,7 @@
       populateHeaderSelectors();
       renderModalStudentList();
       renderAll();
-      showToast(`${addedCount} siswa berhasil disimpan ke ${fallbackKelas}.`, 'success');
+      showToast(`${addedCount} siswa berhasil disimpan ke ${kelas}.`, 'success');
     }
 
     function removeStudentFromClass(studentId) {
@@ -980,7 +1026,8 @@
       openTeacherProfileModal,
       saveTeacherProfile
     });
-
+  </script>
+  
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
     // =========================================================================
