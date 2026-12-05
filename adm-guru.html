@@ -1482,7 +1482,7 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     // HELPER STATE AMAN (TEACHER, MAPEL, & NILAI SISWA)
     // =========================================================================
     function markDirtyAndSave() {
-      const s = getActiveAdmState();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
       if (s && typeof s === 'object') {
         s.syncStatus = 'dirty';
       }
@@ -1495,7 +1495,16 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     }
 
     function ensureTeacherProfile() {
-      const s = getActiveAdmState();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+      if (!s || typeof s !== 'object') {
+        return {
+          nama: 'Idas Mukodas, S.Pd.',
+          nip: '-',
+          kepsekNama: 'Kepala Sekolah',
+          kepsekNip: '-',
+          tanggalCetak: 'Singaparna, 2026'
+        };
+      }
       if (!s.teacher || typeof s.teacher !== 'object') {
         s.teacher = {
           nama: 'Idas Mukodas, S.Pd.',
@@ -1509,7 +1518,11 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     }
 
     function ensureMapelList() {
-      const s = getActiveAdmState();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+      const defaultMapel = ['Informatika', 'PJOK'];
+      if (!s || typeof s !== 'object') {
+        return defaultMapel;
+      }
       if (!Array.isArray(s.mapelList)) {
         const fromGrades = Object.keys(s.grades || {}).map((k) => String(k).split('__')[2] || '');
         const fromJournals = Object.keys(s.journals || {}).map((k) => String(k).split('__')[2] || '');
@@ -1517,8 +1530,7 @@ window.populateHeaderSelectors = populateHeaderSelectors;
           new Set(
             [
               s.selectedMapel || 'Informatika',
-              'Informatika',
-              'PJOK',
+              ...defaultMapel,
               ...fromGrades,
               ...fromJournals
             ]
