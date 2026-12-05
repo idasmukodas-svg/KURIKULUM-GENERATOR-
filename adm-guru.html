@@ -978,6 +978,17 @@ function getStudentsForSelectedClass() {
       showToast(`Kelas "${newName}" berhasil ditambahkan.`, 'success');
     }
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+window.escapeHtml = escapeHtml;
+    
     markDirtyAndSave();
     populateHeaderSelectors();
     if (typeof resetJurnalForm === 'function') resetJurnalForm();
