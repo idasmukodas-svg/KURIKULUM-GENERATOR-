@@ -2599,17 +2599,20 @@
     }
 
     Object.assign(window, {
-      normalizeBukuIndukClassKey,
-      readBukuIndukStudentsMap,
-      writeBukuIndukStudentsMap,
-      getBukuIndukStudentsByClass,
-      saveBukuIndukStudentsByClass
-    });
+     normalizeBukuIndukClassKey,
+          readBukuIndukStudentsMap,
+          writeBukuIndukStudentsMap,
+          getBukuIndukStudentsByClass,
+          saveBukuIndukStudentsByClass
+        });
   </script>
-  
+
+  <script>
     // =========================================================================
     // EKSPOR & IMPOR JSON BUKU INDUK SISWA
     // =========================================================================
+    function notifyBukuIndukToast(msg, type = 'info') {
+
     function getBukuIndukTemplateData() {
       return {
         source: 'buku-induk-adm-guru',
@@ -2635,11 +2638,13 @@
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast('Template JSON Buku Induk berhasil diunduh.', 'success');
+      notifyBukuIndukToast('Template JSON Buku Induk berhasil diunduh.', 'success');
     }
 
     function exportBukuIndukJson() {
-      const classesMap = readBukuIndukStudentsMap();
+      const classesMap = typeof window.readBukuIndukStudentsMap === 'function'
+        ? window.readBukuIndukStudentsMap()
+        : {};
       const payload = {
         source: 'buku-induk-adm-guru',
         version: 1,
@@ -2657,7 +2662,7 @@
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast('Data JSON Buku Induk berhasil diekspor.', 'success');
+      notifyBukuIndukToast('Data JSON Buku Induk berhasil diekspor.', 'success');
     }
 
     function importBukuIndukJsonFile(file, mergeMode = true) {
@@ -2672,16 +2677,19 @@
             : null;
 
           if (!incomingRaw || typeof incomingRaw !== 'object') {
-            showToast('Format JSON Buku Induk tidak valid.', 'warning');
+            notifyBukuIndukToast('Format JSON Buku Induk tidak valid.', 'warning');
             return;
           }
 
-          const currentMap = mergeMode ? readBukuIndukStudentsMap() : {};
+          const currentMap = mergeMode && typeof window.readBukuIndukStudentsMap === 'function'
+            ? window.readBukuIndukStudentsMap()
+            : {};
           let importedClasses = 0;
           let importedStudents = 0;
+          const metaKeys = ['source', 'version', 'exportedAt', 'updatedAt'];
 
           Object.keys(incomingRaw).forEach((classKey) => {
-            if (['source', 'version', 'exportedAt', 'updatedAt'].includes(classKey)) return;
+            if (metaKeys.includes(classKey)) return;
             const rawList = incomingRaw[classKey];
             if (!Array.isArray(rawList)) return;
 
@@ -2728,35 +2736,36 @@
             importedClasses++;
           });
 
-          writeBukuIndukStudentsMap(currentMap);
-          const s = getActiveAdmState();
+          if (typeof window.writeBukuIndukStudentsMap === 'function') {
+            window.writeBukuIndukStudentsMap(currentMap);
+          }
+
+          const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
           if (s && typeof s === 'object') {
             s.studentsByClass = currentMap;
           }
 
-          markDirtyAndSave();
-          populateHeaderSelectors();
-          renderAll();
-          renderModalStudentList();
+          if (typeof window.markDirtyAndSave === 'function') window.markDirtyAndSave();
+          if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
+          if (typeof window.renderAll === 'function') window.renderAll();
+          if (typeof window.renderModalStudentList === 'function') window.renderModalStudentList();
 
-          showToast(`Impor selesai: ${importedStudents} siswa di ${importedClasses} kelas.`, 'success');
+          notifyBukuIndukToast(`Impor selesai: ${importedStudents} siswa di ${importedClasses} kelas.`, 'success');
         } catch (err) {
           console.warn('Gagal mengimpor JSON Buku Induk:', err);
-          showToast('File JSON rusak atau tidak bisa dibaca.', 'error');
+          notifyBukuIndukToast('File JSON rusak atau tidak bisa dibaca.', 'error');
         }
       };
 
       reader.readAsText(file);
     }
 
-  Object.assign(window, {
-      BUKU_INDUK_SISWA_KEY,
-      readBukuIndukStudentsMap,
-      writeBukuIndukStudentsMap,
-      getBukuIndukStudentsByClass,
-      saveBukuIndukStudentsByClass,
-      upsertBukuIndukStudent,
-      removeBukuIndukStudent,
+    const bukuIndukKeyValue = typeof BUKU_INDUK_SISWA_KEY !== 'undefined' && BUKU_INDUK_SISWA_KEY
+      ? BUKU_INDUK_SISWA_KEY
+      : 'trihira_buku_induk_siswa_v1';
+
+    Object.assign(window, {
+      BUKU_INDUK_SISWA_KEY: bukuIndukKeyValue,
       getBukuIndukTemplateData,
       downloadBukuIndukJsonTemplate,
       exportBukuIndukJson,
@@ -2776,17 +2785,17 @@
     }
 
     function isAdmStateDirty() {
-      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+      const s = typeof window.getActiveAdmState === 'function' ? window.getActiveAdmState() : null;
       return Boolean(s && s.syncStatus === 'dirty');
     }
 
     window.addEventListener('storage', (event) => {
       if (typeof SHARED_KOSP_ADMIN_KEY !== 'undefined' && event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
         triggerSafeMarkTeacherChecked();
-        if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof window.onSharedGtkSyncUpdated === 'function' && typeof readGtkFromSharedSync === 'function') {
-          window.onSharedGtkSyncUpdated(readGtkFromSharedSync() || []);
+        if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
+        if (typeof window.renderAll === 'function') window.renderAll();
+        if (typeof window.onSharedGtkSyncUpdated === 'function' && typeof window.readGtkFromSharedSync === 'function') {
+          window.onSharedGtkSyncUpdated(window.readGtkFromSharedSync() || []);
         }
         if (navigator.onLine && isAdmStateDirty()) {
           triggerSafeAdmGuruSync(false);
@@ -2801,23 +2810,23 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-      if (typeof loadState === 'function') loadState();
-      if (typeof ensureTeacherProfile === 'function') ensureTeacherProfile();
-      if (typeof ensureMapelList === 'function') ensureMapelList();
-      if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
-      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-      if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
-      if (typeof renderAll === 'function') renderAll();
-      if (typeof switchTab === 'function') switchTab('jurnal');
-      if (typeof syncAdmHeaderControls === 'function') syncAdmHeaderControls();
+      if (typeof window.loadState === 'function') window.loadState();
+      if (typeof window.ensureTeacherProfile === 'function') window.ensureTeacherProfile();
+      if (typeof window.ensureMapelList === 'function') window.ensureMapelList();
+      if (typeof window.populateHeaderSelectors === 'function') window.populateHeaderSelectors();
+      if (typeof window.initDraftAttendanceForClass === 'function') window.initDraftAttendanceForClass();
+      if (typeof window.setDefaultJurnalFormValues === 'function') window.setDefaultJurnalFormValues();
+      if (typeof window.renderAll === 'function') window.renderAll();
+      if (typeof window.switchTab === 'function') window.switchTab('jurnal');
+      if (typeof window.syncAdmHeaderControls === 'function') window.syncAdmHeaderControls();
     });
 
     (function keepAdmHeaderSyncReady() {
       let attempts = 0;
       const timer = setInterval(() => {
         attempts++;
-        if (typeof syncAdmHeaderControls === 'function') {
-          syncAdmHeaderControls();
+        if (typeof window.syncAdmHeaderControls === 'function') {
+          window.syncAdmHeaderControls();
         }
         if (navigator.onLine && isAdmStateDirty()) {
           triggerSafeAdmGuruSync(false);
