@@ -1309,11 +1309,84 @@
   ) || null;
 }
 
+function normalizeClassMatchKey(label) {
+  const clean = String(label || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const dashed = /^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i.test(clean)
+    ? clean.replace(/^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i, (_, rom, sub) => `${rom.toUpperCase()}-${sub.toUpperCase()}`)
+    : clean;
+  return dashed.toLowerCase();
+}
+
+function resolveClassNameAgainstStored(rawClassName, allStoredClasses) {
+  const clean = String(rawClassName || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const targetKey = normalizeClassMatchKey(clean);
+  const found = (allStoredClasses || []).find((c) => normalizeClassMatchKey(c) === targetKey);
+  if (found) return found;
+
+  return /^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i.test(clean)
+    ? clean.replace(/^(VII|VIII|IX|X|XI|XII)\s+([A-Z0-9]+)$/i, (_, rom, sub) => `${rom.toUpperCase()}-${sub.toUpperCase()}`)
+    : clean;
+}
+
+function getClassesForTeacherAndMapel(matchedGtk, selectedMapel, allStoredClasses) {
+  if (!matchedGtk) return allStoredClasses;
+
+  // 1. Cek jika data GTK memiliki daftar assignments: [{ mapel, kelas }]
+  if (Array.isArray(matchedGtk.assignments) && matchedGtk.assignments.length > 0 && selectedMapel) {
+    const targetMapel = String(selectedMapel).trim().toLowerCase();
+    const matchedAssignments = matchedGtk.assignments.filter(
+      (a) => String(a?.mapel || '').trim().toLowerCase() === targetMapel
+    );
+    if (matchedAssignments.length > 0) {
+      const classes = [];
+      matchedAssignments.forEach((a) => {
+        const rawList = Array.isArray(a.kelas)
+          ? a.kelas
+          : String(a.kelas || '').split(/[,;]+/);
+        rawList.forEach((k) => {
+          const resolved = resolveClassNameAgainstStored(k, allStoredClasses);
+          if (resolved && !classes.includes(resolved)) classes.push(resolved);
+        });
+      });
+      if (classes.length > 0) return classes;
+    }
+  }
+
+  // 2. Cek jika data GTK memiliki map pemetaan kelas per mapel
+  const perMapelObj = matchedGtk.mapelClasses || matchedGtk.kelasByMapel;
+  if (perMapelObj && typeof perMapelObj === 'object' && selectedMapel) {
+    const matchedKey = Object.keys(perMapelObj).find(
+      (k) => String(k).trim().toLowerCase() === String(selectedMapel).trim().toLowerCase()
+    );
+    if (matchedKey) {
+      const rawList = Array.isArray(perMapelObj[matchedKey])
+        ? perMapelObj[matchedKey]
+        : String(perMapelObj[matchedKey] || '').split(/[,;]+/);
+      const classes = rawList
+        .map((k) => resolveClassNameAgainstStored(k, allStoredClasses))
+        .filter(Boolean);
+      if (classes.length > 0) return Array.from(new Set(classes));
+    }
+  }
+
+  // 3. Fallback ke daftar kelas umum milik guru di data GTK
+  if (Array.isArray(matchedGtk.kelasList) && matchedGtk.kelasList.length > 0) {
+    const classes = matchedGtk.kelasList
+      .map((k) => resolveClassNameAgainstStored(k, allStoredClasses))
+      .filter(Boolean);
+    if (classes.length > 0) return Array.from(new Set(classes));
+  }
+
+  return allStoredClasses;
+}
+
 function populateHeaderSelectors() {
-  const s = getActiveAdmState();
+  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
   if (!s) return;
 
-  const matchedGtk = getMatchedActiveGtkRecord();
+  const matchedGtk = typeof getMatchedActiveGtkRecord === 'function' ? getMatchedActiveGtkRecord() : null;
   if (matchedGtk) {
     if ((!s.teacher?.nip || s.teacher.nip === '-') && matchedGtk.nip && matchedGtk.nip !== '-') {
       s.teacher.nip = matchedGtk.nip;
@@ -1337,61 +1410,93 @@ function populateHeaderSelectors() {
     taSelect.value = s.tahunAjaran;
   }
 
-  const kelasSelect = document.getElementById('select-kelas');
-  const mapelSelect = document.getElementById('select-mapel');
+  const kelasSelect =
+    document.getElementById('select-kelas') ||
+    document.getElementById('header-kelas-select') ||
+    document.querySelector('select[data-role="kelas"]');
+  const mapelSelect =
+    document.getElementById('select-mapel') ||
+    document.getElementById('header-mapel-select') ||
+    document.querySelector('select[data-role="mapel"]');
 
   const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
-  const allStoredClasses = Array.from(new Set([
-    ...Object.keys(bukuIndukMap || {}),
-    ...Object.keys(s.studentsByClass || {})
-  ].map((k) => String(k || '').trim()).filter((k) => k && k !== 'Kelas IX-A')));
+  const allStoredClasses = Array.from(
+    new Set(
+      [
+        ...Object.keys(bukuIndukMap || {}),
+        ...Object.keys(s.studentsByClass || {})
+      ]
+        .map((k) => String(k || '').replace(/\s+/g, ' ').trim())
+        .filter((k) => k && k !== 'Kelas IX-A')
+    )
+  );
 
-  // Jika guru ditemukan di data GTK KOSP dan punya daftar kelas ampu, pakai daftar kelas ampu tersebut
-  const gtkClasses = Array.isArray(matchedGtk?.kelasList)
-    ? matchedGtk.kelasList.map((k) => String(k || '').trim()).filter(Boolean)
+  // Kumpulkan daftar mapel dari assignments, mapelList GTK, atau state aktif
+  const assignmentMapels = Array.isArray(matchedGtk?.assignments)
+    ? matchedGtk.assignments.map((a) => String(a?.mapel || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
     : [];
-
-  let kelasList = gtkClasses.length > 0 ? gtkClasses : allStoredClasses;
-  if (kelasList.length === 0) {
-    kelasList = [s.selectedKelas || 'IX-A'];
-  }
-
-  // Pastikan kelas yang terpilih valid di dalam kelasList
-  if (!kelasList.includes(s.selectedKelas)) {
-    s.selectedKelas = kelasList[0];
-  }
-
-  if (kelasSelect) {
-    kelasSelect.innerHTML =
-      `<option value="">Pilih Kelas</option>` +
-      kelasList.map((k) => `<option value="${escapeHtml(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
-  }
-
-  // Prioritaskan mapel dari GTK KOSP jika ada
   const gtkMapels = Array.isArray(matchedGtk?.mapelList)
-    ? matchedGtk.mapelList.map((m) => String(m || '').trim()).filter(Boolean)
+    ? matchedGtk.mapelList.map((m) => String(m || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
     : [];
 
-  const mapelList = gtkMapels.length > 0
-    ? gtkMapels
-    : Array.from(new Set([
-        ...(Array.isArray(s.mapelList) ? s.mapelList : []),
-        s.selectedMapel,
-        'Informatika',
-        'PJOK'
-      ].map((m) => String(m || '').trim()).filter(Boolean)));
+  const combinedGtkMapels = Array.from(new Set([...assignmentMapels, ...gtkMapels]));
+  const mapelList = combinedGtkMapels.length > 0
+    ? combinedGtkMapels
+    : Array.from(
+        new Set(
+          [
+            ...(Array.isArray(s.mapelList) ? s.mapelList : []),
+            s.selectedMapel,
+            'Informatika',
+            'PJOK'
+          ]
+            .map((m) => String(m || '').replace(/\s+/g, ' ').trim())
+            .filter(Boolean)
+        )
+      );
 
   s.mapelList = mapelList;
   if (!mapelList.includes(s.selectedMapel)) {
-    s.selectedMapel = mapelList[0];
+    s.selectedMapel = mapelList[0] || 'Informatika';
   }
 
   if (mapelSelect) {
     mapelSelect.innerHTML =
       `<option value="">Pilih Mapel</option>` +
-      mapelList.map((m) => `<option value="${escapeHtml(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
+      mapelList
+        .map(
+          (m) =>
+            `<option value="${escapeHtml(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`
+        )
+        .join('');
+  }
+
+  let kelasList = getClassesForTeacherAndMapel(matchedGtk, s.selectedMapel, allStoredClasses);
+  if (kelasList.length === 0) {
+    kelasList = [s.selectedKelas || 'IX-A'];
+  }
+
+  const resolvedSelected = resolveClassNameAgainstStored(s.selectedKelas, kelasList);
+  s.selectedKelas = kelasList.includes(resolvedSelected) ? resolvedSelected : kelasList[0];
+
+  if (kelasSelect) {
+    kelasSelect.innerHTML =
+      `<option value="">Pilih Kelas</option>` +
+      kelasList
+        .map(
+          (k) =>
+            `<option value="${escapeHtml(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`
+        )
+        .join('');
   }
 }
+
+Object.assign(window, {
+  normalizeClassMatchKey,
+  resolveClassNameAgainstStored,
+  getClassesForTeacherAndMapel,
+  populateHeaderSelectors
+});
     
     function openManageStudentsModal() {
       const s = getActiveAdmState();
