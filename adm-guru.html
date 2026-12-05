@@ -113,135 +113,197 @@
   <!-- TOP HEADER & FILTER KONTEKS KELAS / MAPEL                             -->
   <!-- ===================================================================== -->
   <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <!-- Baris Atas: Brand & Identitas Guru -->
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3 border-b border-slate-100">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-          <img
-            src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
-            alt="Logo SMP Plus An Nuur"
-            class="w-9 h-9 object-contain"
-            onerror="this.style.display='none'"
-          />
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900 tracking-tight">SMP PLUS AN NUUR</h1>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Administrasi Mengajar Guru
-            </span>
-          </div>
-          <p class="text-xs text-slate-500">Jurnal Agenda Harian, Kehadiran Per Pertemuan &amp; Daftar Nilai Formatif/Sumatif</p>
-        </div>
-      </div>
-
-      <!-- Identitas Guru & Tahun Pelajaran + Aksi Header -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="openTeacherProfileModal()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition group">
-          <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">
-            <i class="fa-solid fa-user-tie"></i>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Baris Atas: Brand & Identitas Guru -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+            <img
+              src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
+              alt="Logo SMP Plus An Nuur"
+              class="w-9 h-9 object-contain"
+              onerror="this.style.display='none'"
+            />
           </div>
           <div>
-            <div id="header-guru-nama" class="text-xs font-bold text-slate-900 group-hover:text-emerald-700">Idas Mukodas, S.Pd.</div>
-            <div id="header-guru-nip" class="text-[10px] text-slate-500">NIP/NIY: -</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900 tracking-tight">SMP PLUS AN NUUR</h1>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Administrasi Mengajar Guru
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">Jurnal Agenda Harian, Kehadiran Per Pertemuan &amp; Daftar Nilai Formatif/Sumatif</p>
           </div>
-          <i class="fa-solid fa-pen text-[10px] text-slate-400 ml-1"></i>
-        </button>
-
-        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-          <label for="select-tahun-ajaran" class="text-[11px] font-semibold text-slate-500 mr-1.5">TA:</label>
-          <select id="select-tahun-ajaran" onchange="changeTahunAjaran(this.value)" class="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer">
-            <option value="2026/2027">2026/2027</option>
-            <option value="2027/2028">2027/2028</option>
-            <option value="2025/2026">2025/2026</option>
-          </select>
         </div>
 
-        <a id="btn-kembali-kosp" href="./kurgen.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
-          <i class="fa-solid fa-arrow-left"></i>
-          <span>Kembali ke KOSP</span>
-        </a>
+        <!-- Identitas Guru & Tahun Pelajaran + Aksi Header -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openTeacherProfileModal()"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition group"
+          >
+            <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">
+              <i class="fa-solid fa-user-tie"></i>
+            </div>
+            <div>
+              <div id="header-guru-nama" class="text-xs font-bold text-slate-900 group-hover:text-emerald-700">Idas Mukodas, S.Pd.</div>
+              <div id="header-guru-nip" class="text-[10px] text-slate-500">NIP/NIY: -</div>
+            </div>
+            <i class="fa-solid fa-pen text-[10px] text-slate-400 ml-1"></i>
+          </button>
 
-        <button type="button" onclick="printReportDirectly()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition">
-          <i class="fa-solid fa-print"></i>
-          <span>Cetak / Print</span>
-        </button>
+          <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+            <label for="select-tahun-ajaran" class="text-[11px] font-semibold text-slate-500 mr-1.5">TA:</label>
+            <select
+              id="select-tahun-ajaran"
+              onchange="changeTahunAjaran(this.value)"
+              class="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+            >
+              <option value="2026/2027">2026/2027</option>
+              <option value="2027/2028">2027/2028</option>
+              <option value="2025/2026">2025/2026</option>
+            </select>
+          </div>
 
+          <a
+            id="btn-kembali-kosp"
+            href="./kurgen.html"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Kembali ke KOSP</span>
+          </a>
+
+          <button
+            type="button"
+            onclick="printReportDirectly()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition"
+          >
+            <i class="fa-solid fa-print"></i>
+            <span>Cetak / Print</span>
+          </button>
+
+          <button
+            type="button"
+            id="btnLogout"
+            onclick="handleHeaderLogout()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Baris Filter Kelas & Mapel -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-1.5">
+            <label for="select-kelas" class="text-xs font-semibold text-emerald-800 mr-2">
+              <i class="fa-solid fa-users-rectangle mr-1"></i>Kelas:
+            </label>
+            <select
+              id="select-kelas"
+              onchange="handleFilterChange()"
+              class="bg-transparent text-xs sm:text-sm font-bold text-emerald-950 focus:outline-none cursor-pointer pr-1"
+            >
+              <!-- Diisi via JS -->
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onclick="openKelasModal('add')"
+            title="Tambah Kelas Baru"
+            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-plus text-indigo-600"></i> Kelas
+          </button>
+          <button
+            type="button"
+            onclick="openKelasModal('edit')"
+            title="Edit Nama Kelas Aktif"
+            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-pen text-amber-600"></i>
+          </button>
+          <button
+            type="button"
+            onclick="deleteSelectedKelas()"
+            title="Hapus Kelas Aktif"
+            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-trash"></i>
+          </button>
+
+          <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+            <label for="select-mapel" class="text-xs font-semibold text-slate-600 mr-2">
+              <i class="fa-solid fa-book mr-1 text-emerald-600"></i>Mapel:
+            </label>
+            <select
+              id="select-mapel"
+              onchange="handleFilterChange()"
+              class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer pr-1"
+            >
+              <!-- Diisi via JS -->
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onclick="openAddMapelModal()"
+            title="Tambah Mata Pelajaran Baru"
+            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-plus text-emerald-600"></i> Mapel
+          </button>
+
+          <button
+            type="button"
+            onclick="openStudentManagerModal()"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
+          >
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Kelola Siswa Kelas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs Navigasi -->
+      <nav class="flex space-x-1 overflow-x-auto" aria-label="Tabs">
         <button
           type="button"
-          id="btnLogout"
-          onclick="if (typeof window.logoutUser === 'function') { Promise.resolve(window.logoutUser()).finally(() => { window.location.href = './login.html'; }); } else { window.location.href = './login.html'; }"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold transition"
+          onclick="switchTab('jurnal')"
+          id="tab-btn-jurnal"
+          class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition"
         >
-          <i class="fa-solid fa-right-from-bracket"></i>
-          <span>Keluar</span>
+          <i class="fa-solid fa-book-open"></i>
+          <span>1. Jurnal Mengajar</span>
+          <span id="badge-count-jurnal" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">0</span>
         </button>
-      </div>
+        <button
+          type="button"
+          onclick="switchTab('nilai')"
+          id="tab-btn-nilai"
+          class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition"
+        >
+          <i class="fa-solid fa-table-cells"></i>
+          <span>2. Daftar Nilai</span>
+        </button>
+        <button
+          type="button"
+          onclick="switchTab('cetak')"
+          id="tab-btn-cetak"
+          class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition"
+        >
+          <i class="fa-solid fa-file-contract"></i>
+          <span>3. Pratinjau Cetak</span>
+        </button>
+      </nav>
     </div>
-
-    <!-- Baris Filter Kelas & Mapel -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 gap-3">
-      <!-- Filter Kelas, Mata Pelajaran & Kelola Siswa -->
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-1.5">
-          <label for="select-kelas" class="text-xs font-semibold text-emerald-800 mr-2">
-            <i class="fa-solid fa-users-rectangle mr-1"></i>Kelas:
-          </label>
-          <select id="select-kelas" onchange="handleFilterChange()" class="bg-transparent text-xs sm:text-sm font-bold text-emerald-950 focus:outline-none cursor-pointer pr-1">
-            <!-- Diisi via JS -->
-          </select>
-        </div>
-
-        <button type="button" onclick="openKelasModal('add')" title="Tambah Kelas Baru" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition">
-          <i class="fa-solid fa-plus text-indigo-600"></i> Kelas
-        </button>
-        <button type="button" onclick="openKelasModal('edit')" title="Edit Nama Kelas Aktif" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
-          <i class="fa-solid fa-pen text-amber-600"></i>
-        </button>
-        <button type="button" onclick="deleteSelectedKelas()" title="Hapus Kelas Aktif" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-semibold transition">
-          <i class="fa-solid fa-trash"></i>
-        </button>
-
-        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-          <label for="select-mapel" class="text-xs font-semibold text-slate-600 mr-2">
-            <i class="fa-solid fa-book mr-1 text-emerald-600"></i>Mapel:
-          </label>
-          <select id="select-mapel" onchange="handleFilterChange()" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer pr-1">
-            <!-- Diisi via JS -->
-          </select>
-        </div>
-
-        <button type="button" onclick="openAddMapelModal()" title="Tambah Mata Pelajaran Baru" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition">
-          <i class="fa-solid fa-plus text-emerald-600"></i> Mapel
-        </button>
-
-        <button type="button" onclick="openStudentManagerModal()" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
-          <i class="fa-solid fa-user-plus"></i>
-          <span>Kelola Siswa Kelas</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Tabs Navigasi -->
-    <nav class="flex space-x-1 overflow-x-auto" aria-label="Tabs">
-      <button type="button" onclick="switchTab('jurnal')" id="tab-btn-jurnal" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
-        <i class="fa-solid fa-book-open"></i>
-        <span>1. Jurnal Mengajar</span>
-        <span id="badge-count-jurnal" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">0</span>
-      </button>
-      <button type="button" onclick="switchTab('nilai')" id="tab-btn-nilai" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
-        <i class="fa-solid fa-table-cells"></i>
-        <span>2. Daftar Nilai</span>
-      </button>
-      <button type="button" onclick="switchTab('cetak')" id="tab-btn-cetak" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap transition">
-        <i class="fa-solid fa-file-contract"></i>
-        <span>3. Pratinjau Cetak</span>
-      </button>
-    </nav>
-  </div>
-</header>
-
+  </header>
+  
   <!-- ===================================================================== -->
   <!-- MAIN CONTENT CONTAINER                                                -->
   <!-- ===================================================================== -->
@@ -265,7 +327,12 @@
                 </h2>
                 <p class="text-xs text-slate-500">Isi agenda pembelajaran dan tandai kehadiran siswa di panel sebelah kanan.</p>
               </div>
-              <button type="button" id="btn-cancel-edit-jurnal" onclick="resetJurnalForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+              <button
+                type="button"
+                id="btn-cancel-edit-jurnal"
+                onclick="resetJurnalForm()"
+                class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition"
+              >
                 Batal Edit
               </button>
             </div>
@@ -276,26 +343,56 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label for="jurnal-tanggal" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mengajar</label>
-                  <input type="date" id="jurnal-tanggal" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
+                  <input
+                    type="date"
+                    id="jurnal-tanggal"
+                    required
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                  />
                 </div>
                 <div>
                   <label for="jurnal-pertemuan" class="block text-xs font-semibold text-slate-700 mb-1">Pertemuan Ke-</label>
-                  <input type="number" min="1" id="jurnal-pertemuan" required placeholder="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
+                  <input
+                    type="number"
+                    min="1"
+                    id="jurnal-pertemuan"
+                    required
+                    placeholder="1"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                  />
                 </div>
                 <div>
                   <label for="jurnal-jam" class="block text-xs font-semibold text-slate-700 mb-1">Jam Pelajaran Ke-</label>
-                  <input type="text" id="jurnal-jam" required placeholder="Contoh: 1 - 2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
+                  <input
+                    type="text"
+                    id="jurnal-jam"
+                    required
+                    placeholder="Contoh: 1 - 2"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                  />
                 </div>
               </div>
 
               <div>
                 <label for="jurnal-materi" class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pembelajaran (TP) / Materi Pokok</label>
-                <input type="text" id="jurnal-materi" required placeholder="Contoh: Memahami konsep berpikir komputasional dan algoritma dasar" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
+                <input
+                  type="text"
+                  id="jurnal-materi"
+                  required
+                  placeholder="Contoh: Memahami konsep berpikir komputasional dan algoritma dasar"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                />
               </div>
 
               <div>
                 <label for="jurnal-kegiatan" class="block text-xs font-semibold text-slate-700 mb-1">Kegiatan / Metode Pembelajaran</label>
-                <textarea id="jurnal-kegiatan" rows="3" required placeholder="Contoh: Diskusi kelompok, praktik menyusun flowchart sederhana, dan presentasi hasil kerja siswa." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"></textarea>
+                <textarea
+                  id="jurnal-kegiatan"
+                  rows="3"
+                  required
+                  placeholder="Contoh: Diskusi kelompok, praktik menyusun flowchart sederhana, dan presentasi hasil kerja siswa."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                ></textarea>
               </div>
 
               <!-- Ringkasan Kehadiran Otomatis dari Checklist -->
@@ -332,11 +429,20 @@
 
               <div>
                 <label for="jurnal-catatan" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Kejadian / Tindak Lanjut</label>
-                <input type="text" id="jurnal-catatan" placeholder="Contoh: Siswa antusias; 1 siswa izin mengikuti lomba tingkat kabupaten" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none" />
+                <input
+                  type="text"
+                  id="jurnal-catatan"
+                  placeholder="Contoh: Siswa antusias; 1 siswa izin mengikuti lomba tingkat kabupaten"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                />
               </div>
 
               <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
-                <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition">
+                <button
+                  type="submit"
+                  id="btn-submit-jurnal"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition"
+                >
                   <i class="fa-solid fa-floppy-disk"></i>
                   <span id="btn-submit-jurnal-text">Simpan Jurnal &amp; Kehadiran</span>
                 </button>
@@ -356,7 +462,11 @@
                 </h3>
                 <p class="text-[11px] text-slate-500">Klik H / S / I / A untuk masing-masing siswa.</p>
               </div>
-              <button type="button" onclick="markAllPresent()" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-bold transition whitespace-nowrap">
+              <button
+                type="button"
+                onclick="markAllPresent()"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-bold transition whitespace-nowrap"
+              >
                 <i class="fa-solid fa-check-double mr-1"></i>Hadir Semua
               </button>
             </div>
@@ -403,7 +513,7 @@
 
     </section>
 
-    <!-- =================================================================== -->
+   <!-- =================================================================== -->
     <!-- TAB 2: DAFTAR NILAI FORMATIF & SUMATIF PER KELAS                    -->
     <!-- =================================================================== -->
     <section id="panel-nilai" class="tab-panel hidden space-y-6">
@@ -416,62 +526,113 @@
           <div class="flex flex-wrap items-center gap-3">
             <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl px-3 py-2">
               <label for="input-kktp" class="block text-[10px] font-bold uppercase text-emerald-800">KKTP (Ketuntasan)</label>
-              <input type="number" id="input-kktp" min="0" max="100" value="75" onchange="updateGradeSettings()" class="w-16 mt-0.5 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-sm font-extrabold text-emerald-950 text-center focus:outline-none" />
+              <input
+                type="number"
+                id="input-kktp"
+                min="0"
+                max="100"
+                value="75"
+                onchange="updateGradeSettings()"
+                class="w-16 mt-0.5 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-sm font-extrabold text-emerald-950 text-center focus:outline-none"
+              />
             </div>
 
-            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2.5">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap items-center gap-2.5">
               <div>
                 <label for="bobot-formatif" class="block text-[10px] font-bold uppercase text-slate-500">Bobot Formatif (%)</label>
-                <input type="number" id="bobot-formatif" min="0" max="100" value="40" onchange="updateGradeSettings()" class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center" />
+                <input
+                  type="number"
+                  id="bobot-formatif"
+                  min="0"
+                  max="100"
+                  value="40"
+                  onchange="updateGradeSettings()"
+                  class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center"
+                />
               </div>
               <span class="text-slate-400 font-bold pt-3">+</span>
               <div>
                 <label for="bobot-slm" class="block text-[10px] font-bold uppercase text-slate-500">Bobot SLM (%)</label>
-                <input type="number" id="bobot-slm" min="0" max="100" value="30" onchange="updateGradeSettings()" class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center" />
+                <input
+                  type="number"
+                  id="bobot-slm"
+                  min="0"
+                  max="100"
+                  value="30"
+                  onchange="updateGradeSettings()"
+                  class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center"
+                />
               </div>
               <span class="text-slate-400 font-bold pt-3">+</span>
               <div>
                 <label for="bobot-sas" class="block text-[10px] font-bold uppercase text-slate-500">Bobot SAS (%)</label>
-                <input type="number" id="bobot-sas" min="0" max="100" value="30" onchange="updateGradeSettings()" class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center" />
+                <input
+                  type="number"
+                  id="bobot-sas"
+                  min="0"
+                  max="100"
+                  value="30"
+                  onchange="updateGradeSettings()"
+                  class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center"
+                />
               </div>
-             <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-  <label for="bobot-kehadiran" class="block text-[10px] font-bold uppercase text-slate-500">Bobot Kehadiran (%)</label>
-  <input type="number" id="bobot-kehadiran" min="0" max="100" value="10" onchange="updateGradeSettings()" class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center" />
-</div>
+              <span class="text-slate-400 font-bold pt-3">+</span>
+              <div>
+                <label for="bobot-kehadiran" class="block text-[10px] font-bold uppercase text-slate-500">Bobot Kehadiran (%)</label>
+                <input
+                  type="number"
+                  id="bobot-kehadiran"
+                  min="0"
+                  max="100"
+                  value="0"
+                  onchange="updateGradeSettings()"
+                  class="w-16 mt-0.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-900 text-center"
+                />
+              </div>
               <div class="pl-1 pt-3">
                 <span id="bobot-total-badge" class="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800">Total: 100%</span>
               </div>
             </div>
           </div>
 
-          <!-- Tombol Kelola Siswa & Export CSV -->
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-  <button
-    type="button"
-    onclick="downloadBukuIndukJsonTemplate()"
-    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200"
-  >
-    Template JSON
-  </button>
-  <button
-    type="button"
-    onclick="exportBukuIndukJson()"
-    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
-  >
-    Ekspor JSON
-  </button>
-  <label
-    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer"
-  >
-    Impor JSON
-    <input
-      type="file"
-      accept=".json,application/json"
-      class="hidden"
-      onchange="if (this.files && this.files[0]) { importBukuIndukJsonFile(this.files[0], true); this.value = ''; }"
-    />
-  </label>
-</div>
+          <!-- Tombol Buku Induk JSON & Export CSV -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="downloadBukuIndukJsonTemplate()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"
+            >
+              Template JSON
+            </button>
+            <button
+              type="button"
+              onclick="exportBukuIndukJson()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+            >
+              Ekspor JSON
+            </button>
+            <label
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer transition"
+            >
+              Impor JSON
+              <input
+                type="file"
+                accept=".json,application/json"
+                class="hidden"
+                onchange="if (this.files && this.files[0]) { importBukuIndukJsonFile(this.files[0], true); this.value = ''; }"
+              />
+            </label>
+            <button
+              type="button"
+              onclick="exportGradesToCSV()"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition"
+            >
+              Ekspor CSV Nilai
+            </button>
+          </div>
+
+        </div>
+      </div>
 
       <!-- Tabel Input Nilai Interaktif -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -522,7 +683,7 @@
       </div>
 
     </section>
-
+    
     <!-- =================================================================== -->
     <!-- TAB 3: PRATINJAU CETAK DOKUMEN RESMI (A4 READY)                     -->
     <!-- =================================================================== -->
