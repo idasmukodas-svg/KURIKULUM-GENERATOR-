@@ -1451,6 +1451,7 @@ window.ensureClassStudents = ensureClassStudents;
       renderJurnalHistory();
       showToast('Entri jurnal dihapus.');
     }
+    const BUKU_INDUK_SISWA_KEY = "trihira_buku_induk_siswa_v1";
 
     // =========================================================================
     // HELPER STATE AMAN (TEACHER, MAPEL, & NILAI SISWA)
@@ -2689,7 +2690,7 @@ window.ensureClassStudents = ensureClassStudents;
     }
 
     Object.assign(window, {
-      BUKU_INDUK_SISWA_KEY,
+      const BUKU_INDUK_SISWA_KEY = "trihira_buku_induk_siswa_v1";
       readBukuIndukStudentsMap,
       writeBukuIndukStudentsMap,
       getBukuIndukStudentsByClass,
