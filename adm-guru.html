@@ -1296,72 +1296,103 @@
       showToast(`Kelas "${targetClass}" telah dihapus.`, 'info');
     }
 
-    function populateHeaderSelectors() {
-      const s = getActiveAdmState();
-      if (!s) return;
+   function getMatchedActiveGtkRecord() {
+  const s = getActiveAdmState();
+  const activeName = s?.teacher?.nama || '';
+  const gtkList = typeof readGtkFromSharedSync === 'function' ? readGtkFromSharedSync() : [];
+  if (!Array.isArray(gtkList) || gtkList.length === 0) return null;
 
-      const guruNamaEl = document.getElementById('header-guru-nama');
-      const guruNipEl = document.getElementById('header-guru-nip');
-      if (guruNamaEl && s.teacher?.nama) guruNamaEl.textContent = s.teacher.nama;
-      if (guruNipEl) guruNipEl.textContent = `NIP/NIY: ${s.teacher?.nip || '-'}`;
+  return gtkList.find((g) =>
+    typeof isTeacherNameMatch === 'function'
+      ? isTeacherNameMatch(activeName, g.nama)
+      : String(g.nama || '').trim().toLowerCase() === String(activeName).trim().toLowerCase()
+  ) || null;
+}
 
-      const taSelect = document.getElementById('select-tahun-ajaran');
-      if (taSelect && s.tahunAjaran) {
-        const exists = Array.from(taSelect.options).some((o) => o.value === s.tahunAjaran);
-        if (!exists) {
-          const opt = document.createElement('option');
-          opt.value = s.tahunAjaran;
-          opt.textContent = s.tahunAjaran;
-          taSelect.appendChild(opt);
-        }
-        taSelect.value = s.tahunAjaran;
-      }
+function populateHeaderSelectors() {
+  const s = getActiveAdmState();
+  if (!s) return;
 
-      const kelasSelect =
-        document.getElementById('select-kelas') ||
-        document.getElementById('header-kelas-select') ||
-        document.querySelector('select[data-role="kelas"]');
-      const mapelSelect =
-        document.getElementById('select-mapel') ||
-        document.getElementById('header-mapel-select') ||
-        document.querySelector('select[data-role="mapel"]');
+  const matchedGtk = getMatchedActiveGtkRecord();
+  if (matchedGtk) {
+    if ((!s.teacher?.nip || s.teacher.nip === '-') && matchedGtk.nip && matchedGtk.nip !== '-') {
+      s.teacher.nip = matchedGtk.nip;
+    }
+  }
 
-      const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
-      const kelasList = Array.from(new Set([
-        ...Object.keys(bukuIndukMap || {}),
-        ...Object.keys(s.studentsByClass || {}),
-        s.selectedKelas,
-        'Kelas IX-A'
-      ].map((k) => String(k || '').trim()).filter(Boolean)));
+  const guruNamaEl = document.getElementById('header-guru-nama');
+  const guruNipEl = document.getElementById('header-guru-nip');
+  if (guruNamaEl && s.teacher?.nama) guruNamaEl.textContent = s.teacher.nama;
+  if (guruNipEl) guruNipEl.textContent = `NIP/NIY: ${s.teacher?.nip || '-'}`;
 
-      if (kelasSelect) {
-        const currentKelas = s.selectedKelas || kelasSelect.value || kelasList[0] || '';
-        kelasSelect.innerHTML =
-          `<option value="">Pilih Kelas</option>` +
-          kelasList.map((k) => `<option value="${escapeHtml(k)}" ${k === currentKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
-        if (currentKelas) s.selectedKelas = currentKelas;
-      }
+  const taSelect = document.getElementById('select-tahun-ajaran');
+  if (taSelect && s.tahunAjaran) {
+    const exists = Array.from(taSelect.options).some((o) => o.value === s.tahunAjaran);
+    if (!exists) {
+      const opt = document.createElement('option');
+      opt.value = s.tahunAjaran;
+      opt.textContent = s.tahunAjaran;
+      taSelect.appendChild(opt);
+    }
+    taSelect.value = s.tahunAjaran;
+  }
 
-      const mapelList = Array.from(new Set([
+  const kelasSelect = document.getElementById('select-kelas');
+  const mapelSelect = document.getElementById('select-mapel');
+
+  const bukuIndukMap = typeof readBukuIndukStudentsMap === 'function' ? readBukuIndukStudentsMap() : {};
+  const allStoredClasses = Array.from(new Set([
+    ...Object.keys(bukuIndukMap || {}),
+    ...Object.keys(s.studentsByClass || {})
+  ].map((k) => String(k || '').trim()).filter((k) => k && k !== 'Kelas IX-A')));
+
+  // Jika guru ditemukan di data GTK KOSP dan punya daftar kelas ampu, pakai daftar kelas ampu tersebut
+  const gtkClasses = Array.isArray(matchedGtk?.kelasList)
+    ? matchedGtk.kelasList.map((k) => String(k || '').trim()).filter(Boolean)
+    : [];
+
+  let kelasList = gtkClasses.length > 0 ? gtkClasses : allStoredClasses;
+  if (kelasList.length === 0) {
+    kelasList = [s.selectedKelas || 'IX-A'];
+  }
+
+  // Pastikan kelas yang terpilih valid di dalam kelasList
+  if (!kelasList.includes(s.selectedKelas)) {
+    s.selectedKelas = kelasList[0];
+  }
+
+  if (kelasSelect) {
+    kelasSelect.innerHTML =
+      `<option value="">Pilih Kelas</option>` +
+      kelasList.map((k) => `<option value="${escapeHtml(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
+  }
+
+  // Prioritaskan mapel dari GTK KOSP jika ada
+  const gtkMapels = Array.isArray(matchedGtk?.mapelList)
+    ? matchedGtk.mapelList.map((m) => String(m || '').trim()).filter(Boolean)
+    : [];
+
+  const mapelList = gtkMapels.length > 0
+    ? gtkMapels
+    : Array.from(new Set([
         ...(Array.isArray(s.mapelList) ? s.mapelList : []),
         s.selectedMapel,
         'Informatika',
-        'PJOK',
-        ...Object.keys(s.grades || {}).map((key) => String(key).split('__')[2] || ''),
-        ...Object.keys(s.journals || {}).map((key) => String(key).split('__')[2] || '')
+        'PJOK'
       ].map((m) => String(m || '').trim()).filter(Boolean)));
 
-      s.mapelList = mapelList;
+  s.mapelList = mapelList;
+  if (!mapelList.includes(s.selectedMapel)) {
+    s.selectedMapel = mapelList[0];
+  }
 
-      if (mapelSelect) {
-        const currentMapel = s.selectedMapel || mapelSelect.value || mapelList[0] || '';
-        mapelSelect.innerHTML =
-          `<option value="">Pilih Mapel</option>` +
-          mapelList.map((m) => `<option value="${escapeHtml(m)}" ${m === currentMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
-        if (currentMapel) s.selectedMapel = currentMapel;
-      }
-    }
-
+  if (mapelSelect) {
+    mapelSelect.innerHTML =
+      `<option value="">Pilih Mapel</option>` +
+      mapelList.map((m) => `<option value="${escapeHtml(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('');
+  }
+}
+    
     function openManageStudentsModal() {
       const s = getActiveAdmState();
       const labelEl = document.getElementById('modal-students-kelas');
