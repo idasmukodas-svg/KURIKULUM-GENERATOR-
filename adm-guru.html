@@ -1042,37 +1042,59 @@ function getStudentsForSelectedClass(kelasName = null) {
     }
   }
 
-  if (typeof getBukuIndukStudentsByClass === 'function') {
+ if (typeof getBukuIndukStudentsByClass === 'function') {
     const bukuIndukList = getBukuIndukStudentsByClass(targetKelas);
     if (Array.isArray(bukuIndukList) && bukuIndukList.length > 0) {
-      if (s) s.studentsByClass[targetKelas] = bukuIndukList;
+      if (s) {
+        if (!s.studentsByClass || typeof s.studentsByClass !== 'object') {
+          s.studentsByClass = {};
+        }
+        s.studentsByClass[targetKelas] = bukuIndukList;
+      }
       return bukuIndukList;
     }
   }
 
-  return s ? s.studentsByClass[targetKelas] : [];
+  return (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas]))
+    ? s.studentsByClass[targetKelas]
+    : [];
 }
 
-    window.ensureClassStudents = ensureClassStudents;
+window.ensureClassStudents = ensureClassStudents;
 
-    function populateHeaderSelectors() {
-      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
-      if (!s) return;
+function populateHeaderSelectors() {
+  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+  if (!s) return;
 
-      const kelasSelect = document.getElementById('filter-kelas') || document.getElementById('select-kelas');
-      const mapelSelect = document.getElementById('filter-mapel') || document.getElementById('select-mapel');
+  const esc = (val) => (typeof escapeHtml === 'function' ? escapeHtml(String(val)) : String(val));
 
-      const classSet = new Set([
-        s.selectedKelas || 'Kelas IX-A',
-        ...Object.keys(s.studentsByClass || {})
-      ]);
+  const kelasSelect = document.getElementById('filter-kelas') || document.getElementById('select-kelas');
+  const mapelSelect = document.getElementById('filter-mapel') || document.getElementById('select-mapel');
 
-      if (kelasSelect) {
-        const classes = Array.from(classSet).filter(Boolean);
-        kelasSelect.innerHTML = classes
-          .map((k) => `<option value="${escapeHtml ? escapeHtml(k) : k}" ${k === s.selectedKelas ? 'selected' : ''}>${escapeHtml ? escapeHtml(k) : k}</option>`)
-          .join('');
-      }
+  const classSet = new Set([
+    s.selectedKelas || 'Kelas IX-A',
+    ...Object.keys((s.studentsByClass && typeof s.studentsByClass === 'object') ? s.studentsByClass : {})
+  ]);
+
+  if (kelasSelect) {
+    const classes = Array.from(classSet).filter(Boolean);
+    kelasSelect.innerHTML = classes
+      .map((k) => `<option value="${esc(k)}" ${k === s.selectedKelas ? 'selected' : ''}>${esc(k)}</option>`)
+      .join('');
+  }
+
+  if (mapelSelect) {
+    const mapelList = Array.isArray(s.mapelList) && s.mapelList.length > 0
+      ? s.mapelList
+      : [s.selectedMapel || 'Informatika'];
+    const uniqueMapel = Array.from(new Set(mapelList.filter(Boolean)));
+    mapelSelect.innerHTML = uniqueMapel
+      .map((m) => `<option value="${esc(m)}" ${m === s.selectedMapel ? 'selected' : ''}>${esc(m)}</option>`)
+      .join('');
+  }
+}
+
+window.populateHeaderSelectors = populateHeaderSelectors;
 
       if (mapelSelect) {
         const mapelList = Array.isArray(s.mapelList) && s.mapelList.length > 0
