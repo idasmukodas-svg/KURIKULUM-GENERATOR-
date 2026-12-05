@@ -2715,7 +2715,7 @@ window.populateHeaderSelectors = populateHeaderSelectors;
       reader.readAsText(file);
     }
 
-    Object.assign(window, {
+  Object.assign(window, {
       BUKU_INDUK_SISWA_KEY,
       readBukuIndukStudentsMap,
       writeBukuIndukStudentsMap,
@@ -2742,16 +2742,16 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     }
 
     function isAdmStateDirty() {
-      const s = getActiveAdmState();
+      const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
       return Boolean(s && s.syncStatus === 'dirty');
     }
 
     window.addEventListener('storage', (event) => {
-      if (event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
+      if (typeof SHARED_KOSP_ADMIN_KEY !== 'undefined' && event.key === SHARED_KOSP_ADMIN_KEY && event.newValue) {
         triggerSafeMarkTeacherChecked();
-        populateHeaderSelectors();
-        renderAll();
-        if (typeof window.onSharedGtkSyncUpdated === 'function') {
+        if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof window.onSharedGtkSyncUpdated === 'function' && typeof readGtkFromSharedSync === 'function') {
           window.onSharedGtkSyncUpdated(readGtkFromSharedSync() || []);
         }
         if (navigator.onLine && isAdmStateDirty()) {
@@ -2767,15 +2767,15 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      ensureTeacherProfile();
-      ensureMapelList();
-      populateHeaderSelectors();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      renderAll();
-      switchTab('jurnal');
-      syncAdmHeaderControls();
+      if (typeof loadState === 'function') loadState();
+      if (typeof ensureTeacherProfile === 'function') ensureTeacherProfile();
+      if (typeof ensureMapelList === 'function') ensureMapelList();
+      if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
+      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+      if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof switchTab === 'function') switchTab('jurnal');
+      if (typeof syncAdmHeaderControls === 'function') syncAdmHeaderControls();
     });
 
     (function keepAdmHeaderSyncReady() {
@@ -2793,7 +2793,7 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     })();
   </script>
 
-  <!-- ===================================================================== -->
+<!-- ===================================================================== -->
   <!-- KONEKSI & SINKRONISASI FIREBASE FIRESTORE                             -->
   <!-- ===================================================================== -->
   <script>
@@ -2810,11 +2810,14 @@ window.populateHeaderSelectors = populateHeaderSelectors;
     let admSyncTimer = null;
 
     function initAdmFirestore() {
-      if (typeof firebase === 'undefined') return null;
+      if (typeof firebase === 'undefined' || typeof firebase.firestore !== 'function') {
+        return null;
+      }
       if (!FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) {
         return null;
       }
-      if (!firebase.apps.length) {
+      const apps = Array.isArray(firebase.apps) ? firebase.apps : [];
+      if (apps.length === 0 && typeof firebase.initializeApp === 'function') {
         firebase.initializeApp(FIREBASE_CONFIG_ANNUUR);
       }
       admDb = firebase.firestore();
@@ -2843,7 +2846,7 @@ window.populateHeaderSelectors = populateHeaderSelectors;
         }
 
         const gtkSnap = await db.collection('sekolah_data').doc('gtk_kosp').get();
-        if (gtkSnap.exists) {
+        if (gtkSnap.exists && typeof SHARED_KOSP_ADMIN_KEY !== 'undefined') {
           const gtkData = gtkSnap.data();
           if (gtkData && Array.isArray(gtkData.gtk)) {
             localStorage.setItem(SHARED_KOSP_ADMIN_KEY, JSON.stringify(gtkData));
@@ -2886,7 +2889,7 @@ window.populateHeaderSelectors = populateHeaderSelectors;
       const runUpload = async () => {
         try {
           const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : window.state;
-          if (!s) return;
+          if (!s || typeof s !== 'object') return;
 
           const docId = getTeacherDocId();
           await db.collection('adm_guru').doc(docId).set({
