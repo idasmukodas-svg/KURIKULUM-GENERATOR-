@@ -1384,20 +1384,17 @@
       }
       return s.mapelList;
     }
-
-    function getStudentScoreEntry(bundle, st) {
-      const scores = bundle && bundle.scores && typeof bundle.scores === 'object' ? bundle.scores : {};
-      if (st && st.id !== undefined && scores[st.id] && typeof scores[st.id] === 'object') {
-        return scores[st.id];
-      }
-      const targetNisn = String(st?.nisn || st?.nis || '').trim();
-      const targetNama = String(st?.nama || '').trim().toLowerCase();
-      const matchedKey = Object.keys(scores).find((k) => {
-        const kNorm = String(k).trim().toLowerCase();
-        return (targetNisn && kNorm === targetNisn.toLowerCase()) || (targetNama && kNorm === targetNama);
-      });
-      return matchedKey ? scores[matchedKey] : null;
-    }
+function openManageStudentsModal() {
+  if (typeof renderManageStudentsList === "function") {
+    renderManageStudentsList();
+  }
+  const modal = document.getElementById("manageStudentsModal"); // ganti dengan ID modal asli di HTML
+  if (modal) {
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+}
+window.openManageStudentsModal = openManageStudentsModal;
 
     // =========================================================================
     // TAB 2: DAFTAR NILAI FORMATIF & SUMATIF PER KELAS
