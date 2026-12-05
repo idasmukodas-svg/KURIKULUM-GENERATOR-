@@ -561,7 +561,7 @@
         <h3 id="gtk-modal-title" class="font-display font-bold text-base">Tambah Data GTK</h3>
         <button type="button" onclick="closeModal('gtk-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="p-6 space-y-3">
+          <div class="p-6 space-y-3">
         <input type="hidden" id="gtk-edit-index" value="-1" />
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
@@ -576,6 +576,20 @@
             <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran Diampu</label>
             <input type="text" id="gtk-mapel" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
           </div>
+           <!-- Blok Mapel Kedua / Tambahan di Modal GTK -->
+<div class="mt-3 pt-3 border-t border-slate-200 space-y-2">
+  <div class="flex items-center justify-between">
+    <span class="text-xs font-bold text-slate-700">Mapel Tambahan &amp; Kelas Ampuannya (Opsional)</span>
+    <button
+      type="button"
+      onclick="addGtkExtraMapelRow()"
+      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+    >
+      + Tambah Mapel
+    </button>
+  </div>
+  <div id="gtk-extra-mapel-container" class="space-y-2"></div>
+</div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas / Rombel Ampuan</label>
             <input type="text" id="gtk-kelas" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
@@ -690,7 +704,83 @@
       '{{rombel_7}}', '{{rombel_8}}', '{{rombel_9}}',
       '{{tabel_struktur_kurikulum}}', '{{tabel_gtk}}', '{{tabel_kalender}}'
     ];
+function addGtkExtraMapelRow(mapelVal = '', kelasVal = '') {
+  const container = document.getElementById('gtk-extra-mapel-container');
+  if (!container) return;
 
+  const row = document.createElement('div');
+  row.className = 'gtk-extra-mapel-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
+  row.innerHTML = `
+    <input
+      type="text"
+      data-role="extra-mapel"
+      value="${escapeHtml(mapelVal || '')}"
+      placeholder="Mapel ke-2 (cth: PJOK)"
+      class="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+    />
+    <input
+      type="text"
+      data-role="extra-kelas"
+      value="${escapeHtml(kelasVal || '')}"
+      placeholder="Kelas ampuannya (cth: VII-A, VII-B)"
+      class="sm:col-span-6 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+    />
+    <button
+      type="button"
+      onclick="this.closest('.gtk-extra-mapel-row')?.remove()"
+      title="Hapus baris mapel"
+      class="sm:col-span-1 py-1.5 text-rose-600 hover:text-rose-800 text-xs font-bold"
+    >
+      &times;
+    </button>
+  `;
+  container.appendChild(row);
+}
+
+function splitTokensClean(val) {
+  if (Array.isArray(val)) {
+    return val.map((v) => String(v || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  }
+  return String(val || '')
+    .split(/[,;]+/)
+    .map((v) => v.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function buildGtkMultiMapelPayload(primaryMapelRaw, primaryKelasRaw) {
+  const assignments = [];
+  const primaryMapels = splitTokensClean(primaryMapelRaw);
+  const primaryClasses = splitTokensClean(primaryKelasRaw);
+
+  primaryMapels.forEach((m) => {
+    assignments.push({ mapel: m, kelas: [...primaryClasses] });
+  });
+
+  document.querySelectorAll('#gtk-extra-mapel-container .gtk-extra-mapel-row').forEach((row) => {
+    const mList = splitTokensClean(row.querySelector('[data-role="extra-mapel"]')?.value || '');
+    const kList = splitTokensClean(row.querySelector('[data-role="extra-kelas"]')?.value || '');
+    mList.forEach((m) => {
+      assignments.push({ mapel: m, kelas: [...kList] });
+    });
+  });
+
+  const mapelList = Array.from(new Set(assignments.map((a) => a.mapel)));
+  const kelasList = Array.from(new Set(assignments.flatMap((a) => a.kelas)));
+
+  return {
+    assignments,
+    mapel: mapelList,
+    kelas: kelasList,
+    mapelList,
+    kelasList
+  };
+}
+
+Object.assign(window, {
+  addGtkExtraMapelRow,
+  splitTokensClean,
+  buildGtkMultiMapelPayload
+});
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
