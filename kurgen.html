@@ -1,3 +1,833 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KurGen — Generator Dokumen 1 KOSP Otomatis</title>
+  <link rel="icon" type="image/png" href="./LOGO%20SMP%20PLUS%20AN-NUUR.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .a4-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 2rem auto;
+      padding: 20mm 20mm 20mm 25mm;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      color: #111827;
+      font-family: 'Times New Roman', Times, serif;
+      line-height: 1.6;
+      font-size: 12pt;
+    }
+
+    .a4-sheet h1, .a4-sheet h2, .a4-sheet h3 {
+      font-family: 'Times New Roman', Times, serif;
+    }
+
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 10.5pt;
+    }
+
+    .doc-table th, .doc-table td {
+      border: 1px solid #1f2937;
+      padding: 6px 8px;
+      vertical-align: top;
+    }
+
+    .doc-table th {
+      background-color: #f3f4f6;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+      }
+      .a4-sheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+        padding: 15mm 15mm 15mm 20mm !important;
+      }
+      .page-break {
+        page-break-before: always !important;
+        break-before: page !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- TOP NAVBAR -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-md shadow-indigo-200">
+              <i class="fa-solid fa-book-open-reader text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="font-display font-bold text-lg text-slate-900 tracking-tight">KurGen KOSP</h1>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Wakasek Kurikulum</span>
+              </div>
+              <p class="text-xs text-slate-500">Generator Dokumen 1 KOSP &amp; Administrasi Tahunan</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 shadow-inner">
+            <label for="year-selector" class="text-xs font-semibold text-slate-500 mr-2">
+              <i class="fa-regular fa-calendar-check text-indigo-600 mr-1"></i>Tahun Pelajaran:
+            </label>
+            <select id="year-selector" onchange="handleYearChange(this.value)" class="bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer pr-2"></select>
+          </div>
+
+          <button type="button" onclick="openCloneModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i class="fa-solid fa-clone"></i>
+            <span>Clone Tahun Baru</span>
+          </button>
+
+          <a id="btn-mode-guru" href="./adm-guru.html" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <span>Mode Guru</span>
+          </a>
+
+          <div class="flex items-center gap-2 border-l border-slate-200 pl-2.5 ml-1">
+            <span id="userNama" class="text-xs font-semibold text-slate-700">Memuat...</span>
+            <span id="userRole" class="text-[10px] uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">...</span>
+            <button id="btnLogout" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex space-x-1 overflow-x-auto pt-1 -mb-px" aria-label="Tabs">
+        <button type="button" onclick="switchTab('master')" id="tab-btn-master" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
+          <i class="fa-solid fa-database"></i>
+          <span>1. Master Data &amp; GTK</span>
+        </button>
+        <button type="button" onclick="switchTab('editor')" id="tab-btn-editor" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
+          <i class="fa-solid fa-pen-to-square"></i>
+          <span>2. Editor Bab KOSP</span>
+          <span id="review-counter-badge" class="hidden ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">0</span>
+        </button>
+        <button type="button" onclick="switchTab('preview')" id="tab-btn-preview" class="tab-btn group inline-flex items-center gap-2 px-4 py-3 border-b-2 font-semibold text-sm whitespace-nowrap transition">
+          <i class="fa-solid fa-file-lines"></i>
+          <span>3. Pratinjau &amp; Cetak Dokumen 1</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="status-banner" class="no-print mb-6 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div id="banner-icon" class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-circle-check text-lg"></i>
+        </div>
+        <div>
+          <h2 id="banner-title" class="text-sm font-bold text-slate-900">Tahun Pelajaran 2026/2027 Aktif</h2>
+          <p id="banner-desc" class="text-xs text-slate-600">Seluruh data tersimpan otomatis dan tersinkronisasi dengan Admin Guru.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+          <i class="fa-solid fa-users text-indigo-600 mr-1"></i>Total Siswa: <strong id="stat-total-siswa">0</strong>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+          <i class="fa-solid fa-chalkboard-user text-indigo-600 mr-1"></i>Total GTK: <strong id="stat-total-gtk">0</strong>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+          <i class="fa-solid fa-clock text-indigo-600 mr-1"></i>Total JP: <strong id="stat-total-jp">0</strong>
+        </span>
+      </div>
+    </div>
+
+    <!-- TAB 1: MASTER DATA & GTK -->
+    <section id="tab-master" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-school text-indigo-600"></i>
+              Identitas Satuan Pendidikan, Pejabat &amp; Data Rombel
+            </h3>
+            <p class="text-xs text-slate-500">Data ini otomatis mengisi Halaman Sampul, Lembar Pengesahan, dan variabel narasi di semua bab.</p>
+          </div>
+          <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full self-start sm:self-center">
+            <i class="fa-solid fa-bolt mr-1"></i>Auto-Sync ke KOSP
+          </span>
+        </div>
+
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Satuan Pendidikan</label>
+            <input type="text" data-field="nama_sekolah" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">NPSN</label>
+            <input type="text" data-field="npsn" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota &amp; Provinsi</label>
+            <input type="text" data-field="kabupaten" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Sekolah</label>
+            <input type="text" data-field="alamat" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Penetapan Dokumen</label>
+            <input type="text" data-field="tanggal_penetapan" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Sekolah</label>
+            <input type="text" data-field="nama_kepsek" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">NIP / NIY Kepala Sekolah</label>
+            <input type="text" data-field="nip_kepsek" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Ketua Komite Sekolah</label>
+            <input type="text" data-field="nama_komite" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Wakasek Bidang Kurikulum</label>
+            <input type="text" data-field="nama_wakasek" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">NIP / NIY Wakasek Kurikulum</label>
+            <input type="text" data-field="nip_wakasek" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pengawas Pembina (Opsional)</label>
+            <input type="text" data-field="nama_pengawas" oninput="updateIdentity(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+          </div>
+
+          <div class="lg:col-span-3 pt-2 border-t border-slate-100">
+            <p class="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wider">Data Rombongan Belajar &amp; Peserta Didik</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Siswa Kelas VII</label>
+                <input type="number" min="0" data-field="siswa_7" oninput="updateIdentity(this)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900" />
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Siswa Kelas VIII</label>
+                <input type="number" min="0" data-field="siswa_8" oninput="updateIdentity(this)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900" />
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Siswa Kelas IX</label>
+                <input type="number" min="0" data-field="siswa_9" oninput="updateIdentity(this)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900" />
+              </div>
+              <div class="bg-indigo-50/60 p-3 rounded-xl border border-indigo-200">
+                <label class="block text-[11px] font-semibold text-indigo-800 mb-1">Rombel Kelas VII</label>
+                <input type="number" min="0" data-field="rombel_7" oninput="updateIdentity(this)" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-sm font-bold text-indigo-950" />
+              </div>
+              <div class="bg-indigo-50/60 p-3 rounded-xl border border-indigo-200">
+                <label class="block text-[11px] font-semibold text-indigo-800 mb-1">Rombel Kelas VIII</label>
+                <input type="number" min="0" data-field="rombel_8" oninput="updateIdentity(this)" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-sm font-bold text-indigo-950" />
+              </div>
+              <div class="bg-indigo-50/60 p-3 rounded-xl border border-indigo-200">
+                <label class="block text-[11px] font-semibold text-indigo-800 mb-1">Rombel Kelas IX</label>
+                <input type="number" min="0" data-field="rombel_9" oninput="updateIdentity(this)" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-sm font-bold text-indigo-950" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master GTK -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-chalkboard-user text-indigo-600"></i>
+              Master GTK &amp; Pembagian Beban Mengajar
+            </h3>
+            <p class="text-xs text-slate-500">Otomatis tersinkron ke Admin Guru dan menjadi tabel pada Bab III KOSP.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportGtkExcel()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>Export Excel</span>
+            </button>
+
+            <button type="button" onclick="triggerGtkExcelImport()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-file-import"></i>
+              <span>Import Excel</span>
+            </button>
+
+            <button type="button" onclick="exportFullJson()" title="Backup semua data tahun ajaran (.json)" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-download"></i>
+              <span>JSON</span>
+            </button>
+
+            <button type="button" onclick="triggerJsonImport()" title="Restore backup data (.json)" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-upload"></i>
+              <span>Restore</span>
+            </button>
+
+            <input type="file" id="gtk-excel-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleGtkExcelImport(event)" />
+            <input type="file" id="kurgen-json-input" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)" />
+
+            <button type="button" onclick="syncCheckedFromAdminGuru()" class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+              <i class="fa-solid fa-square-check"></i>
+              <span>Tarik Ceklis Admin Guru</span>
+            </button>
+
+            <button type="button" onclick="openGtkModal()" class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>Tambah GTK / Tugas</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3 px-4 w-12 text-center">No</th>
+                <th class="py-3 px-4">Nama Pendidik &amp; NIP/NIY</th>
+                <th class="py-3 px-4">Mata Pelajaran</th>
+                <th class="py-3 px-4">Kelas Ampuan</th>
+                <th class="py-3 px-4">Tugas Tambahan</th>
+                <th class="py-3 px-4 text-center">JP/Minggu</th>
+                <th class="py-3 px-4 text-center w-24 no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="gtk-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tfoot>
+              <tr class="bg-indigo-50/60 font-bold text-slate-900 border-t border-slate-200">
+                <td colspan="5" class="py-3 px-4 text-right text-xs uppercase tracking-wider">Total Jam Pelajaran (JP) Keseluruhan:</td>
+                <td id="gtk-total-jp-cell" class="py-3 px-4 text-center text-indigo-700 text-base">0 JP</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Struktur Kurikulum -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-table-list text-indigo-600"></i>
+              Struktur Kurikulum (Alokasi Waktu Intrakurikuler &amp; Kokurikuler/P5)
+            </h3>
+            <p class="text-xs text-slate-500">Atur beban belajar per mata pelajaran per minggu (JP) untuk Kelas VII, VIII, dan IX.</p>
+          </div>
+          <button type="button" onclick="openStrukturModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tambah Mata Pelajaran</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3 px-4 w-12 text-center">No</th>
+                <th class="py-3 px-4">Mata Pelajaran</th>
+                <th class="py-3 px-4 text-center">Kelompok</th>
+                <th class="py-3 px-4 text-center">Kls VII (Intra / P5)</th>
+                <th class="py-3 px-4 text-center">Kls VIII (Intra / P5)</th>
+                <th class="py-3 px-4 text-center">Kls IX (Intra / P5)</th>
+                <th class="py-3 px-4 text-center w-24">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="struktur-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kalender Pendidikan -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-regular fa-calendar-days text-indigo-600"></i>
+              Kalender Pendidikan Satuan Pendidikan
+            </h3>
+            <p class="text-xs text-slate-500">Agenda akademik tahunan yang otomatis dirender di Bab III.</p>
+          </div>
+          <button type="button" onclick="openKalenderModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition self-start sm:self-center">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tambah Agenda Kalender</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3 px-4 w-12 text-center">No</th>
+                <th class="py-3 px-4">Waktu / Tanggal Pelaksanaan</th>
+                <th class="py-3 px-4">Uraian Kegiatan Akademik</th>
+                <th class="py-3 px-4">Semester / Keterangan</th>
+                <th class="py-3 px-4 text-center w-24">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="kalender-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EDITOR BAB KOSP -->
+    <section id="tab-editor" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="font-display font-bold text-sm text-slate-900 mb-1">Struktur Bab Dokumen 1 KOSP</h3>
+            <p class="text-xs text-slate-500 mb-4">Pilih bab untuk menyunting narasi. Bab berlabel <span class="text-amber-700 font-semibold">Dinamis</span> wajib ditinjau saat pergantian tahun ajaran.</p>
+            <div id="chapter-list" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-indigo-50/70 rounded-2xl border border-indigo-200 p-4">
+            <h4 class="text-xs font-bold text-indigo-950 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+              Variabel Tabel &amp; Identitas
+            </h4>
+            <p class="text-[11px] text-indigo-800 mb-3">Klik tag di bawah untuk menyisipkan ke posisi kursor di editor teks:</p>
+            <div class="flex flex-wrap gap-1.5" id="variable-chips"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span id="editor-chapter-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+                  <span id="editor-review-status" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+                </div>
+                <h3 id="editor-chapter-title" class="font-display font-bold text-lg text-slate-900 mt-1">Bab I</h3>
+              </div>
+              <button type="button" id="btn-mark-reviewed" onclick="toggleChapterReviewed()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                <i class="fa-solid fa-check-double"></i>
+                <span>Tandai Sudah Direview</span>
+              </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Bab</label>
+                <input type="text" id="editor-title-input" oninput="updateChapterTitle(this.value)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-700">Konten Narasi &amp; Variabel Tabel</label>
+                  <span class="text-[11px] text-slate-400">Gunakan baris kosong untuk paragraf baru</span>
+                </div>
+                <textarea id="editor-content-textarea" rows="16" oninput="updateChapterContent(this.value)" class="w-full rounded-xl border border-slate-300 p-4 text-sm leading-relaxed font-sans focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"></textarea>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
+                <span><i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-1"></i>Perubahan otomatis tersimpan.</span>
+                <button type="button" onclick="switchTab('preview')" class="text-indigo-600 hover:text-indigo-800 font-semibold inline-flex items-center gap-1">
+                  <span>Lihat Hasil di Pratinjau</span>
+                  <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRATINJAU & CETAK DOKUMEN 1 -->
+    <section id="tab-preview" class="tab-panel hidden">
+      <div class="no-print mb-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="font-display font-bold text-base text-slate-900">Pratinjau Dokumen 1 KOSP (Siap Cetak A4)</h3>
+          <p class="text-xs text-slate-500">Seluruh variabel sekolah, tabel GTK, struktur kurikulum, dan kalender pendidikan digabungkan otomatis.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="downloadAsWord()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i class="fa-solid fa-file-word"></i>
+            <span>Download Word (.doc)</span>
+          </button>
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i class="fa-solid fa-print"></i>
+            <span>Cetak / Simpan PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="print-area">
+        <div id="document-render-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODALS -->
+  <div id="clone-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2"><i class="fa-solid fa-clone"></i>Clone Tahun Pelajaran Baru</h3>
+        <button type="button" onclick="closeModal('clone-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">Menduplikasi seluruh Master Data, GTK, Struktur Kurikulum, Kalender, dan Narasi Bab ke tahun pelajaran baru.</p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Salin Data Dari Tahun Pelajaran</label>
+          <select id="clone-source-year" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-slate-50 focus:border-indigo-500 outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Pelajaran Target</label>
+          <input type="text" id="clone-target-year" placeholder="Contoh: 2027/2028" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('clone-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Batal</button>
+          <button type="button" onclick="executeCloneYear()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">Duplikasi Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gtk-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <h3 id="gtk-modal-title" class="font-display font-bold text-base">Tambah Data GTK</h3>
+        <button type="button" onclick="closeModal('gtk-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-3">
+        <input type="hidden" id="gtk-edit-index" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
+          <input type="text" id="gtk-nama" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">NIP / NIY / NUPTK</label>
+          <input type="text" id="gtk-nip" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran Diampu</label>
+            <input type="text" id="gtk-mapel" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas / Rombel Ampuan</label>
+            <input type="text" id="gtk-kelas" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+        <div class="pt-1 border-t border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Mapel Tambahan &amp; Kelas Ampuannya (Opsional)</span>
+            <button
+              type="button"
+              onclick="addGtkExtraMapelRow()"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+            >
+              + Tambah Mapel
+            </button>
+          </div>
+          <div id="gtk-extra-mapel-container" class="space-y-2"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tugas Tambahan</label>
+            <input type="text" id="gtk-tugas" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Total JP / Minggu</label>
+            <input type="number" min="0" id="gtk-jp" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('gtk-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="saveGtk()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Data GTK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="struktur-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <h3 id="struktur-modal-title" class="font-display font-bold text-base">Tambah Mata Pelajaran</h3>
+        <button type="button" onclick="closeModal('struktur-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-3">
+        <input type="hidden" id="struktur-edit-index" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Mata Pelajaran</label>
+          <input type="text" id="struktur-mapel" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelompok Mata Pelajaran</label>
+          <select id="struktur-kelompok" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none">
+            <option value="Wajib">Mata Pelajaran Wajib</option>
+            <option value="Pilihan">Mata Pelajaran Pilihan</option>
+            <option value="Muatan Lokal">Muatan Lokal</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-3 gap-3 pt-1">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-bold text-slate-700 mb-1.5 text-center">Kelas VII</p>
+            <label class="block text-[10px] text-slate-500">Intra (JP)</label>
+            <input type="number" min="0" id="struktur-intra-7" value="2" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs mb-1.5" />
+            <label class="block text-[10px] text-slate-500">Kokurikuler/P5</label>
+            <input type="number" min="0" id="struktur-p5-7" value="1" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-bold text-slate-700 mb-1.5 text-center">Kelas VIII</p>
+            <label class="block text-[10px] text-slate-500">Intra (JP)</label>
+            <input type="number" min="0" id="struktur-intra-8" value="2" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs mb-1.5" />
+            <label class="block text-[10px] text-slate-500">Kokurikuler/P5</label>
+            <input type="number" min="0" id="struktur-p5-8" value="1" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <p class="text-[11px] font-bold text-slate-700 mb-1.5 text-center">Kelas IX</p>
+            <label class="block text-[10px] text-slate-500">Intra (JP)</label>
+            <input type="number" min="0" id="struktur-intra-9" value="2" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs mb-1.5" />
+            <label class="block text-[10px] text-slate-500">Kokurikuler/P5</label>
+            <input type="number" min="0" id="struktur-p5-9" value="1" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('struktur-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="saveStruktur()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Struktur</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="kalender-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <h3 id="kalender-modal-title" class="font-display font-bold text-base">Tambah Agenda Kalender Pendidikan</h3>
+        <button type="button" onclick="closeModal('kalender-modal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-3">
+        <input type="hidden" id="kalender-edit-index" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal / Rentang Waktu</label>
+          <input type="text" id="kalender-waktu" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Uraian Kegiatan Akademik</label>
+          <input type="text" id="kalender-kegiatan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Semester / Keterangan</label>
+          <input type="text" id="kalender-ket" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 outline-none" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('kalender-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="button" onclick="saveKalender()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Agenda</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SCRIPT -->
+  <script>
+    const KURGEN_STORAGE_KEY = "kurgen_kosp_v1_data";
+    const SHARED_KOSP_ADMIN_KEY = "trihira_kosp_adm_sync_v1";
+
+    const AVAILABLE_VARIABLES = [
+      '{{tahun_ajaran}}', '{{nama_sekolah}}', '{{npsn}}', '{{alamat}}',
+      '{{kabupaten}}', '{{nama_kepsek}}', '{{nama_wakasek}}', '{{nama_komite}}',
+      '{{nama_pengawas}}', '{{total_siswa}}', '{{total_rombel}}',
+      '{{rombel_7}}', '{{rombel_8}}', '{{rombel_9}}',
+      '{{tabel_struktur_kurikulum}}', '{{tabel_gtk}}', '{{tabel_kalender}}'
+    ];
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeText(val) {
+      return String(val ?? '').trim();
+    }
+
+    function normalizeContextText(val) {
+      return String(val ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/^kelas\s+/i, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function normalizeKurgenState(stateObj) {
+      if (!stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj)) {
+        return null;
+      }
+      const years =
+        stateObj.years && typeof stateObj.years === 'object' && !Array.isArray(stateObj.years)
+          ? stateObj.years
+          : {};
+      const cleanYear = normalizeText(stateObj.activeYear);
+      const activeYear = cleanYear || Object.keys(years)[0] || '2026/2027';
+      const rawStatus = normalizeText(stateObj.syncStatus).toLowerCase();
+      const syncStatus = rawStatus === 'dirty' ? 'dirty' : 'synced';
+
+      return {
+        ...stateObj,
+        activeYear,
+        years,
+        syncStatus
+      };
+    }
+
+    function addGtkExtraMapelRow(mapelVal = '', kelasVal = '') {
+      const container = document.getElementById('gtk-extra-mapel-container');
+      if (!container) return;
+
+      const row = document.createElement('div');
+      row.className = 'gtk-extra-mapel-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
+      row.innerHTML = `
+        <input
+          type="text"
+          data-role="extra-mapel"
+          value="${escapeHtml(mapelVal || '')}"
+          placeholder="Mapel ke-2 (cth: PJOK)"
+          class="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+        />
+        <input
+          type="text"
+          data-role="extra-kelas"
+          value="${escapeHtml(kelasVal || '')}"
+          placeholder="Kelas ampuannya (cth: VII-A, VII-B)"
+          class="sm:col-span-6 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+        />
+        <button
+          type="button"
+          onclick="this.closest('.gtk-extra-mapel-row')?.remove()"
+          title="Hapus baris mapel"
+          class="sm:col-span-1 py-1.5 text-rose-600 hover:text-rose-800 text-xs font-bold"
+        >
+          &times;
+        </button>
+      `;
+      container.appendChild(row);
+    }
+
+    function splitTokensClean(val) {
+      if (Array.isArray(val)) {
+        return val.map((v) => String(v || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      }
+      return String(val || '')
+        .split(/[,;]+/)
+        .map((v) => v.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+
+    function buildGtkMultiMapelPayload(primaryMapelRaw, primaryKelasRaw) {
+      const assignments = [];
+      const mapelClasses = {};
+
+      const primaryMapels = splitTokensClean(primaryMapelRaw);
+      const primaryClasses = splitTokensClean(primaryKelasRaw);
+
+      primaryMapels.forEach((m) => {
+        assignments.push({ mapel: m, kelas: [...primaryClasses] });
+        mapelClasses[m] = Array.from(new Set([...(mapelClasses[m] || []), ...primaryClasses]));
+      });
+
+      document.querySelectorAll('#gtk-extra-mapel-container .gtk-extra-mapel-row').forEach((row) => {
+        const mList = splitTokensClean(row.querySelector('[data-role="extra-mapel"]')?.value || '');
+        const kList = splitTokensClean(row.querySelector('[data-role="extra-kelas"]')?.value || '');
+        mList.forEach((m) => {
+          assignments.push({ mapel: m, kelas: [...kList] });
+          mapelClasses[m] = Array.from(new Set([...(mapelClasses[m] || []), ...kList]));
+        });
+      });
+
+      const mapelList = Array.from(new Set(assignments.map((a) => a.mapel)));
+      const kelasList = Array.from(new Set(assignments.flatMap((a) => a.kelas)));
+
+      return {
+        assignments,
+        mapelClasses,
+        mapel: mapelList,
+        kelas: kelasList,
+        mapelList,
+        kelasList
+      };
+    }
+
+    Object.assign(window, {
+      addGtkExtraMapelRow,
+      splitTokensClean,
+      buildGtkMultiMapelPayload
+    });
+
 function getDefaultAppData() {
       return {
         activeYear: '2026/2027',
