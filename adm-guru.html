@@ -1093,16 +1093,16 @@ function populateHeaderSelectors() {
 }
 
 Object.assign(window, {
-  getStudentsForSelectedClass,
-  ensureClassStudents,
-  populateHeaderSelectors,
-  openManageStudentsModal,
-  renderModalStudentList,
-  addSingleStudent,
-  importBulkStudents,
-  removeStudentFromClass,
-  openTeacherProfileModal,
-  saveTeacherProfile
+  getStudentsForSelectedClass: typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass : window.getStudentsForSelectedClass,
+  ensureClassStudents: typeof ensureClassStudents === 'function' ? ensureClassStudents : window.ensureClassStudents,
+  populateHeaderSelectors: typeof populateHeaderSelectors === 'function' ? populateHeaderSelectors : window.populateHeaderSelectors,
+  openManageStudentsModal: typeof openManageStudentsModal === 'function' ? openManageStudentsModal : window.openManageStudentsModal,
+  renderModalStudentList: typeof renderModalStudentList === 'function' ? renderModalStudentList : window.renderModalStudentList,
+  addSingleStudent: typeof addSingleStudent === 'function' ? addSingleStudent : window.addSingleStudent,
+  importBulkStudents: typeof importBulkStudents === 'function' ? importBulkStudents : window.importBulkStudents,
+  removeStudentFromClass: typeof removeStudentFromClass === 'function' ? removeStudentFromClass : window.removeStudentFromClass,
+  openTeacherProfileModal: typeof openTeacherProfileModal === 'function' ? openTeacherProfileModal : window.openTeacherProfileModal,
+  saveTeacherProfile: typeof saveTeacherProfile === 'function' ? saveTeacherProfile : window.saveTeacherProfile
 });
   </script>
 
@@ -1115,6 +1115,7 @@ Object.assign(window, {
         ? SHARED_KOSP_ADMIN_KEY
         : 'trihira_kosp_adm_sync_v1';
     }
+  </script>
     
     // =========================================================================
     // TAB 1: JURNAL MENGAJAR & CHECKLIST KEHADIRAN
