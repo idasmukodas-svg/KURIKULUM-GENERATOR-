@@ -1013,7 +1013,22 @@
       closeModal('modal-teacher');
       showToast('Identitas guru & pengesahan berhasil disimpan.');
     }
+function getStudentsForSelectedClass(kelasName = null) {
+  const s = typeof getActiveAdmState === 'function' ? getActiveAdmState() : null;
+  const targetKelas = String(kelasName || s?.selectedKelas || 'Kelas IX-A').trim();
 
+  if (typeof ensureClassStudents === 'function') {
+    const list = ensureClassStudents(targetKelas);
+    if (Array.isArray(list)) return list;
+  }
+
+  if (s && s.studentsByClass && Array.isArray(s.studentsByClass[targetKelas])) {
+    return s.studentsByClass[targetKelas];
+  }
+
+  return [];
+}
+window.getStudentsForSelectedClass = getStudentsForSelectedClass;
     Object.assign(window, {
       getStudentsForSelectedClass,
       ensureClassStudents,
