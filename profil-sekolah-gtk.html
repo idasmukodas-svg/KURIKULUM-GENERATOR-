@@ -30,7 +30,7 @@
   </script>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
-  
+
   <!-- Toast Notifikasi -->
   <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
@@ -226,7 +226,7 @@
               type="text"
               id="school-kepsek"
               required
-              placeholder="Nama Lengkap & Gelar Kepala Sekolah"
+              placeholder="Nama Lengkap &amp; Gelar Kepala Sekolah"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500"
             />
           </div>
@@ -264,7 +264,7 @@
       </form>
     </section>
 
-<!-- =================================================================== -->
+    <!-- =================================================================== -->
     <!-- BAGIAN 2: MANAJEMEN DATA GURU & TENAGA KEPENDIDIKAN (GTK)           -->
     <!-- =================================================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -398,7 +398,7 @@
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
                   <th class="py-2.5 px-3 w-10 text-center">Aktif</th>
                   <th class="py-2.5 px-3">Nama Guru &amp; NIP</th>
-                  <th class="py-2.5 px-3">Mapel &amp; Kelas</th>
+                  <th class="py-2.5 px-3">Mapel &amp; Kelas Terkunci</th>
                   <th class="py-2.5 px-3 text-center w-14">JP</th>
                   <th class="py-2.5 px-3 text-center w-20">Aksi</th>
                 </tr>
@@ -447,6 +447,7 @@
     };
 
     let gtkList = [];
+    let gtkAssignmentsDraft = [{ mapel: '', kelasList: [] }];
 
     function showToast(msg, type = 'success') {
       const box = document.getElementById('toast-box');
@@ -479,6 +480,41 @@
         .split(/[,;]+/)
         .map((x) => x.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
+    }
+
+    function normalizeAssignmentsFromGtk(g) {
+      if (Array.isArray(g?.assignments) && g.assignments.length) {
+        const cleaned = g.assignments
+          .map((a) => ({
+            mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+            kelasList: parseTokenList(a.kelasList || a.kelas)
+          }))
+          .filter((a) => a.mapel || a.kelasList.length);
+        if (cleaned.length) return cleaned;
+      }
+
+      const mapelArr = parseTokenList(g?.mapelList || g?.mapel);
+      const kelasArr = parseTokenList(g?.kelasList || g?.kelas);
+      if (!mapelArr.length && !kelasArr.length) {
+        return [{ mapel: '', kelasList: [] }];
+      }
+      if (mapelArr.length === 1) {
+        return [{ mapel: mapelArr[0], kelasList: kelasArr }];
+      }
+      return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
+    }
+
+    function deriveListsFromAssignments(assignments) {
+      const cleanAssignments = (Array.isArray(assignments) ? assignments : [])
+        .map((a) => ({
+          mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+          kelasList: Array.from(new Set(parseTokenList(a.kelasList || a.kelas)))
+        }))
+        .filter((a) => a.mapel);
+
+      const mapelList = Array.from(new Set(cleanAssignments.map((a) => a.mapel)));
+      const kelasList = Array.from(new Set(cleanAssignments.flatMap((a) => a.kelasList)));
+      return { cleanAssignments, mapelList, kelasList };
     }
 
     function getSchoolDocPrefix() {
@@ -518,17 +554,20 @@
         const shared = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
         if (shared && Array.isArray(shared.gtk)) {
           gtkList = shared.gtk.map((g, idx) => {
-            const mapelList = parseTokenList(g.mapelList || g.mapel);
-            const kelasList = parseTokenList(g.kelasList || g.kelas);
+            const assignments = normalizeAssignmentsFromGtk(g);
+            const { cleanAssignments, mapelList, kelasList } = deriveListsFromAssignments(assignments);
+            const finalMapel = mapelList.length ? mapelList : parseTokenList(g.mapelList || g.mapel);
+            const finalKelas = kelasList.length ? kelasList : parseTokenList(g.kelasList || g.kelas);
             return {
               no: idx + 1,
               id: g.id || `gtk-${idx + 1}`,
               nama: String(g.nama || '').trim(),
               nip: String(g.nip || '-').trim() || '-',
-              mapelList,
-              kelasList,
-              mapel: mapelList.join(', '),
-              kelas: kelasList.join(', '),
+              assignments: cleanAssignments,
+              mapelList: finalMapel,
+              kelasList: finalKelas,
+              mapel: finalMapel.join(', '),
+              kelas: finalKelas.join(', '),
               tugasTambahan: String(g.tugasTambahan || g.tugas || '-').trim() || '-',
               jp: Number(g.jp || 0) || 0,
               checked: g.checked !== false
@@ -545,17 +584,20 @@
       }));
 
       const normalizedGtk = gtkList.map((g, idx) => {
-        const mapelList = parseTokenList(g.mapelList || g.mapel);
-        const kelasList = parseTokenList(g.kelasList || g.kelas);
+        const assignments = normalizeAssignmentsFromGtk(g);
+        const { cleanAssignments, mapelList, kelasList } = deriveListsFromAssignments(assignments);
+        const finalMapel = mapelList.length ? mapelList : parseTokenList(g.mapelList || g.mapel);
+        const finalKelas = kelasList.length ? kelasList : parseTokenList(g.kelasList || g.kelas);
         return {
           no: idx + 1,
           id: g.id || `gtk-${idx + 1}`,
           nama: String(g.nama || '').trim(),
           nip: String(g.nip || '-').trim() || '-',
-          mapelList,
-          kelasList,
-          mapel: mapelList,
-          kelas: kelasList,
+          assignments: cleanAssignments,
+          mapelList: finalMapel,
+          kelasList: finalKelas,
+          mapel: finalMapel,
+          kelas: finalKelas,
           tugasTambahan: String(g.tugasTambahan || '-').trim() || '-',
           jp: Number(g.jp || 0) || 0,
           checked: Boolean(g.checked)
@@ -643,12 +685,26 @@
       }
 
       tbody.innerHTML = filtered.map((g) => {
-        const mapelBadges = parseTokenList(g.mapelList || g.mapel)
-          .map((m) => `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold mr-1 mb-1">${escapeHtml(m)}</span>`)
-          .join('');
-        const kelasBadges = parseTokenList(g.kelasList || g.kelas)
-          .map((k) => `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold mr-1 mb-1">${escapeHtml(k)}</span>`)
-          .join('');
+        const assignments = normalizeAssignmentsFromGtk(g);
+        const hasNamedAssignments = assignments.some((a) => a.mapel);
+
+        const assignmentHtml = hasNamedAssignments
+          ? assignments
+              .filter((a) => a.mapel)
+              .map((a) => {
+                const lockedClasses = parseTokenList(a.kelasList).join(', ') || '-';
+                return `
+                  <div class="mb-1.5 last:mb-0">
+                    <span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">${escapeHtml(a.mapel)}</span>
+                    <span class="text-[11px] text-emerald-800 font-medium ml-1">→ ${escapeHtml(lockedClasses)}</span>
+                  </div>
+                `;
+              })
+              .join('')
+          : `
+              <div>${parseTokenList(g.mapelList || g.mapel).map((m) => `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold mr-1 mb-1">${escapeHtml(m)}</span>`).join('') || '-'}</div>
+              <div class="mt-0.5">${parseTokenList(g.kelasList || g.kelas).map((k) => `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold mr-1 mb-1">${escapeHtml(k)}</span>`).join('') || '-'}</div>
+            `;
 
         return `
           <tr class="hover:bg-slate-50 align-top">
@@ -667,10 +723,7 @@
                 ? `<div class="text-[10px] text-amber-700 font-medium mt-0.5">${escapeHtml(g.tugasTambahan)}</div>`
                 : ''}
             </td>
-            <td class="py-3 px-3">
-              <div>${mapelBadges || '-'}</div>
-              <div class="mt-0.5">${kelasBadges || '-'}</div>
-            </td>
+            <td class="py-3 px-3">${assignmentHtml}</td>
             <td class="py-3 px-3 text-center font-bold text-slate-700">${Number(g.jp || 0)}</td>
             <td class="py-3 px-3 text-center">
               <div class="inline-flex items-center gap-1">
@@ -697,78 +750,101 @@
       }).join('');
     }
 
-    let gtkAssignmentsDraft = [{ mapel: '', kelasList: [] }];
+    function renderAssignmentRows() {
+      const container = document.getElementById('gtk-assignments-container');
+      if (!container) return;
 
-function normalizeAssignmentsFromGtk(g) {
-  if (Array.isArray(g?.assignments) && g.assignments.length) {
-    return g.assignments
-      .map((a) => ({
-        mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
-        kelasList: parseTokenList(a.kelasList || a.kelas)
-      }))
-      .filter((a) => a.mapel || a.kelasList.length);
-  }
-  const mapelArr = parseTokenList(g?.mapelList || g?.mapel);
-  const kelasArr = parseTokenList(g?.kelasList || g?.kelas);
-  if (!mapelArr.length && !kelasArr.length) {
-    return [{ mapel: '', kelasList: [] }];
-  }
-  if (mapelArr.length === 1) {
-    return [{ mapel: mapelArr[0], kelasList: kelasArr }];
-  }
-  return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
-}
+      container.innerHTML = gtkAssignmentsDraft.map((row, idx) => `
+        <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase text-emerald-700">Mapel #${idx + 1}</span>
+            ${gtkAssignmentsDraft.length > 1
+              ? `<button type="button" onclick="removeMapelAssignmentRow(${idx})" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus</button>`
+              : ''}
+          </div>
+          <input
+            type="text"
+            value="${escapeHtml(row.mapel)}"
+            oninput="updateAssignmentMapel(${idx}, this.value)"
+            placeholder="Nama Mapel (cth: INFORMATIKA)"
+            class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
+          />
+          <input
+            type="text"
+            value="${escapeHtml(parseTokenList(row.kelasList).join(', '))}"
+            oninput="updateAssignmentKelas(${idx}, this.value)"
+            placeholder="Kelas terkunci (cth: IX A, IX B, IX C, IX D)"
+            class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+          />
+        </div>
+      `).join('');
+    }
 
-function renderAssignmentRows() {
-  const container = document.getElementById('gtk-assignments-container');
-  if (!container) return;
+    function addMapelAssignmentRow() {
+      gtkAssignmentsDraft.push({ mapel: '', kelasList: [] });
+      renderAssignmentRows();
+    }
 
-  container.innerHTML = gtkAssignmentsDraft.map((row, idx) => `
-    <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[10px] font-bold uppercase text-emerald-700">Mapel #${idx + 1}</span>
-        ${gtkAssignmentsDraft.length > 1
-          ? `<button type="button" onclick="removeMapelAssignmentRow(${idx})" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus</button>`
-          : ''}
-      </div>
-      <input
-        type="text"
-        value="${escapeHtml(row.mapel)}"
-        oninput="updateAssignmentMapel(${idx}, this.value)"
-        placeholder="Nama Mapel (cth: INFORMATIKA)"
-        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
-      />
-      <input
-        type="text"
-        value="${escapeHtml(parseTokenList(row.kelasList).join(', '))}"
-        oninput="updateAssignmentKelas(${idx}, this.value)"
-        placeholder="Kelas terkunci (cth: IX A, IX B, IX C, IX D)"
-        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
-      />
-    </div>
-  `).join('');
-}
+    function removeMapelAssignmentRow(index) {
+      if (gtkAssignmentsDraft.length <= 1) return;
+      gtkAssignmentsDraft.splice(index, 1);
+      renderAssignmentRows();
+    }
 
-function addMapelAssignmentRow() {
-  gtkAssignmentsDraft.push({ mapel: '', kelasList: [] });
-  renderAssignmentRows();
-}
+    function updateAssignmentMapel(index, val) {
+      if (!gtkAssignmentsDraft[index]) return;
+      gtkAssignmentsDraft[index].mapel = val;
+    }
 
-function removeMapelAssignmentRow(index) {
-  if (gtkAssignmentsDraft.length <= 1) return;
-  gtkAssignmentsDraft.splice(index, 1);
-  renderAssignmentRows();
-}
+    function updateAssignmentKelas(index, rawKelas) {
+      if (!gtkAssignmentsDraft[index]) return;
+      gtkAssignmentsDraft[index].kelasList = parseTokenList(rawKelas);
+    }
 
-function updateAssignmentMapel(index, val) {
-  if (!gtkAssignmentsDraft[index]) return;
-  gtkAssignmentsDraft[index].mapel = val;
-}
+    function saveGtkEntry(e) {
+      e.preventDefault();
+      const editId = document.getElementById('gtk-edit-id').value;
+      const nama = document.getElementById('gtk-nama').value.trim();
+      const nip = document.getElementById('gtk-nip').value.trim() || '-';
+      const jp = Number(document.getElementById('gtk-jp').value || 0) || 0;
+      const tugasTambahan = document.getElementById('gtk-tugas').value.trim() || '-';
+      const checked = document.getElementById('gtk-checked').checked;
 
-function updateAssignmentKelas(index, rawKelas) {
-  if (!gtkAssignmentsDraft[index]) return;
-  gtkAssignmentsDraft[index].kelasList = parseTokenList(rawKelas);
-}
+      const { cleanAssignments, mapelList, kelasList } = deriveListsFromAssignments(gtkAssignmentsDraft);
+
+      if (!nama || !cleanAssignments.length || !kelasList.length) {
+        return showToast('Nama guru, minimal 1 mapel, dan daftar kelas ampuan wajib diisi.', 'warning');
+      }
+
+      const entry = {
+        id: editId || `gtk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        nama,
+        nip,
+        jp,
+        assignments: cleanAssignments,
+        mapelList,
+        kelasList,
+        mapel: mapelList.join(', '),
+        kelas: kelasList.join(', '),
+        tugasTambahan,
+        checked
+      };
+
+      if (editId) {
+        const idx = gtkList.findIndex((x) => String(x.id) === String(editId));
+        if (idx >= 0) gtkList[idx] = entry;
+        showToast('Data guru & kunci kelas per mapel diperbarui.');
+      } else {
+        gtkList.push(entry);
+        showToast(`Guru "${nama}" ditambahkan.`);
+      }
+
+      resetGtkForm();
+      saveLocalMasterData();
+      renderGtkTable();
+      syncAllToFirestore(false);
+    }
+
     function startEditGtk(id) {
       const g = gtkList.find((x) => String(x.id) === String(id));
       if (!g) return;
@@ -776,10 +852,10 @@ function updateAssignmentKelas(index, rawKelas) {
       document.getElementById('gtk-nama').value = g.nama;
       document.getElementById('gtk-nip').value = g.nip === '-' ? '' : g.nip;
       document.getElementById('gtk-jp').value = g.jp || '';
-      document.getElementById('gtk-mapel').value = parseTokenList(g.mapelList || g.mapel).join(', ');
-      document.getElementById('gtk-kelas').value = parseTokenList(g.kelasList || g.kelas).join(', ');
       document.getElementById('gtk-tugas').value = g.tugasTambahan === '-' ? '' : g.tugasTambahan;
       document.getElementById('gtk-checked').checked = Boolean(g.checked);
+      gtkAssignmentsDraft = normalizeAssignmentsFromGtk(g);
+      renderAssignmentRows();
       document.getElementById('btn-submit-gtk-text').textContent = 'Perbarui Data Guru';
       document.getElementById('btn-cancel-gtk').classList.remove('hidden');
       document.getElementById('gtk-nama').focus();
@@ -789,6 +865,8 @@ function updateAssignmentKelas(index, rawKelas) {
       document.getElementById('gtk-edit-id').value = '';
       document.getElementById('form-gtk').reset();
       document.getElementById('gtk-checked').checked = true;
+      gtkAssignmentsDraft = [{ mapel: '', kelasList: [] }];
+      renderAssignmentRows();
       document.getElementById('btn-submit-gtk-text').textContent = 'Simpan Data Guru';
       document.getElementById('btn-cancel-gtk').classList.add('hidden');
     }
@@ -813,7 +891,7 @@ function updateAssignmentKelas(index, rawKelas) {
     function exportMasterJson() {
       const payload = {
         source: 'profil-sekolah-gtk',
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         schoolProfile,
         gtk: gtkList
@@ -839,18 +917,21 @@ function updateAssignmentKelas(index, rawKelas) {
           }
           if (Array.isArray(parsed.gtk)) {
             gtkList = parsed.gtk.map((g, idx) => {
-              const mapelList = parseTokenList(g.mapelList || g.mapel);
-              const kelasList = parseTokenList(g.kelasList || g.kelas);
+              const assignments = normalizeAssignmentsFromGtk(g);
+              const { cleanAssignments, mapelList, kelasList } = deriveListsFromAssignments(assignments);
+              const finalMapel = mapelList.length ? mapelList : parseTokenList(g.mapelList || g.mapel);
+              const finalKelas = kelasList.length ? kelasList : parseTokenList(g.kelasList || g.kelas);
               return {
                 no: idx + 1,
                 id: g.id || `gtk-${idx + 1}-${Date.now()}`,
                 nama: String(g.nama || '').trim(),
                 nip: String(g.nip || '-').trim() || '-',
-                mapelList,
-                kelasList,
-                mapel: mapelList.join(', '),
-                kelas: kelasList.join(', '),
-                tugasTambahan: String(g.tugasTambahan || '-').trim() || '-',
+                assignments: cleanAssignments,
+                mapelList: finalMapel,
+                kelasList: finalKelas,
+                mapel: finalMapel.join(', '),
+                kelas: finalKelas.join(', '),
+                tugasTambahan: String(g.tugasTambahan || g.tugas || '-').trim() || '-',
                 jp: Number(g.jp || 0) || 0,
                 checked: g.checked !== false
               };
@@ -885,10 +966,7 @@ function updateAssignmentKelas(index, rawKelas) {
         const gtkSnap = await firestore.collection('sekolah_data').doc(`${prefix}__gtk`).get();
         if (gtkSnap.exists && Array.isArray(gtkSnap.data()?.gtk)) {
           gtkList = gtkSnap.data().gtk;
-        }
-
-        // Fallback baca dokumen lama sekolah_data/gtk_kosp jika dokumen spesifik belum ada
-        if (!gtkSnap.exists) {
+        } else {
           const legacyGtk = await firestore.collection('sekolah_data').doc('gtk_kosp').get();
           if (legacyGtk.exists && Array.isArray(legacyGtk.data()?.gtk)) {
             gtkList = legacyGtk.data().gtk;
@@ -928,7 +1006,6 @@ function updateAssignmentKelas(index, rawKelas) {
             updatedAt: now
           }, { merge: true });
 
-          // Pertahankan kompatibilitas dengan dokumen kolektif gtk_kosp
           await firestore.collection('sekolah_data').doc('gtk_kosp').set({
             ...sharedPayload,
             updatedAt: now
@@ -955,6 +1032,7 @@ function updateAssignmentKelas(index, rawKelas) {
     document.addEventListener('DOMContentLoaded', () => {
       loadLocalMasterData();
       populateSchoolForm();
+      renderAssignmentRows();
       renderGtkTable();
       setTimeout(() => pullFromFirestore(), 250);
     });
