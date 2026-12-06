@@ -13,6 +13,99 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <script>
+    const KURGEN_BUKU_INDUK_KEY = 'trihira_buku_induk_siswa_v1';
+const KURGEN_SHARED_MASTER_KEY = 'trihira_kosp_adm_sync_v1';
+const KURGEN_SCHOOL_PROFILE_KEY = 'trihira_profil_sekolah_v1';
+
+const FIREBASE_CONFIG_KURGEN = {
+  apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
+  authDomain: "kurikulum-generator.firebaseapp.com",
+  projectId: "kurikulum-generator",
+  storageBucket: "kurikulum-generator.firebasestorage.app",
+  messagingSenderId: "429315802355",
+  appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
+};
+
+function getKurgenMasterData() {
+  let profile = {};
+  let gtk = [];
+  let classesMap = {};
+  let waliKelasMap = {};
+
+  try {
+    const sp = JSON.parse(localStorage.getItem(KURGEN_SCHOOL_PROFILE_KEY) || 'null');
+    const shared = JSON.parse(localStorage.getItem(KURGEN_SHARED_MASTER_KEY) || 'null');
+    profile = { ...(shared?.schoolProfile || {}), ...(sp || {}) };
+    if (shared && Array.isArray(shared.gtk)) {
+      gtk = shared.gtk.filter((g) => g && g.nama && g.checked !== false);
+    }
+  } catch (_) {}
+
+  try {
+    const rawSiswa = JSON.parse(localStorage.getItem(KURGEN_BUKU_INDUK_KEY) || 'null');
+    if (rawSiswa && typeof rawSiswa === 'object') {
+      classesMap = rawSiswa.classes && typeof rawSiswa.classes === 'object' ? rawSiswa.classes : {};
+      waliKelasMap = rawSiswa.waliKelas && typeof rawSiswa.waliKelas === 'object' ? rawSiswa.waliKelas : {};
+    }
+  } catch (_) {}
+
+  return { profile, gtk, classesMap, waliKelasMap };
+}
+
+function applyMasterToKospState(targetState) {
+  if (!targetState || typeof targetState !== 'object') return targetState;
+  const { profile, gtk, classesMap, waliKelasMap } = getKurgenMasterData();
+
+  if (profile.namaSekolah) targetState.namaSekolah = profile.namaSekolah;
+  if (profile.npsn) targetState.npsn = profile.npsn;
+  if (profile.yayasan) targetState.yayasan = profile.yayasan;
+  if (profile.alamat) targetState.alamatSekolah = profile.alamat;
+  if (profile.kota) targetState.kotaSekolah = profile.kota;
+  if (profile.kepsekNama) targetState.kepsekNama = profile.kepsekNama;
+  if (profile.kepsekNip) targetState.kepsekNip = profile.kepsekNip;
+  if (profile.tahunAjaran) targetState.tahunAjaran = profile.tahunAjaran;
+  if (profile.semester) targetState.semester = profile.semester;
+  if (profile.logoUrl) targetState.logoUrl = profile.logoUrl;
+
+  if (Array.isArray(gtk) && gtk.length) {
+    targetState.gtk = gtk.map((g, idx) => ({
+      ...g,
+      no: idx + 1
+    }));
+  }
+
+  targetState.masterRombel = Object.keys(classesMap).map((kelasName) => ({
+    kelas: kelasName,
+    waliKelas: waliKelasMap[kelasName] || '-',
+    jumlahSiswa: Array.isArray(classesMap[kelasName]) ? classesMap[kelasName].length : 0
+  }));
+
+  return targetState;
+}
+
+async function pullMasterFromFirestoreForKurgen() {
+  if (typeof firebase === 'undefined' || typeof firebase.firestore !== 'function') return;
+  if (!firebase.apps.length) {
+    firebase.initializeApp(FIREBASE_CONFIG_KURGEN);
+  }
+  const db = firebase.firestore();
+  const { profile } = getKurgenMasterData();
+  const cleanNpsn = String(profile?.npsn || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
+  const prefix = cleanNpsn ? `school_${cleanNpsn}` : 'sekolah_default';
+
+  try {
+    const profSnap = await db.collection('sekolah_data').doc(`${prefix}__profil`).get();
+    if (profSnap.exists) {
+      localStorage.setItem(KURGEN_SCHOOL_PROFILE_KEY, JSON.stringify(profSnap.data()));
+    }
+    const gtkSnap = await db.collection('sekolah_data').doc(`${prefix}__gtk`).get();
+    if (gtkSnap.exists) {
+      localStorage.setItem(KURGEN_SHARED_MASTER_KEY, JSON.stringify(gtkSnap.data()));
+    }
+  } catch (err) {
+    console.warn('Kurgen gagal tarik master Firestore:', err);
+  }
+}
     tailwind.config = {
       theme: {
         extend: {
