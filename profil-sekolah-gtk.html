@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profil Sekolah &amp; Manajemen GTK — Master Data</title>
+  <link rel="icon" type="image/png" href="./LOGO%20SMP%20PLUS%20AN-NUUR.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Firebase App, Auth & Firestore Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER & NAVIGASI ANTAR APLIKASI                                      -->
+  <!-- ===================================================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img
+          id="header-logo-preview"
+          src="./LOGO%20SMP%20PLUS%20AN-NUUR.png"
+          alt="Logo Sekolah"
+          class="w-10 h-10 object-contain shrink-0 rounded-lg border border-slate-100 bg-slate-50 p-1"
+          onerror="this.style.display='none'"
+        />
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900 leading-tight">
+              Profil Sekolah &amp; Manajemen GTK
+            </h1>
+            <span id="cloud-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              Mode Lokal
+            </span>
+          </div>
+          <p id="header-school-subtitle" class="text-xs text-slate-500">
+            Master Identitas Satuan Pendidikan, Kepala Sekolah &amp; Pembagian Tugas Guru
+          </p>
+        </div>
+      </div>
+
+      <!-- Jalur Link Antar Aplikasi -->
+      <nav class="flex flex-wrap items-center gap-2">
+        <a
+          href="./kurgen.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-file-lines"></i>
+          <span>Kurikulum (KOSP)</span>
+        </a>
+        <a
+          href="./buku-induk-siswa.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-address-book"></i>
+          <span>Buku Induk Siswa</span>
+        </a>
+        <a
+          href="./adm-guru.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-book-open"></i>
+          <span>Jurnal &amp; Nilai Guru</span>
+        </a>
+        <button
+          type="button"
+          onclick="syncAllToFirestore(true)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Sync Cloud</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 1: PROFIL SATUAN PENDIDIKAN & KEPALA SEKOLAH (MULTI-SEKOLAH) -->
+    <!-- =================================================================== -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-school text-emerald-600"></i>
+            <span>Identitas Satuan Pendidikan &amp; Kepala Sekolah</span>
+          </h2>
+          <p class="text-xs text-slate-500">Data ini otomatis digunakan sebagai Kop Surat &amp; Lembar Pengesahan di KOSP maupun Jurnal/Nilai Guru.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="exportMasterJson()"
+            class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-download mr-1"></i>Ekspor Master JSON
+          </button>
+          <label class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold cursor-pointer transition">
+            <i class="fa-solid fa-upload mr-1"></i>Impor Master JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              class="hidden"
+              onchange="if (this.files && this.files[0]) { importMasterJson(this.files[0]); this.value = ''; }"
+            />
+          </label>
+        </div>
+      </div>
+
+      <form id="form-school-profile" onsubmit="saveSchoolProfile(event)" class="p-6 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-3">
+            <label for="school-npsn" class="block text-xs font-semibold text-slate-700 mb-1">NPSN / Kode Sekolah *</label>
+            <input
+              type="text"
+              id="school-npsn"
+              required
+              placeholder="Contoh: 20210755"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono font-bold text-slate-900 outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="school-jenjang" class="block text-xs font-semibold text-slate-700 mb-1">Jenjang Pendidikan</label>
+            <select
+              id="school-jenjang"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500"
+            >
+              <option value="SD / MI">SD / MI</option>
+              <option value="SMP / MTs" selected>SMP / MTs</option>
+              <option value="SMA / MA">SMA / MA</option>
+              <option value="SMK">SMK</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="school-ta" class="block text-xs font-semibold text-slate-700 mb-1">Tahun Ajaran Aktif</label>
+            <input
+              type="text"
+              id="school-ta"
+              placeholder="Contoh: 2026/2027"
+              value="2026/2027"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="school-semester" class="block text-xs font-semibold text-slate-700 mb-1">Semester Aktif</label>
+            <select
+              id="school-semester"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500"
+            >
+              <option value="Ganjil">Ganjil (1)</option>
+              <option value="Genap">Genap (2)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-6">
+            <label for="school-yayasan" class="block text-xs font-semibold text-slate-700 mb-1">Nama Yayasan / Dinas / Instansi Pembina</label>
+            <input
+              type="text"
+              id="school-yayasan"
+              placeholder="Contoh: Yayasan Pendidikan Islam ... / Dinas Pendidikan Kab. ..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-6">
+            <label for="school-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Satuan Pendidikan (Sekolah) *</label>
+            <input
+              type="text"
+              id="school-nama"
+              required
+              placeholder="Contoh: SMP Negeri 1 ... / SMP Plus ..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-8">
+            <label for="school-alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Sekolah (Untuk Kop Surat)</label>
+            <input
+              type="text"
+              id="school-alamat"
+              placeholder="Jl. ..., Desa/Kel. ..., Kec. ..., Kab./Kota ..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="school-kota" class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota (Tempat TTD)</label>
+            <input
+              type="text"
+              id="school-kota"
+              placeholder="Contoh: Singaparna / Tasikmalaya"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="school-kepsek" class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Sekolah *</label>
+            <input
+              type="text"
+              id="school-kepsek"
+              required
+              placeholder="Nama Lengkap & Gelar Kepala Sekolah"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="school-kepsek-nip" class="block text-xs font-semibold text-slate-700 mb-1">NIP / NIY / NUPTK Kepala Sekolah</label>
+            <input
+              type="text"
+              id="school-kepsek-nip"
+              placeholder="Contoh: 19780512 200501 1 004 atau -"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="school-logo-url" class="block text-xs font-semibold text-slate-700 mb-1">URL / Path Logo Sekolah</label>
+            <input
+              type="text"
+              id="school-logo-url"
+              placeholder="./LOGO%20SMP%20PLUS%20AN-NUUR.png atau https://..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition"
+          >
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Simpan Profil Sekolah</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 2: MANAJEMEN DATA GURU & TENAGA KEPENDIDIKAN (GTK)           -->
+    <!-- =================================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Form Tambah / Edit Guru -->
+      <div class="lg:col-span-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <h2 id="gtk-form-title" class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-emerald-600"></i>
+              <span>Tambah Data Guru / GTK</span>
+            </h2>
+            <button
+              type="button"
+              id="btn-cancel-gtk"
+              onclick="resetGtkForm()"
+              class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800"
+            >
+              Batal Edit
+            </button>
+          </div>
+
+          <form id="form-gtk" onsubmit="saveGtkEntry(event)" class="p-5 space-y-3.5">
+            <input type="hidden" id="gtk-edit-id" value="" />
+
+            <div>
+              <label for="gtk-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap &amp; Gelar Guru *</label>
+              <input
+                type="text"
+                id="gtk-nama"
+                required
+                placeholder="Contoh: Idas Mukodas, S.Pd."
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="gtk-nip" class="block text-xs font-semibold text-slate-700 mb-1">NIP / NIY / NUPTK</label>
+                <input
+                  type="text"
+                  id="gtk-nip"
+                  placeholder="Contoh: - atau 1990..."
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label for="gtk-jp" class="block text-xs font-semibold text-slate-700 mb-1">Total Beban JP / Minggu</label>
+                <input
+                  type="number"
+                  id="gtk-jp"
+                  min="0"
+                  placeholder="Contoh: 24"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="gtk-mapel" class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran yang Diampu (pisahkan koma) *</label>
+              <input
+                type="text"
+                id="gtk-mapel"
+                required
+                placeholder="Contoh: Informatika, Prakarya, PJOK"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label for="gtk-kelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas / Rombel yang Diajar (pisahkan koma) *</label>
+              <input
+                type="text"
+                id="gtk-kelas"
+                required
+                placeholder="Contoh: VII A, VIII B, IX C"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500"
+              />
+              <p class="text-[10px] text-slate-500 mt-1">
+                Pastikan nama kelas sama dengan yang terdaftar di <strong>Buku Induk Siswa</strong>.
+              </p>
+            </div>
+
+            <div>
+              <label for="gtk-tugas" class="block text-xs font-semibold text-slate-700 mb-1">Tugas Tambahan / Jabatan</label>
+              <input
+                type="text"
+                id="gtk-tugas"
+                placeholder="Contoh: Wali Kelas IX C, Pembina Ekskul, Wakasek Kurikulum"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input type="checkbox" id="gtk-checked" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <label for="gtk-checked" class="text-xs font-medium text-slate-700">Aktif dalam pembagian tugas semester ini</label>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition"
+            >
+              <i class="fa-solid fa-floppy-disk mr-1"></i>
+              <span id="btn-submit-gtk-text">Simpan Data Guru</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar GTK -->
+      <div class="lg:col-span-7">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-sm text-slate-900">
+                Daftar Guru &amp; Pembagian Tugas (<span id="gtk-total-count">0</span> GTK)
+              </h2>
+              <p class="text-xs text-slate-500">Centang guru yang aktif agar otomatis muncul di KOSP &amp; Jurnal/Nilai Guru.</p>
+            </div>
+
+            <div class="relative w-full sm:w-52">
+              <input
+                type="text"
+                id="search-gtk"
+                oninput="renderGtkTable()"
+                placeholder="Cari nama guru / mapel..."
+                class="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+              />
+              <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-2.5 top-2.5"></i>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                  <th class="py-2.5 px-3 w-10 text-center">Aktif</th>
+                  <th class="py-2.5 px-3">Nama Guru &amp; NIP</th>
+                  <th class="py-2.5 px-3">Mapel &amp; Kelas</th>
+                  <th class="py-2.5 px-3 text-center w-14">JP</th>
+                  <th class="py-2.5 px-3 text-center w-20">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-gtk" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- KONFIGURASI FIREBASE & LOGIKA MASTER PROFIL SEKOLAH + GTK             -->
+  <!-- ===================================================================== -->
+  <script>
+    const SHARED_KOSP_ADMIN_KEY = 'trihira_kosp_adm_sync_v1';
+    const SCHOOL_PROFILE_KEY = 'trihira_profil_sekolah_v1';
+
+    // Isi dengan konfigurasi Firebase proyek Anda
+    const FIREBASE_CONFIG_ANNUUR = {
+      apiKey: "ISI_API_KEY_FIREBASE_KAMU",
+      authDomain: "ISI_PROJECT_ID.firebaseapp.com",
+      projectId: "ISI_PROJECT_ID",
+      storageBucket: "ISI_PROJECT_ID.appspot.com",
+      messagingSenderId: "ISI_SENDER_ID",
+      appId: "ISI_APP_ID"
+    };
+
+    let db = null;
+    let syncTimer = null;
+
+    let schoolProfile = {
+      npsn: '',
+      jenjang: 'SMP / MTs',
+      tahunAjaran: '2026/2027',
+      semester: 'Ganjil',
+      yayasan: '',
+      namaSekolah: '',
+      alamat: '',
+      kota: '',
+      kepsekNama: '',
+      kepsekNip: '-',
+      logoUrl: './LOGO%20SMP%20PLUS%20AN-NUUR.png'
+    };
+
+    let gtkList = [];
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      const el = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'warning'
+          ? 'bg-amber-500 text-white'
+          : 'bg-slate-900 text-white';
+      el.className = `${tone} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseTokenList(raw) {
+      if (Array.isArray(raw)) {
+        return raw.map((x) => String(x ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      }
+      return String(raw ?? '')
+        .split(/[,;]+/)
+        .map((x) => x.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+
+    function getSchoolDocPrefix() {
+      const cleanNpsn = String(schoolProfile.npsn || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
+      return cleanNpsn ? `school_${cleanNpsn}` : 'sekolah_default';
+    }
+
+    function initFirestore() {
+      if (typeof firebase === 'undefined' || typeof firebase.firestore !== 'function') return null;
+      if (!FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) return null;
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG_ANNUUR);
+      }
+      db = firebase.firestore();
+      updateCloudBadge('Firestore Terhubung', false);
+      return db;
+    }
+
+    function updateCloudBadge(text, isWarning = false) {
+      const badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = isWarning
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+    }
+
+    function loadLocalMasterData() {
+      try {
+        const savedProfile = JSON.parse(localStorage.getItem(SCHOOL_PROFILE_KEY) || 'null');
+        if (savedProfile && typeof savedProfile === 'object') {
+          schoolProfile = { ...schoolProfile, ...savedProfile };
+        }
+      } catch (_) {}
+
+      try {
+        const shared = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
+        if (shared && Array.isArray(shared.gtk)) {
+          gtkList = shared.gtk.map((g, idx) => {
+            const mapelList = parseTokenList(g.mapelList || g.mapel);
+            const kelasList = parseTokenList(g.kelasList || g.kelas);
+            return {
+              no: idx + 1,
+              id: g.id || `gtk-${idx + 1}`,
+              nama: String(g.nama || '').trim(),
+              nip: String(g.nip || '-').trim() || '-',
+              mapelList,
+              kelasList,
+              mapel: mapelList.join(', '),
+              kelas: kelasList.join(', '),
+              tugasTambahan: String(g.tugasTambahan || g.tugas || '-').trim() || '-',
+              jp: Number(g.jp || 0) || 0,
+              checked: g.checked !== false
+            };
+          });
+        }
+      } catch (_) {}
+    }
+
+    function saveLocalMasterData() {
+      localStorage.setItem(SCHOOL_PROFILE_KEY, JSON.stringify({
+        ...schoolProfile,
+        updatedAt: new Date().toISOString()
+      }));
+
+      const normalizedGtk = gtkList.map((g, idx) => {
+        const mapelList = parseTokenList(g.mapelList || g.mapel);
+        const kelasList = parseTokenList(g.kelasList || g.kelas);
+        return {
+          no: idx + 1,
+          id: g.id || `gtk-${idx + 1}`,
+          nama: String(g.nama || '').trim(),
+          nip: String(g.nip || '-').trim() || '-',
+          mapelList,
+          kelasList,
+          mapel: mapelList,
+          kelas: kelasList,
+          tugasTambahan: String(g.tugasTambahan || '-').trim() || '-',
+          jp: Number(g.jp || 0) || 0,
+          checked: Boolean(g.checked)
+        };
+      });
+
+      localStorage.setItem(SHARED_KOSP_ADMIN_KEY, JSON.stringify({
+        source: 'profil-sekolah-gtk',
+        schoolProfile,
+        tahunAjaran: schoolProfile.tahunAjaran || '2026/2027',
+        updatedAt: new Date().toISOString(),
+        gtk: normalizedGtk
+      }));
+    }
+
+    function populateSchoolForm() {
+      document.getElementById('school-npsn').value = schoolProfile.npsn || '';
+      document.getElementById('school-jenjang').value = schoolProfile.jenjang || 'SMP / MTs';
+      document.getElementById('school-ta').value = schoolProfile.tahunAjaran || '2026/2027';
+      document.getElementById('school-semester').value = schoolProfile.semester || 'Ganjil';
+      document.getElementById('school-yayasan').value = schoolProfile.yayasan || '';
+      document.getElementById('school-nama').value = schoolProfile.namaSekolah || '';
+      document.getElementById('school-alamat').value = schoolProfile.alamat || '';
+      document.getElementById('school-kota').value = schoolProfile.kota || '';
+      document.getElementById('school-kepsek').value = schoolProfile.kepsekNama || '';
+      document.getElementById('school-kepsek-nip').value = schoolProfile.kepsekNip || '-';
+      document.getElementById('school-logo-url').value = schoolProfile.logoUrl || '';
+
+      const subtitle = document.getElementById('header-school-subtitle');
+      if (subtitle && schoolProfile.namaSekolah) {
+        subtitle.textContent = `${schoolProfile.namaSekolah} (NPSN: ${schoolProfile.npsn || '-'}) — TA ${schoolProfile.tahunAjaran}`;
+      }
+
+      const logoEl = document.getElementById('header-logo-preview');
+      if (logoEl && schoolProfile.logoUrl) {
+        logoEl.src = schoolProfile.logoUrl;
+        logoEl.style.display = '';
+      }
+    }
+
+    function saveSchoolProfile(e) {
+      e.preventDefault();
+      schoolProfile = {
+        npsn: document.getElementById('school-npsn').value.trim(),
+        jenjang: document.getElementById('school-jenjang').value,
+        tahunAjaran: document.getElementById('school-ta').value.trim() || '2026/2027',
+        semester: document.getElementById('school-semester').value,
+        yayasan: document.getElementById('school-yayasan').value.trim(),
+        namaSekolah: document.getElementById('school-nama').value.trim(),
+        alamat: document.getElementById('school-alamat').value.trim(),
+        kota: document.getElementById('school-kota').value.trim(),
+        kepsekNama: document.getElementById('school-kepsek').value.trim(),
+        kepsekNip: document.getElementById('school-kepsek-nip').value.trim() || '-',
+        logoUrl: document.getElementById('school-logo-url').value.trim()
+      };
+
+      saveLocalMasterData();
+      populateSchoolForm();
+      syncAllToFirestore(false);
+      showToast('Profil satuan pendidikan berhasil disimpan!');
+    }
+
+    function renderGtkTable() {
+      const q = (document.getElementById('search-gtk')?.value || '').trim().toLowerCase();
+      const filtered = q
+        ? gtkList.filter((g) =>
+            String(g.nama || '').toLowerCase().includes(q) ||
+            String(g.mapel || '').toLowerCase().includes(q) ||
+            String(g.kelas || '').toLowerCase().includes(q)
+          )
+        : gtkList;
+
+      document.getElementById('gtk-total-count').textContent = String(gtkList.length);
+      const tbody = document.getElementById('tbody-gtk');
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 text-center text-slate-400">
+              ${q ? 'Tidak ada data guru yang cocok dengan pencarian.' : 'Belum ada data guru terdaftar. Tambahkan guru di formulir sebelah kiri.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((g) => {
+        const mapelBadges = parseTokenList(g.mapelList || g.mapel)
+          .map((m) => `<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold mr-1 mb-1">${escapeHtml(m)}</span>`)
+          .join('');
+        const kelasBadges = parseTokenList(g.kelasList || g.kelas)
+          .map((k) => `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold mr-1 mb-1">${escapeHtml(k)}</span>`)
+          .join('');
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-3 px-3 text-center">
+              <input
+                type="checkbox"
+                ${g.checked ? 'checked' : ''}
+                onchange="toggleGtkActive('${escapeHtml(g.id)}', this.checked)"
+                class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(g.nama)}</div>
+              <div class="text-[11px] text-slate-500">NIP/NIY: ${escapeHtml(g.nip || '-')}</div>
+              ${g.tugasTambahan && g.tugasTambahan !== '-'
+                ? `<div class="text-[10px] text-amber-700 font-medium mt-0.5">${escapeHtml(g.tugasTambahan)}</div>`
+                : ''}
+            </td>
+            <td class="py-3 px-3">
+              <div>${mapelBadges || '-'}</div>
+              <div class="mt-0.5">${kelasBadges || '-'}</div>
+            </td>
+            <td class="py-3 px-3 text-center font-bold text-slate-700">${Number(g.jp || 0)}</td>
+            <td class="py-3 px-3 text-center">
+              <div class="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onclick="startEditGtk('${escapeHtml(g.id)}')"
+                  title="Edit Guru"
+                  class="p-1.5 rounded text-slate-600 hover:text-indigo-600 hover:bg-indigo-50"
+                >
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteGtk('${escapeHtml(g.id)}')"
+                  title="Hapus Guru"
+                  class="p-1.5 rounded text-rose-600 hover:bg-rose-50"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function saveGtkEntry(e) {
+      e.preventDefault();
+      const editId = document.getElementById('gtk-edit-id').value;
+      const nama = document.getElementById('gtk-nama').value.trim();
+      const nip = document.getElementById('gtk-nip').value.trim() || '-';
+      const jp = Number(document.getElementById('gtk-jp').value || 0) || 0;
+      const mapelList = parseTokenList(document.getElementById('gtk-mapel').value);
+      const kelasList = parseTokenList(document.getElementById('gtk-kelas').value);
+      const tugasTambahan = document.getElementById('gtk-tugas').value.trim() || '-';
+      const checked = document.getElementById('gtk-checked').checked;
+
+      if (!nama || !mapelList.length || !kelasList.length) {
+        return showToast('Nama guru, mapel, dan kelas wajib diisi.', 'warning');
+      }
+
+      const entry = {
+        id: editId || `gtk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        nama,
+        nip,
+        jp,
+        mapelList,
+        kelasList,
+        mapel: mapelList.join(', '),
+        kelas: kelasList.join(', '),
+        tugasTambahan,
+        checked
+      };
+
+      if (editId) {
+        const idx = gtkList.findIndex((x) => String(x.id) === String(editId));
+        if (idx >= 0) gtkList[idx] = entry;
+        showToast('Data guru berhasil diperbarui.');
+      } else {
+        gtkList.push(entry);
+        showToast(`Guru "${nama}" ditambahkan.`);
+      }
+
+      resetGtkForm();
+      saveLocalMasterData();
+      renderGtkTable();
+      syncAllToFirestore(false);
+    }
+
+    function startEditGtk(id) {
+      const g = gtkList.find((x) => String(x.id) === String(id));
+      if (!g) return;
+      document.getElementById('gtk-edit-id').value = g.id;
+      document.getElementById('gtk-nama').value = g.nama;
+      document.getElementById('gtk-nip').value = g.nip === '-' ? '' : g.nip;
+      document.getElementById('gtk-jp').value = g.jp || '';
+      document.getElementById('gtk-mapel').value = parseTokenList(g.mapelList || g.mapel).join(', ');
+      document.getElementById('gtk-kelas').value = parseTokenList(g.kelasList || g.kelas).join(', ');
+      document.getElementById('gtk-tugas').value = g.tugasTambahan === '-' ? '' : g.tugasTambahan;
+      document.getElementById('gtk-checked').checked = Boolean(g.checked);
+      document.getElementById('btn-submit-gtk-text').textContent = 'Perbarui Data Guru';
+      document.getElementById('btn-cancel-gtk').classList.remove('hidden');
+      document.getElementById('gtk-nama').focus();
+    }
+
+    function resetGtkForm() {
+      document.getElementById('gtk-edit-id').value = '';
+      document.getElementById('form-gtk').reset();
+      document.getElementById('gtk-checked').checked = true;
+      document.getElementById('btn-submit-gtk-text').textContent = 'Simpan Data Guru';
+      document.getElementById('btn-cancel-gtk').classList.add('hidden');
+    }
+
+    function toggleGtkActive(id, isChecked) {
+      const item = gtkList.find((x) => String(x.id) === String(id));
+      if (!item) return;
+      item.checked = Boolean(isChecked);
+      saveLocalMasterData();
+      syncAllToFirestore(false);
+    }
+
+    function deleteGtk(id) {
+      if (!confirm('Hapus data guru ini dari daftar GTK?')) return;
+      gtkList = gtkList.filter((x) => String(x.id) !== String(id));
+      saveLocalMasterData();
+      renderGtkTable();
+      syncAllToFirestore(false);
+      showToast('Data guru dihapus.');
+    }
+
+    function exportMasterJson() {
+      const payload = {
+        source: 'profil-sekolah-gtk',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        schoolProfile,
+        gtk: gtkList
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (schoolProfile.namaSekolah || 'sekolah').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      a.href = url;
+      a.download = `master_${slug}_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Master JSON Sekolah & GTK berhasil diekspor.');
+    }
+
+    function importMasterJson(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || '{}'));
+          if (parsed.schoolProfile && typeof parsed.schoolProfile === 'object') {
+            schoolProfile = { ...schoolProfile, ...parsed.schoolProfile };
+          }
+          if (Array.isArray(parsed.gtk)) {
+            gtkList = parsed.gtk.map((g, idx) => {
+              const mapelList = parseTokenList(g.mapelList || g.mapel);
+              const kelasList = parseTokenList(g.kelasList || g.kelas);
+              return {
+                no: idx + 1,
+                id: g.id || `gtk-${idx + 1}-${Date.now()}`,
+                nama: String(g.nama || '').trim(),
+                nip: String(g.nip || '-').trim() || '-',
+                mapelList,
+                kelasList,
+                mapel: mapelList.join(', '),
+                kelas: kelasList.join(', '),
+                tugasTambahan: String(g.tugasTambahan || '-').trim() || '-',
+                jp: Number(g.jp || 0) || 0,
+                checked: g.checked !== false
+              };
+            }).filter((g) => g.nama);
+          }
+          saveLocalMasterData();
+          populateSchoolForm();
+          renderGtkTable();
+          syncAllToFirestore(true);
+          showToast('Impor Master JSON Sekolah & GTK berhasil!');
+        } catch (_) {
+          showToast('File JSON tidak valid.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // SINKRONISASI CLOUD FIRESTORE (MULTI-SEKOLAH)
+    // =========================================================================
+    async function pullFromFirestore() {
+      const firestore = db || initFirestore();
+      if (!firestore) return;
+
+      try {
+        const prefix = getSchoolDocPrefix();
+        const profileSnap = await firestore.collection('sekolah_data').doc(`${prefix}__profil`).get();
+        if (profileSnap.exists) {
+          schoolProfile = { ...schoolProfile, ...(profileSnap.data() || {}) };
+        }
+
+        const gtkSnap = await firestore.collection('sekolah_data').doc(`${prefix}__gtk`).get();
+        if (gtkSnap.exists && Array.isArray(gtkSnap.data()?.gtk)) {
+          gtkList = gtkSnap.data().gtk;
+        }
+
+        // Fallback baca dokumen lama sekolah_data/gtk_kosp jika dokumen spesifik belum ada
+        if (!gtkSnap.exists) {
+          const legacyGtk = await firestore.collection('sekolah_data').doc('gtk_kosp').get();
+          if (legacyGtk.exists && Array.isArray(legacyGtk.data()?.gtk)) {
+            gtkList = legacyGtk.data().gtk;
+          }
+        }
+
+        saveLocalMasterData();
+        populateSchoolForm();
+        renderGtkTable();
+        updateCloudBadge('Tersinkron Cloud', false);
+      } catch (err) {
+        console.warn('Gagal menarik data Firestore:', err);
+        updateCloudBadge('Mode Lokal / Offline', true);
+      }
+    }
+
+    async function syncAllToFirestore(immediate = false) {
+      const firestore = db || initFirestore();
+      if (!firestore) {
+        if (immediate) showToast('Isi FIREBASE_CONFIG_ANNUUR terlebih dahulu untuk sync cloud.', 'warning');
+        return;
+      }
+
+      const executeUpload = async () => {
+        try {
+          const prefix = getSchoolDocPrefix();
+          const now = new Date().toISOString();
+
+          await firestore.collection('sekolah_data').doc(`${prefix}__profil`).set({
+            ...schoolProfile,
+            updatedAt: now
+          }, { merge: true });
+
+          const sharedPayload = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || '{}');
+          await firestore.collection('sekolah_data').doc(`${prefix}__gtk`).set({
+            ...sharedPayload,
+            updatedAt: now
+          }, { merge: true });
+
+          // Pertahankan kompatibilitas dengan dokumen kolektif gtk_kosp
+          await firestore.collection('sekolah_data').doc('gtk_kosp').set({
+            ...sharedPayload,
+            updatedAt: now
+          }, { merge: true });
+
+          updateCloudBadge('Tersimpan ke Cloud', false);
+          if (immediate) showToast('Profil Sekolah & GTK berhasil disinkronkan ke Firestore!');
+        } catch (err) {
+          console.warn('Gagal sinkronisasi Firestore:', err);
+          updateCloudBadge('Gagal Sync Cloud', true);
+          if (immediate) showToast('Gagal mengirim data ke Firestore.', 'error');
+        }
+      };
+
+      if (immediate) {
+        clearTimeout(syncTimer);
+        await executeUpload();
+      } else {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(executeUpload, 1000);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLocalMasterData();
+      populateSchoolForm();
+      renderGtkTable();
+      setTimeout(() => pullFromFirestore(), 250);
+    });
+  </script>
+</body>
+</html>
