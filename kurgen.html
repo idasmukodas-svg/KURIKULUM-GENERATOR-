@@ -1552,7 +1552,25 @@ Evaluasi dilaksanakan secara berkala per semester dan tahunan bersama Tim Pengem
       renderAllViews();
       showToast(`Beralih ke Tahun Pelajaran ${appState.activeYear}`);
     }
+async function initKurgenMasterSync(applyStateFn, renderFn) {
+  const syncNow = () => {
+    if (typeof applyStateFn === 'function') applyStateFn();
+    if (typeof renderFn === 'function') renderFn();
+  };
 
+  syncNow();
+
+  window.addEventListener('storage', (e) => {
+    if (['trihira_profil_sekolah_v1', 'trihira_kosp_adm_sync_v1', 'trihira_buku_induk_siswa_v1'].includes(e.key)) {
+      syncNow();
+    }
+  });
+
+  if (typeof pullMasterFromFirestoreForKurgen === 'function') {
+    await pullMasterFromFirestoreForKurgen();
+    syncNow();
+  }
+}
     function renderAllViews() {
       updateStatusBanner();
       renderIdentityForm();
