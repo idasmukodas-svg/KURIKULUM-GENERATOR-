@@ -697,49 +697,78 @@
       }).join('');
     }
 
-    function saveGtkEntry(e) {
-      e.preventDefault();
-      const editId = document.getElementById('gtk-edit-id').value;
-      const nama = document.getElementById('gtk-nama').value.trim();
-      const nip = document.getElementById('gtk-nip').value.trim() || '-';
-      const jp = Number(document.getElementById('gtk-jp').value || 0) || 0;
-      const mapelList = parseTokenList(document.getElementById('gtk-mapel').value);
-      const kelasList = parseTokenList(document.getElementById('gtk-kelas').value);
-      const tugasTambahan = document.getElementById('gtk-tugas').value.trim() || '-';
-      const checked = document.getElementById('gtk-checked').checked;
+    let gtkAssignmentsDraft = [{ mapel: '', kelasList: [] }];
 
-      if (!nama || !mapelList.length || !kelasList.length) {
-        return showToast('Nama guru, mapel, dan kelas wajib diisi.', 'warning');
-      }
+function normalizeAssignmentsFromGtk(g) {
+  if (Array.isArray(g?.assignments) && g.assignments.length) {
+    return g.assignments
+      .map((a) => ({
+        mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+        kelasList: parseTokenList(a.kelasList || a.kelas)
+      }))
+      .filter((a) => a.mapel || a.kelasList.length);
+  }
+  const mapelArr = parseTokenList(g?.mapelList || g?.mapel);
+  const kelasArr = parseTokenList(g?.kelasList || g?.kelas);
+  if (!mapelArr.length && !kelasArr.length) {
+    return [{ mapel: '', kelasList: [] }];
+  }
+  if (mapelArr.length === 1) {
+    return [{ mapel: mapelArr[0], kelasList: kelasArr }];
+  }
+  return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
+}
 
-      const entry = {
-        id: editId || `gtk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        nama,
-        nip,
-        jp,
-        mapelList,
-        kelasList,
-        mapel: mapelList.join(', '),
-        kelas: kelasList.join(', '),
-        tugasTambahan,
-        checked
-      };
+function renderAssignmentRows() {
+  const container = document.getElementById('gtk-assignments-container');
+  if (!container) return;
 
-      if (editId) {
-        const idx = gtkList.findIndex((x) => String(x.id) === String(editId));
-        if (idx >= 0) gtkList[idx] = entry;
-        showToast('Data guru berhasil diperbarui.');
-      } else {
-        gtkList.push(entry);
-        showToast(`Guru "${nama}" ditambahkan.`);
-      }
+  container.innerHTML = gtkAssignmentsDraft.map((row, idx) => `
+    <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase text-emerald-700">Mapel #${idx + 1}</span>
+        ${gtkAssignmentsDraft.length > 1
+          ? `<button type="button" onclick="removeMapelAssignmentRow(${idx})" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus</button>`
+          : ''}
+      </div>
+      <input
+        type="text"
+        value="${escapeHtml(row.mapel)}"
+        oninput="updateAssignmentMapel(${idx}, this.value)"
+        placeholder="Nama Mapel (cth: INFORMATIKA)"
+        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
+      />
+      <input
+        type="text"
+        value="${escapeHtml(parseTokenList(row.kelasList).join(', '))}"
+        oninput="updateAssignmentKelas(${idx}, this.value)"
+        placeholder="Kelas terkunci (cth: IX A, IX B, IX C, IX D)"
+        class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+      />
+    </div>
+  `).join('');
+}
 
-      resetGtkForm();
-      saveLocalMasterData();
-      renderGtkTable();
-      syncAllToFirestore(false);
-    }
+function addMapelAssignmentRow() {
+  gtkAssignmentsDraft.push({ mapel: '', kelasList: [] });
+  renderAssignmentRows();
+}
 
+function removeMapelAssignmentRow(index) {
+  if (gtkAssignmentsDraft.length <= 1) return;
+  gtkAssignmentsDraft.splice(index, 1);
+  renderAssignmentRows();
+}
+
+function updateAssignmentMapel(index, val) {
+  if (!gtkAssignmentsDraft[index]) return;
+  gtkAssignmentsDraft[index].mapel = val;
+}
+
+function updateAssignmentKelas(index, rawKelas) {
+  if (!gtkAssignmentsDraft[index]) return;
+  gtkAssignmentsDraft[index].kelasList = parseTokenList(rawKelas);
+}
     function startEditGtk(id) {
       const g = gtkList.find((x) => String(x.id) === String(id));
       if (!g) return;
