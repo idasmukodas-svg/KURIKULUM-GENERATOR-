@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buku Induk Siswa — SMP Plus An Nuur</title>
+  <link rel="icon" type="image/png" href="./LOGO%20SMP%20PLUS%20AN-NUUR.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./LOGO%20SMP%20PLUS%20AN-NUUR.png" alt="Logo SMP Plus An Nuur" class="w-10 h-10 object-contain" onerror="this.style.display='none'" />
+        <div>
+          <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900">Buku Induk Siswa</h1>
+          <p class="text-xs text-slate-500">SMP Plus An Nuur Singaparna — Master Data Siswa per Kelas</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./adm-guru.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Buka Jurnal &amp; Nilai</span>
+        </a>
+        <a href="./kurgen.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>KOSP</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Bar Pilih / Tambah Kelas & Backup JSON -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div>
+          <label for="select-kelas-induk" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Kelas Aktif</label>
+          <select id="select-kelas-induk" onchange="handleKelasChange(this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none"></select>
+        </div>
+
+        <div>
+          <label for="input-kelas-baru" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tambah Kelas Baru</label>
+          <div class="flex items-center gap-1.5">
+            <input type="text" id="input-kelas-baru" placeholder="Contoh: Kelas VII-A" class="rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500" />
+            <button type="button" onclick="addNewClass()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+              + Kelas
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="downloadTemplateJson()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200">
+          Template JSON
+        </button>
+        <button type="button" onclick="exportBukuIndukJson()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold border border-indigo-200">
+          Ekspor JSON
+        </button>
+        <label class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 cursor-pointer">
+          Impor JSON
+          <input type="file" accept=".json,application/json" class="hidden" onchange="if (this.files[0]) { importBukuIndukJson(this.files[0]); this.value = ''; }" />
+        </label>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Form Tambah Satu & Impor Massal -->
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="font-display font-bold text-sm text-slate-900">Tambah Satu Siswa — <span id="label-kelas-form-1" class="text-emerald-700">Kelas IX-A</span></h2>
+          <input type="text" id="single-nis" placeholder="NIS / NISN (opsional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500" />
+          <input type="text" id="single-nama" placeholder="Nama Lengkap Siswa" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500" />
+          <button type="button" onclick="addSingleStudent()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            <i class="fa-solid fa-plus mr-1"></i>Simpan Siswa
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="font-display font-bold text-sm text-slate-900">Impor Daftar Siswa (Paste Baris per Baris)</h2>
+          <p class="text-[11px] text-slate-500">Format: <code class="bg-slate-100 px-1 rounded">NIS - Nama Siswa</code> atau cukup <code class="bg-slate-100 px-1 rounded">Nama Siswa</code>.</p>
+          <textarea id="bulk-siswa-input" rows="6" placeholder="242507001 - Ahmad Fauzi&#10;242507002 - Siti Aisyah&#10;Budi Santoso" class="w-full rounded-xl border border-slate-300 p-3 text-xs outline-none focus:border-emerald-500"></textarea>
+          <button type="button" onclick="importBulkStudents()" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+            <i class="fa-solid fa-file-import mr-1"></i>Impor ke Kelas Aktif
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar Siswa -->
+      <div class="lg:col-span-7">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 class="font-display font-bold text-sm text-slate-900">
+                Daftar Siswa — <span id="label-kelas-table" class="text-emerald-700">Kelas IX-A</span>
+              </h2>
+              <p class="text-xs text-slate-500">Total: <strong id="label-total-siswa">0</strong> siswa terdaftar</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                  <th class="py-2.5 px-3 w-12 text-center">No</th>
+                  <th class="py-2.5 px-3 w-28">NIS</th>
+                  <th class="py-2.5 px-4">Nama Peserta Didik</th>
+                  <th class="py-2.5 px-3 w-20 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-siswa-induk" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'trihira_buku_induk_siswa_v1';
+    let activeKelas = 'Kelas IX-A';
+    let classesMap = { 'Kelas IX-A': [] };
+
+    function loadMap() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        const src = raw && typeof raw === 'object' ? (raw.classes && typeof raw.classes === 'object' ? raw.classes : raw) : {};
+        const clean = {};
+        Object.keys(src).forEach((k) => {
+          if (['updatedAt', 'source', 'version', 'exportedAt', 'classes'].includes(k)) return;
+          if (Array.isArray(src[k])) {
+            clean[k.trim()] = src[k].map((s, i) => ({
+              id: String(s.id || `st-${k}-${i}`),
+              nis: String(s.nis || s.nisn || '-').trim() || '-',
+              nisn: String(s.nisn || '').trim(),
+              nama: String(s.nama || '').trim()
+            })).filter((s) => s.nama);
+          }
+        });
+        classesMap = Object.keys(clean).length ? clean : { 'Kelas IX-A': [] };
+        if (!classesMap[activeKelas]) activeKelas = Object.keys(classesMap)[0];
+      } catch (_) {
+        classesMap = { 'Kelas IX-A': [] };
+      }
+    }
+
+    function saveMap() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        source: 'buku-induk-siswa',
+        updatedAt: new Date().toISOString(),
+        classes: classesMap
+      }));
+    }
+
+    function renderAll() {
+      const sel = document.getElementById('select-kelas-induk');
+      const keys = Object.keys(classesMap);
+      sel.innerHTML = keys.map((k) => `<option value="${k}" ${k === activeKelas ? 'selected' : ''}>${k}</option>`).join('');
+      document.getElementById('label-kelas-form-1').textContent = activeKelas;
+      document.getElementById('label-kelas-table').textContent = activeKelas;
+
+      const list = classesMap[activeKelas] || [];
+      document.getElementById('label-total-siswa').textContent = String(list.length);
+
+      const tbody = document.getElementById('tbody-siswa-induk');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Belum ada siswa di ${activeKelas}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((st, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-center text-slate-500">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-600">${st.nis}</td>
+          <td class="py-2.5 px-4 font-semibold text-slate-900">${st.nama}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button type="button" onclick="deleteStudent('${st.id}')" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleKelasChange(val) {
+      activeKelas = val;
+      if (!classesMap[activeKelas]) classesMap[activeKelas] = [];
+      renderAll();
+    }
+
+    function addNewClass() {
+      const inp = document.getElementById('input-kelas-baru');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!classesMap[name]) classesMap[name] = [];
+      activeKelas = name;
+      inp.value = '';
+      saveMap();
+      renderAll();
+    }
+
+    function addSingleStudent() {
+      const nisInput = document.getElementById('single-nis');
+      const namaInput = document.getElementById('single-nama');
+      const nama = namaInput.value.trim();
+      if (!nama) return alert('Nama siswa wajib diisi.');
+      const nis = nisInput.value.trim() || '-';
+      if (!classesMap[activeKelas]) classesMap[activeKelas] = [];
+      classesMap[activeKelas].push({
+        id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        nis,
+        nisn: nis === '-' ? '' : nis,
+        nama
+      });
+      nisInput.value = '';
+      namaInput.value = '';
+      saveMap();
+      renderAll();
+    }
+
+    function importBulkStudents() {
+      const ta = document.getElementById('bulk-siswa-input');
+      const lines = ta.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return alert('Masukkan daftar nama siswa terlebih dahulu.');
+      if (!classesMap[activeKelas]) classesMap[activeKelas] = [];
+
+      lines.forEach((line, idx) => {
+        let nis = '-';
+        let nama = line.replace(/^\s*\d+[\.\)\-:]\s*/, '').trim();
+        if (nama.includes(' - ')) {
+          const parts = nama.split(' - ');
+          nis = parts[0].trim() || '-';
+          nama = parts.slice(1).join(' - ').trim();
+        }
+        if (nama) {
+          classesMap[activeKelas].push({
+            id: `st-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+            nis,
+            nisn: nis === '-' ? '' : nis,
+            nama
+          });
+        }
+      });
+
+      ta.value = '';
+      saveMap();
+      renderAll();
+    }
+
+    function deleteStudent(id) {
+      classesMap[activeKelas] = (classesMap[activeKelas] || []).filter((s) => String(s.id) !== String(id));
+      saveMap();
+      renderAll();
+    }
+
+    function downloadJson(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function downloadTemplateJson() {
+      downloadJson({
+        source: 'buku-induk-siswa',
+        version: 1,
+        classes: {
+          'Kelas IX-A': [
+            { id: 'st-1', nis: '242507001', nisn: '0123456781', nama: 'Contoh Siswa 1' }
+          ]
+        }
+      }, 'template_buku_induk_siswa.json');
+    }
+
+    function exportBukuIndukJson() {
+      downloadJson({
+        source: 'buku-induk-siswa',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        classes: classesMap
+      }, `buku_induk_siswa_${new Date().toISOString().split('T')[0]}.json`);
+    }
+
+    function importBukuIndukJson(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || '{}'));
+          const src = parsed.classes && typeof parsed.classes === 'object' ? parsed.classes : parsed;
+          Object.keys(src).forEach((k) => {
+            if (Array.isArray(src[k])) {
+              classesMap[k.trim()] = src[k].map((s, i) => ({
+                id: String(s.id || `st-${k}-${i}-${Date.now()}`),
+                nis: String(s.nis || s.nisn || '-').trim() || '-',
+                nisn: String(s.nisn || '').trim(),
+                nama: String(s.nama || '').trim()
+              })).filter((s) => s.nama);
+            }
+          });
+          activeKelas = Object.keys(classesMap)[0] || 'Kelas IX-A';
+          saveMap();
+          renderAll();
+          alert('Impor JSON Buku Induk berhasil.');
+        } catch (_) {
+          alert('File JSON tidak valid.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadMap();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
