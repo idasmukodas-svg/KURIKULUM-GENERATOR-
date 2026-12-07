@@ -12,14 +12,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Firebase App, Auth & Firestore Compat SDK -->
-  const firebaseConfig = {
-  apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
-  authDomain: "kurikulum-generator.firebaseapp.com",
-  projectId: "kurikulum-generator",
-  storageBucket: "kurikulum-generator.firebasestorage.app",
-  messagingSenderId: "429315802355",
-  appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
-};
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -427,14 +419,13 @@
     const SHARED_KOSP_ADMIN_KEY = 'trihira_kosp_adm_sync_v1';
     const SCHOOL_PROFILE_KEY = 'trihira_profil_sekolah_v1';
 
-    // Isi dengan konfigurasi Firebase proyek Anda
     const FIREBASE_CONFIG_ANNUUR = {
-      apiKey: "ISI_API_KEY_FIREBASE_KAMU",
-      authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-      projectId: "ISI_PROJECT_ID",
-      storageBucket: "ISI_PROJECT_ID.appspot.com",
-      messagingSenderId: "ISI_SENDER_ID",
-      appId: "ISI_APP_ID"
+      apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
+      authDomain: "kurikulum-generator.firebaseapp.com",
+      projectId: "kurikulum-generator",
+      storageBucket: "kurikulum-generator.firebasestorage.app",
+      messagingSenderId: "429315802355",
+      appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
     };
 
     let db = null;
@@ -532,7 +523,7 @@
 
     function initFirestore() {
       if (typeof firebase === 'undefined' || typeof firebase.firestore !== 'function') return null;
-      if (!FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) return null;
+      if (!FIREBASE_CONFIG_ANNUUR.apiKey) return null;
       if (!firebase.apps.length) {
         firebase.initializeApp(FIREBASE_CONFIG_ANNUUR);
       }
@@ -994,7 +985,7 @@
     async function syncAllToFirestore(immediate = false) {
       const firestore = db || initFirestore();
       if (!firestore) {
-        if (immediate) showToast('Isi FIREBASE_CONFIG_ANNUUR terlebih dahulu untuk sync cloud.', 'warning');
+        if (immediate) showToast('Konfigurasi Firebase belum siap untuk sync cloud.', 'warning');
         return;
       }
 
@@ -1047,3 +1038,6 @@
   </script>
 </body>
 </html>
+```[cite: 1, 2, 3, 4, 5, 6]
+
+Setelah di-*commit* ke GitHub dan *deploy* Vercel selesai, teks `const firebaseConfig` di atas halaman akan hilang dan koneksi ke Firestore (`kurikulum-generator`) siap digunakan. Jika badge masih menampilkan `Mode Lokal` atau muncul pesan gagal sync saat `Sync Cloud` diklik, beri tahu pesan error yang muncul di konsol browser atau di *toast* notifikasi.
