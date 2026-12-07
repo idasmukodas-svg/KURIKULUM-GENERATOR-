@@ -180,72 +180,118 @@
         </div>
       </div>
 
-      <!-- Filter Guru, Kelas, Mapel, TA & Tab Navigasi -->
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <label for="filter-guru" class="text-[11px] font-bold text-slate-500 uppercase">Guru:</label>
-            <select id="filter-guru" onchange="handleGuruChange(this.value)" class="bg-transparent text-xs font-bold text-slate-900 outline-none max-w-[190px]">
-              <option value="">-- Pilih Guru --</option>
-            </select>
-          </div>
+      function getActiveGuruObj() {
+  const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
+  if (!list.length) return null;
+  return (
+    list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
+    list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state.teacher?.nama || '').trim().toLowerCase()) ||
+    list[0]
+  );
+}
 
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <label for="filter-kelas" class="text-[11px] font-bold text-slate-500 uppercase">Kelas:</label>
-            <select id="filter-kelas" onchange="handleFilterChange()" class="bg-transparent text-xs font-bold text-slate-900 outline-none">
-              <option value="IX C">IX C</option>
-            </select>
-          </div>
+function getLockedClassesForActiveGuruAndMapel(mapelName) {
+  const guru = getActiveGuruObj();
+  if (!guru) return [];
 
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <label for="filter-mapel" class="text-[11px] font-bold text-slate-500 uppercase">Mapel:</label>
-            <select id="filter-mapel" onchange="handleFilterChange()" class="bg-transparent text-xs font-bold text-slate-900 outline-none">
-              <option value="Informatika">Informatika</option>
-            </select>
-          </div>
+  const targetMapel = String(mapelName || '').trim().toLowerCase();
 
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <label for="filter-ta" class="text-[11px] font-bold text-slate-500 uppercase">TA:</label>
-            <input type="text" id="filter-ta" value="2026/2027" onchange="changeTahunAjaran(this.value)" class="bg-transparent w-20 text-xs font-bold text-slate-900 outline-none" />
-          </div>
-        </div>
+  if (Array.isArray(guru.assignments) && guru.assignments.length) {
+    const matched = guru.assignments.find(
+      (a) => String(a.mapel || '').trim().toLowerCase() === targetMapel
+    );
+    if (matched) {
+      return parseTokenList(matched.kelasList || matched.kelas);
+    }
+    return [];
+  }
 
-        <nav class="flex items-center gap-1.5">
-          <button
-            type="button"
-            id="tab-btn-jurnal"
-            onclick="switchTab('jurnal')"
-            class="tab-btn active-tab px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5"
-          >
-            <i class="fa-solid fa-book-open"></i>
-            <span>Jurnal &amp; Absensi</span>
-            <span id="badge-count-jurnal" class="px-1.5 py-0.5 rounded-full bg-white/80 text-[10px]">0</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-nilai"
-            onclick="switchTab('nilai')"
-            class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5"
-          >
-            <i class="fa-solid fa-graduation-cap"></i>
-            <span>Daftar Nilai</span>
-          </button>
-          <button
-            type="button"
-            id="tab-btn-cetak"
-            onclick="switchTab('cetak')"
-            class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5"
-          >
-            <i class="fa-solid fa-print"></i>
-            <span>Cetak A4</span>
-          </button>
-        </nav>
-      </div>
-    </div>
-  </header>
+  return parseTokenList(guru.kelasList || guru.kelas);
+}
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+function syncLockedMapelAndKelas(forceFirstClass = false) {
+  const guru = getActiveGuruObj();
+  const mapelSelect = document.getElementById('filter-mapel');
+  const kelasSelect = document.getElementById('filter-kelas');
+  if (!window.state) return [];
 
+  if (guru) {
+    window.state.selectedGuruId = guru.id;
+    window.state.teacher = window.state.teacher || {};
+    window.state.teacher.nama = guru.nama;
+    window.state.teacher.nip = guru.nip || '-';
+  }
+
+  const mapelPool = (guru && Array.isArray(guru.assignments) && guru.assignments.length)
+    ? guru.assignments.map((a) => String(a.mapel || '').trim()).filter(Boolean)
+    : parseTokenList(guru?.mapelList || guru?.mapel || window.state.mapelList);
+
+  if (mapelPool.length) {
+    const currentVal = (mapelSelect && mapelSelect.value) || window.state.selectedMapel || '';
+    const foundExact = mapelPool.find((m) => m.toLowerCase() === String(currentVal).trim().toLowerCase());
+    window.state.selectedMapel = foundExact || mapelPool[0];
+  }
+
+  if (mapelSelect && mapelPool.length) {
+    mapelSelect.innerHTML = mapelPool
+      .map((m) => `<option value="${escapeHtml(m)}" ${m === window.state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`)
+      .join('');
+    mapelSelect.value = window.state.selectedMapel;
+  }
+
+  const lockedClasses = getLockedClassesForActiveGuruAndMapel(window.state.selectedMapel);
+
+  if (kelasSelect) {
+    if (lockedClasses.length) {
+      kelasSelect.disabled = false;
+      const currentKelas = kelasSelect.value || window.state.selectedKelas || '';
+      window.state.selectedKelas = (forceFirstClass || !lockedClasses.includes(currentKelas))
+        ? lockedClasses[0]
+        : currentKelas;
+
+      kelasSelect.innerHTML = lockedClasses
+        .map((k) => `<option value="${escapeHtml(k)}" ${k === window.state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`)
+        .join('');
+      kelasSelect.value = window.state.selectedKelas;
+    } else {
+      window.state.selectedKelas = '';
+      kelasSelect.disabled = true;
+      kelasSelect.innerHTML = `<option value="">-- Tidak ada kelas ampuan --</option>`;
+    }
+  }
+
+  return lockedClasses;
+}
+
+function handleGuruChange(guruId) {
+  window.state.selectedGuruId = guruId;
+  const guru = getActiveGuruObj();
+  if (guru && Array.isArray(guru.assignments) && guru.assignments.length) {
+    window.state.selectedMapel = guru.assignments[0].mapel;
+    const firstClasses = parseTokenList(guru.assignments[0].kelasList || guru.assignments[0].kelas);
+    window.state.selectedKelas = firstClasses[0] || '';
+  }
+  syncLockedMapelAndKelas(true);
+  if (typeof saveState === 'function') saveState();
+  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+  if (typeof renderAll === 'function') renderAll();
+}
+
+function handleFilterChange() {
+  const mapelSelect = document.getElementById('filter-mapel');
+  const prevMapel = String(window.state.selectedMapel || '').trim().toLowerCase();
+  const nextMapel = mapelSelect ? mapelSelect.value : window.state.selectedMapel;
+  const mapelChanged = prevMapel !== String(nextMapel || '').trim().toLowerCase();
+
+  window.state.selectedMapel = nextMapel;
+  syncLockedMapelAndKelas(mapelChanged);
+
+  if (typeof saveState === 'function') saveState();
+  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+  if (typeof renderAll === 'function') renderAll();
+}
     <!-- TAB 1: JURNAL & ABSENSI -->
     <section id="panel-jurnal" class="tab-panel space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
