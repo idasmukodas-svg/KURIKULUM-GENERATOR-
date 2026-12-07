@@ -180,118 +180,71 @@
         </div>
       </div>
 
-      function getActiveGuruObj() {
-  const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
-  if (!list.length) return null;
-  return (
-    list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
-    list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state.teacher?.nama || '').trim().toLowerCase()) ||
-    list[0]
-  );
-}
+      <!-- Filter Guru, Kelas, Mapel, TA & Tab Navigasi -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <label for="filter-guru" class="text-[11px] font-bold text-slate-500 uppercase">Guru:</label>
+            <select id="filter-guru" onchange="handleGuruChange(this.value)" class="bg-transparent text-xs font-bold text-slate-900 outline-none max-w-[190px]">
+              <option value="">-- Pilih Guru --</option>
+            </select>
+          </div>
 
-function getLockedClassesForActiveGuruAndMapel(mapelName) {
-  const guru = getActiveGuruObj();
-  if (!guru) return [];
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <label for="filter-mapel" class="text-[11px] font-bold text-slate-500 uppercase">Mapel:</label>
+            <select id="filter-mapel" onchange="handleFilterChange()" class="bg-transparent text-xs font-bold text-slate-900 outline-none">
+              <option value="Informatika">Informatika</option>
+            </select>
+          </div>
 
-  const targetMapel = String(mapelName || '').trim().toLowerCase();
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <label for="filter-kelas" class="text-[11px] font-bold text-slate-500 uppercase">Kelas:</label>
+            <select id="filter-kelas" onchange="handleFilterChange()" class="bg-transparent text-xs font-bold text-slate-900 outline-none">
+              <option value="IX C">IX C</option>
+            </select>
+          </div>
 
-  if (Array.isArray(guru.assignments) && guru.assignments.length) {
-    const matched = guru.assignments.find(
-      (a) => String(a.mapel || '').trim().toLowerCase() === targetMapel
-    );
-    if (matched) {
-      return parseTokenList(matched.kelasList || matched.kelas);
-    }
-    return [];
-  }
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <label for="filter-ta" class="text-[11px] font-bold text-slate-500 uppercase">TA:</label>
+            <input type="text" id="filter-ta" value="2026/2027" onchange="changeTahunAjaran(this.value)" class="bg-transparent w-20 text-xs font-bold text-slate-900 outline-none" />
+          </div>
+        </div>
 
-  return parseTokenList(guru.kelasList || guru.kelas);
-}
+        <nav class="flex items-center gap-1.5">
+          <button
+            type="button"
+            id="tab-btn-jurnal"
+            onclick="switchTab('jurnal')"
+            class="tab-btn active-tab px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-book-open"></i>
+            <span>Jurnal &amp; Absensi</span>
+            <span id="badge-count-jurnal" class="px-1.5 py-0.5 rounded-full bg-white/80 text-[10px]">0</span>
+          </button>
+          <button
+            type="button"
+            id="tab-btn-nilai"
+            onclick="switchTab('nilai')"
+            class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Daftar Nilai</span>
+          </button>
+          <button
+            type="button"
+            id="tab-btn-cetak"
+            onclick="switchTab('cetak')"
+            class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-print"></i>
+            <span>Cetak A4</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
 
-function syncLockedMapelAndKelas(forceFirstClass = false) {
-  const guru = getActiveGuruObj();
-  const mapelSelect = document.getElementById('filter-mapel');
-  const kelasSelect = document.getElementById('filter-kelas');
-  if (!window.state) return [];
-
-  if (guru) {
-    window.state.selectedGuruId = guru.id;
-    window.state.teacher = window.state.teacher || {};
-    window.state.teacher.nama = guru.nama;
-    window.state.teacher.nip = guru.nip || '-';
-  }
-
-  const mapelPool = (guru && Array.isArray(guru.assignments) && guru.assignments.length)
-    ? guru.assignments.map((a) => String(a.mapel || '').trim()).filter(Boolean)
-    : parseTokenList(guru?.mapelList || guru?.mapel || window.state.mapelList);
-
-  if (mapelPool.length) {
-    const currentVal = (mapelSelect && mapelSelect.value) || window.state.selectedMapel || '';
-    const foundExact = mapelPool.find((m) => m.toLowerCase() === String(currentVal).trim().toLowerCase());
-    window.state.selectedMapel = foundExact || mapelPool[0];
-  }
-
-  if (mapelSelect && mapelPool.length) {
-    mapelSelect.innerHTML = mapelPool
-      .map((m) => `<option value="${escapeHtml(m)}" ${m === window.state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`)
-      .join('');
-    mapelSelect.value = window.state.selectedMapel;
-  }
-
-  const lockedClasses = getLockedClassesForActiveGuruAndMapel(window.state.selectedMapel);
-
-  if (kelasSelect) {
-    if (lockedClasses.length) {
-      kelasSelect.disabled = false;
-      const currentKelas = kelasSelect.value || window.state.selectedKelas || '';
-      window.state.selectedKelas = (forceFirstClass || !lockedClasses.includes(currentKelas))
-        ? lockedClasses[0]
-        : currentKelas;
-
-      kelasSelect.innerHTML = lockedClasses
-        .map((k) => `<option value="${escapeHtml(k)}" ${k === window.state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`)
-        .join('');
-      kelasSelect.value = window.state.selectedKelas;
-    } else {
-      window.state.selectedKelas = '';
-      kelasSelect.disabled = true;
-      kelasSelect.innerHTML = `<option value="">-- Tidak ada kelas ampuan --</option>`;
-    }
-  }
-
-  return lockedClasses;
-}
-
-function handleGuruChange(guruId) {
-  window.state.selectedGuruId = guruId;
-  const guru = getActiveGuruObj();
-  if (guru && Array.isArray(guru.assignments) && guru.assignments.length) {
-    window.state.selectedMapel = guru.assignments[0].mapel;
-    const firstClasses = parseTokenList(guru.assignments[0].kelasList || guru.assignments[0].kelas);
-    window.state.selectedKelas = firstClasses[0] || '';
-  }
-  syncLockedMapelAndKelas(true);
-  if (typeof saveState === 'function') saveState();
-  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
-  if (typeof renderAll === 'function') renderAll();
-}
-
-function handleFilterChange() {
-  const mapelSelect = document.getElementById('filter-mapel');
-  const prevMapel = String(window.state.selectedMapel || '').trim().toLowerCase();
-  const nextMapel = mapelSelect ? mapelSelect.value : window.state.selectedMapel;
-  const mapelChanged = prevMapel !== String(nextMapel || '').trim().toLowerCase();
-
-  window.state.selectedMapel = nextMapel;
-  syncLockedMapelAndKelas(mapelChanged);
-
-  if (typeof saveState === 'function') saveState();
-  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
-  if (typeof renderAll === 'function') renderAll();
-}
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <!-- TAB 1: JURNAL & ABSENSI -->
     <section id="panel-jurnal" class="tab-panel space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -696,7 +649,9 @@ function handleFilterChange() {
       try {
         localStorage.setItem(ADM_GURU_STATE_KEY, JSON.stringify(window.state));
       } catch (_) {}
-      scheduleFirestoreSave();
+      if (typeof scheduleFirestoreSave === 'function') {
+        scheduleFirestoreSave();
+      }
     }
 
     function loadState() {
@@ -713,11 +668,7 @@ function handleFilterChange() {
       } catch (_) {}
     }
 
-    // =========================================================================
-    // BACA MASTER PROFIL SEKOLAH, GTK & BUKU INDUK SISWA
-    // =========================================================================
     function applyMasterDataFromStorage() {
-      // 1. Profil Sekolah dari profil-sekolah-gtk.html
       try {
         const sp = JSON.parse(localStorage.getItem(SCHOOL_PROFILE_KEY) || 'null');
         const shared = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
@@ -743,7 +694,6 @@ function handleFilterChange() {
           }
         }
 
-        // 2. Daftar Guru / GTK aktif dari profil-sekolah-gtk.html
         if (shared && Array.isArray(shared.gtk)) {
           window.state.gtkList = shared.gtk
             .filter((g) => g && g.nama && g.checked !== false)
@@ -751,6 +701,12 @@ function handleFilterChange() {
               id: String(g.id || `gtk-${i + 1}`),
               nama: String(g.nama).trim(),
               nip: String(g.nip || '-').trim() || '-',
+              assignments: Array.isArray(g.assignments)
+                ? g.assignments.map((a) => ({
+                    mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+                    kelasList: parseTokenList(a.kelasList || a.kelas)
+                  })).filter((a) => a.mapel)
+                : [],
               mapelList: parseTokenList(g.mapelList || g.mapel),
               kelasList: parseTokenList(g.kelasList || g.kelas),
               tugasTambahan: String(g.tugasTambahan || '-').trim() || '-'
@@ -758,7 +714,6 @@ function handleFilterChange() {
         }
       } catch (_) {}
 
-      // 3. Master Siswa & Wali Kelas dari buku-induk-siswa.html
       try {
         const raw = JSON.parse(localStorage.getItem(BUKU_INDUK_SISWA_KEY) || 'null');
         if (raw && typeof raw === 'object') {
@@ -790,18 +745,21 @@ function handleFilterChange() {
         }
       } catch (_) {}
 
-      // Terapkan guru terpilih bila belum dipilih atau masih ada di daftar GTK
       if (window.state.gtkList.length) {
         const activeGuru = window.state.gtkList.find((g) => g.id === window.state.selectedGuruId) || window.state.gtkList[0];
         if (activeGuru) {
           window.state.selectedGuruId = activeGuru.id;
           window.state.teacher.nama = activeGuru.nama;
           window.state.teacher.nip = activeGuru.nip || '-';
-          if (activeGuru.kelasList.length && !activeGuru.kelasList.includes(window.state.selectedKelas)) {
-            window.state.selectedKelas = activeGuru.kelasList[0];
+          const mapelPool = activeGuru.assignments?.length
+            ? activeGuru.assignments.map((a) => a.mapel)
+            : activeGuru.mapelList;
+          if (mapelPool.length && !mapelPool.includes(window.state.selectedMapel)) {
+            window.state.selectedMapel = mapelPool[0];
           }
-          if (activeGuru.mapelList.length && !activeGuru.mapelList.includes(window.state.selectedMapel)) {
-            window.state.selectedMapel = activeGuru.mapelList[0];
+          const lockedKelas = getLockedClassesForMapel(activeGuru, window.state.selectedMapel);
+          if (lockedKelas.length && !lockedKelas.includes(window.state.selectedKelas)) {
+            window.state.selectedKelas = lockedKelas[0];
           }
         }
       }
@@ -833,216 +791,219 @@ function handleFilterChange() {
     }
 
     function getActiveGuruRecord() {
-  const list = Array.isArray(window.state.gtkList) ? window.state.gtkList : [];
-  if (!list.length) return null;
-  return (
-    list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
-    list.find((g) => String(g.nama || '').trim() === String(window.state.teacher?.nama || '').trim()) ||
-    list[0]
-  );
-}
-
-function getGuruAssignmentsNormalized(guru) {
-  if (!guru) return [];
-  if (Array.isArray(guru.assignments) && guru.assignments.length) {
-    return guru.assignments
-      .map((a) => ({
-        mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
-        kelasList: parseTokenList(a.kelasList || a.kelas)
-      }))
-      .filter((a) => a.mapel);
-  }
-  const mapelArr = parseTokenList(guru.mapelList || guru.mapel);
-  const kelasArr = parseTokenList(guru.kelasList || guru.kelas);
-  return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
-}
-
-function getLockedClassesForMapel(guru, mapelName) {
-  const assignments = getGuruAssignmentsNormalized(guru);
-  if (assignments.length) {
-    const target = String(mapelName || '').trim().toLowerCase();
-    const matched = assignments.find((a) => a.mapel.toLowerCase() === target);
-    if (matched) {
-      return Array.isArray(matched.kelasList) ? matched.kelasList : [];
-    }
-    return Array.isArray(assignments[0].kelasList) ? assignments[0].kelasList : [];
-  }
-  if (guru && Array.isArray(guru.kelasList) && guru.kelasList.length) {
-    return guru.kelasList;
-  }
-  return Object.keys(window.state.studentsByClass || {});
-}
-
-function enforceLockedMapelAndClass(preferredKelas = null) {
-  const guru = getActiveGuruRecord();
-  if (guru) {
-    window.state.selectedGuruId = guru.id;
-    window.state.teacher.nama = guru.nama;
-    window.state.teacher.nip = guru.nip || '-';
-  }
-
-  const assignments = getGuruAssignmentsNormalized(guru);
-  const mapelPool = assignments.length
-    ? assignments.map((a) => a.mapel)
-    : (guru?.mapelList?.length ? guru.mapelList : window.state.mapelList);
-
-  if (mapelPool.length) {
-    const currentMapelValid = mapelPool.some(
-      (m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase()
-    );
-    if (!currentMapelValid) {
-      window.state.selectedMapel = mapelPool[0];
-    } else {
-      const exact = mapelPool.find(
-        (m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase()
+      const list = Array.isArray(window.state.gtkList) ? window.state.gtkList : [];
+      if (!list.length) return null;
+      return (
+        list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
+        list.find((g) => String(g.nama || '').trim() === String(window.state.teacher?.nama || '').trim()) ||
+        list[0]
       );
-      if (exact) window.state.selectedMapel = exact;
     }
-  }
 
-  const lockedClasses = getLockedClassesForMapel(guru, window.state.selectedMapel);
-  const candidateKelas = preferredKelas !== null ? preferredKelas : window.state.selectedKelas;
-
-  if (lockedClasses.length) {
-    window.state.selectedKelas = lockedClasses.includes(candidateKelas)
-      ? candidateKelas
-      : lockedClasses[0];
-  } else {
-    window.state.selectedKelas = '';
-  }
-
-  return { guru, mapelPool, lockedClasses };
-}
-
-function populateHeaderSelectors() {
-  const { mapelPool, lockedClasses } = enforceLockedMapelAndClass();
-
-  const guruSelect = document.getElementById('filter-guru');
-  if (guruSelect) {
-    if (window.state.gtkList.length) {
-      guruSelect.innerHTML = window.state.gtkList
-        .map(
-          (g) =>
-            `<option value="${escapeHtml(g.id)}" ${String(g.id) === String(window.state.selectedGuruId) ? 'selected' : ''}>${escapeHtml(g.nama)}</option>`
-        )
-        .join('');
-    } else {
-      guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher.nama || 'Guru Mapel')}</option>`;
+    function getGuruAssignmentsNormalized(guru) {
+      if (!guru) return [];
+      if (Array.isArray(guru.assignments) && guru.assignments.length) {
+        return guru.assignments
+          .map((a) => ({
+            mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+            kelasList: parseTokenList(a.kelasList || a.kelas)
+          }))
+          .filter((a) => a.mapel);
+      }
+      const mapelArr = parseTokenList(guru.mapelList || guru.mapel);
+      const kelasArr = parseTokenList(guru.kelasList || guru.kelas);
+      return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
     }
-  }
 
-  const mapelSelect = document.getElementById('filter-mapel');
-  if (mapelSelect) {
-    mapelSelect.innerHTML = mapelPool
-      .map(
-        (m) =>
-          `<option value="${escapeHtml(m)}" ${m === window.state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`
-      )
-      .join('');
-  }
-
-  const kelasSelect = document.getElementById('filter-kelas');
-  if (kelasSelect) {
-    if (lockedClasses.length) {
-      kelasSelect.disabled = false;
-      kelasSelect.innerHTML = lockedClasses
-        .map(
-          (k) =>
-            `<option value="${escapeHtml(k)}" ${k === window.state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`
-        )
-        .join('');
-    } else {
-      kelasSelect.disabled = true;
-      kelasSelect.innerHTML = `<option value="">-- Tidak ada kelas terkunci --</option>`;
+    function getLockedClassesForMapel(guru, mapelName) {
+      const assignments = getGuruAssignmentsNormalized(guru);
+      if (assignments.length) {
+        const target = String(mapelName || '').trim().toLowerCase();
+        const matched = assignments.find((a) => a.mapel.toLowerCase() === target);
+        if (matched) {
+          return Array.isArray(matched.kelasList) ? matched.kelasList : [];
+        }
+        return Array.isArray(assignments[0].kelasList) ? assignments[0].kelasList : [];
+      }
+      if (guru && Array.isArray(guru.kelasList) && guru.kelasList.length) {
+        return guru.kelasList;
+      }
+      return Object.keys(window.state.studentsByClass || {});
     }
-  }
 
-  const taInput = document.getElementById('filter-ta');
-  if (taInput) {
-    taInput.value = window.state.tahunAjaran || '2026/2027';
-  }
-}
+    function enforceLockedMapelAndClass(preferredKelas = null) {
+      const guru = getActiveGuruRecord();
+      if (guru) {
+        window.state.selectedGuruId = guru.id;
+        window.state.teacher.nama = guru.nama;
+        window.state.teacher.nip = guru.nip || '-';
+      }
 
-function handleGuruChange(guruId) {
-  window.state.selectedGuruId = guruId;
-  const guru = getActiveGuruRecord();
-  const assignments = getGuruAssignmentsNormalized(guru);
-  if (assignments.length) {
-    window.state.selectedMapel = assignments[0].mapel;
-    window.state.selectedKelas = assignments[0].kelasList[0] || '';
-  }
-  populateHeaderSelectors();
-  saveState();
-  initDraftAttendanceForClass();
-  setDefaultJurnalFormValues();
-  renderAll();
-}
+      const assignments = getGuruAssignmentsNormalized(guru);
+      const mapelPool = assignments.length
+        ? assignments.map((a) => a.mapel)
+        : (guru?.mapelList?.length ? guru.mapelList : window.state.mapelList);
 
-function handleFilterChange() {
-  const mapelEl = document.getElementById('filter-mapel');
-  const kelasEl = document.getElementById('filter-kelas');
-  const prevMapel = window.state.selectedMapel;
+      if (mapelPool.length) {
+        const currentMapelValid = mapelPool.some(
+          (m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase()
+        );
+        if (!currentMapelValid) {
+          window.state.selectedMapel = mapelPool[0];
+        } else {
+          const exact = mapelPool.find(
+            (m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase()
+          );
+          if (exact) window.state.selectedMapel = exact;
+        }
+      }
 
-  if (mapelEl) {
-    window.state.selectedMapel = mapelEl.value;
-  }
+      const lockedClasses = getLockedClassesForMapel(guru, window.state.selectedMapel);
+      const candidateKelas = preferredKelas !== null ? preferredKelas : window.state.selectedKelas;
 
-  const mapelChanged = prevMapel !== window.state.selectedMapel;
-  const requestedKelas = mapelChanged ? null : (kelasEl ? kelasEl.value : null);
+      if (lockedClasses.length) {
+        window.state.selectedKelas = lockedClasses.includes(candidateKelas)
+          ? candidateKelas
+          : lockedClasses[0];
+      } else {
+        window.state.selectedKelas = '';
+      }
 
-  enforceLockedMapelAndClass(requestedKelas);
-  populateHeaderSelectors();
-  saveState();
-  initDraftAttendanceForClass();
-  setDefaultJurnalFormValues();
-  renderAll();
-}
+      return { guru, mapelPool, lockedClasses };
+    }
 
-window.addEventListener('storage', (e) => {
-  if ([BUKU_INDUK_SISWA_KEY, SHARED_KOSP_ADMIN_KEY, SCHOOL_PROFILE_KEY].includes(e.key)) {
-    applyMasterDataFromStorage();
-    populateHeaderSelectors();
-    initDraftAttendanceForClass();
-    renderAll();
-  }
-});
+    function populateHeaderSelectors() {
+      const { mapelPool, lockedClasses } = enforceLockedMapelAndClass();
 
-document.addEventListener('DOMContentLoaded', () => {
-  loadState();
-  applyMasterDataFromStorage();
-  populateHeaderSelectors();
-  initDraftAttendanceForClass();
-  setDefaultJurnalFormValues();
-  renderAll();
-  setTimeout(() => pullAllMasterAndSync(false), 300);
-});
-    
-    // =========================================================================
+      const guruSelect = document.getElementById('filter-guru');
+      if (guruSelect) {
+        if (window.state.gtkList.length) {
+          guruSelect.innerHTML = window.state.gtkList
+            .map(
+              (g) =>
+                `<option value="${escapeHtml(g.id)}" ${String(g.id) === String(window.state.selectedGuruId) ? 'selected' : ''}>${escapeHtml(g.nama)}</option>`
+            )
+            .join('');
+        } else {
+          guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher.nama || 'Guru Mapel')}</option>`;
+        }
+      }
+
+      const mapelSelect = document.getElementById('filter-mapel');
+      if (mapelSelect) {
+        mapelSelect.innerHTML = mapelPool
+          .map(
+            (m) =>
+              `<option value="${escapeHtml(m)}" ${m === window.state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`
+          )
+          .join('');
+      }
+
+      const kelasSelect = document.getElementById('filter-kelas');
+      if (kelasSelect) {
+        if (lockedClasses.length) {
+          kelasSelect.disabled = false;
+          kelasSelect.innerHTML = lockedClasses
+            .map(
+              (k) =>
+                `<option value="${escapeHtml(k)}" ${k === window.state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`
+            )
+            .join('');
+        } else {
+          kelasSelect.disabled = true;
+          kelasSelect.innerHTML = `<option value="">-- Tidak ada kelas terkunci --</option>`;
+        }
+      }
+
+      const taInput = document.getElementById('filter-ta');
+      if (taInput) {
+        taInput.value = window.state.tahunAjaran || '2026/2027';
+      }
+    }
+
+    function handleGuruChange(guruId) {
+      window.state.selectedGuruId = guruId;
+      const guru = getActiveGuruRecord();
+      const assignments = getGuruAssignmentsNormalized(guru);
+      if (assignments.length) {
+        window.state.selectedMapel = assignments[0].mapel;
+        window.state.selectedKelas = assignments[0].kelasList[0] || '';
+      }
+      populateHeaderSelectors();
+      saveState();
+      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+      if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+      if (typeof renderAll === 'function') renderAll();
+    }
+
+    function handleFilterChange() {
+      const mapelEl = document.getElementById('filter-mapel');
+      const kelasEl = document.getElementById('filter-kelas');
+      const prevMapel = window.state.selectedMapel;
+
+      if (mapelEl) {
+        window.state.selectedMapel = mapelEl.value;
+      }
+
+      const mapelChanged = prevMapel !== window.state.selectedMapel;
+      const requestedKelas = mapelChanged ? null : (kelasEl ? kelasEl.value : null);
+
+      enforceLockedMapelAndClass(requestedKelas);
+      populateHeaderSelectors();
+      saveState();
+      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+      if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+      if (typeof renderAll === 'function') renderAll();
+    }
+
+    window.addEventListener('storage', (e) => {
+      if ([BUKU_INDUK_SISWA_KEY, SHARED_KOSP_ADMIN_KEY, SCHOOL_PROFILE_KEY].includes(e.key)) {
+        applyMasterDataFromStorage();
+        populateHeaderSelectors();
+        if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+        if (typeof renderAll === 'function') renderAll();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyMasterDataFromStorage();
+      populateHeaderSelectors();
+      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+      if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof pullAllMasterAndSync === 'function') {
+        setTimeout(() => pullAllMasterAndSync(false), 300);
+      }
+    });
+  </script>
+  
+   // =========================================================================
     // SINKRONISASI CLOUD FIRESTORE (MASTER + JURNAL/NILAI)
     // =========================================================================
     async function pullAllMasterAndSync(notify = false) {
-      applyMasterDataFromStorage();
-      populateHeaderSelectors();
+      if (typeof applyMasterDataFromStorage === 'function') applyMasterDataFromStorage();
+      if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
       initDraftAttendanceForClass();
       renderAll();
 
-      const firestore = db || initFirestore();
+      const firestore = typeof db !== 'undefined' && db ? db : (typeof initFirestore === 'function' ? initFirestore() : null);
       if (!firestore) {
         if (notify) showToast('Data lokal dimuat (isi config Firebase untuk sync cloud).');
         return;
       }
 
       try {
-        const prefix = getSchoolDocPrefix();
+        const prefix = typeof getSchoolDocPrefix === 'function' ? getSchoolDocPrefix() : 'sekolah_default';
 
         // 1. Tarik Profil Sekolah & GTK dari Firestore
         const profSnap = await firestore.collection('sekolah_data').doc(`${prefix}__profil`).get();
-        if (profSnap.exists) {
+        if (profSnap.exists && typeof SCHOOL_PROFILE_KEY !== 'undefined') {
           localStorage.setItem(SCHOOL_PROFILE_KEY, JSON.stringify(profSnap.data()));
         }
 
         const gtkSnap = await firestore.collection('sekolah_data').doc(`${prefix}__gtk`).get();
-        if (gtkSnap.exists) {
+        if (gtkSnap.exists && typeof SHARED_KOSP_ADMIN_KEY !== 'undefined') {
           localStorage.setItem(SHARED_KOSP_ADMIN_KEY, JSON.stringify(gtkSnap.data()));
         }
 
@@ -1058,36 +1019,36 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
-        applyMasterDataFromStorage();
-        populateHeaderSelectors();
+        if (typeof applyMasterDataFromStorage === 'function') applyMasterDataFromStorage();
+        if (typeof populateHeaderSelectors === 'function') populateHeaderSelectors();
         initDraftAttendanceForClass();
         renderAll();
-        updateSyncBadge('Tersinkron Cloud', false);
+        if (typeof updateSyncBadge === 'function') updateSyncBadge('Tersinkron Cloud', false);
         if (notify) showToast('Master sekolah, GTK, siswa, jurnal & nilai tersinkron!');
       } catch (err) {
         console.warn('Gagal tarik Firestore:', err);
-        updateSyncBadge('Mode Lokal / Offline', true);
+        if (typeof updateSyncBadge === 'function') updateSyncBadge('Mode Lokal / Offline', true);
         if (notify) showToast('Gagal sinkronisasi ke Firestore.', 'warning');
       }
     }
 
     function scheduleFirestoreSave() {
-      const firestore = db || initFirestore();
+      const firestore = typeof db !== 'undefined' && db ? db : (typeof initFirestore === 'function' ? initFirestore() : null);
       if (!firestore) return;
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(async () => {
         try {
-          const prefix = getSchoolDocPrefix();
+          const prefix = typeof getSchoolDocPrefix === 'function' ? getSchoolDocPrefix() : 'sekolah_default';
           await firestore.collection('sekolah_data').doc(`${prefix}__adm_guru`).set({
             tahunAjaran: window.state.tahunAjaran,
             journals: window.state.journals,
             grades: window.state.grades,
             updatedAt: new Date().toISOString()
           }, { merge: true });
-          updateSyncBadge('Tersimpan Cloud', false);
+          if (typeof updateSyncBadge === 'function') updateSyncBadge('Tersimpan Cloud', false);
         } catch (err) {
           console.warn('Gagal simpan adm-guru ke Firestore:', err);
-          updateSyncBadge('Gagal Sync Cloud', true);
+          if (typeof updateSyncBadge === 'function') updateSyncBadge('Gagal Sync Cloud', true);
         }
       }, 1000);
     }
@@ -1105,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function initDraftAttendanceForClass(existingMap = null) {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       currentAttendanceDraft = {};
       students.forEach((st) => {
         const sid = String(st.id);
@@ -1147,7 +1108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateAttendanceSummaryBox() {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       const stats = calculateAttendanceStats(currentAttendanceDraft, students);
       document.getElementById('rekap-total-siswa-label').textContent = `Total: ${stats.total} Siswa`;
       document.getElementById('count-hadir').textContent = stats.h;
@@ -1160,12 +1121,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderAttendanceChecklist() {
-      const students = getStudentsForSelectedClass();
-      const kelas = window.state.selectedKelas || 'IX C';
-      document.getElementById('checklist-kelas-label').textContent = kelas;
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      const kelas = window.state.selectedKelas || '';
+      document.getElementById('checklist-kelas-label').textContent = kelas || '-';
       document.getElementById('checklist-wali-label').textContent = window.state.waliKelasMap?.[kelas] || '-';
 
       const container = document.getElementById('attendance-checklist-container');
+      if (!kelas) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada kelas ampuan terkunci untuk mapel ini.</div>`;
+        updateAttendanceSummaryBox();
+        return;
+      }
+
       if (!students.length) {
         container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa di <strong>${escapeHtml(kelas)}</strong>. Tambahkan di menu <strong>Buku Induk Siswa</strong>, lalu klik <strong>Sinkron Master</strong>.</div>`;
         updateAttendanceSummaryBox();
@@ -1200,7 +1167,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function markAllPresent() {
-      getStudentsForSelectedClass().forEach((st) => { currentAttendanceDraft[String(st.id)] = 'H'; });
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      students.forEach((st) => { currentAttendanceDraft[String(st.id)] = 'H'; });
       renderAttendanceChecklist();
     }
 
@@ -1236,8 +1204,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderJurnalHistory() {
       const journals = getJournalsForContext();
-      const students = getStudentsForSelectedClass();
-      document.getElementById('riwayat-kelas-mapel-title').textContent = `${window.state.selectedKelas} (${window.state.selectedMapel})`;
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
+      document.getElementById('riwayat-kelas-mapel-title').textContent = `${window.state.selectedKelas || '-'} (${window.state.selectedMapel || '-'})`;
       document.getElementById('badge-count-jurnal').textContent = String(journals.length);
       const tbody = document.getElementById('jurnal-history-tbody');
       if (!journals.length) {
@@ -1368,9 +1336,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderGradesTable() {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       const b = getGradeBundle();
-      document.getElementById('nilai-kelas-mapel-title').textContent = `${window.state.selectedKelas} (${window.state.selectedMapel})`;
+      document.getElementById('nilai-kelas-mapel-title').textContent = `${window.state.selectedKelas || '-'} (${window.state.selectedMapel || '-'})`;
       document.getElementById('input-kktp').value = b.kktp ?? 75;
       document.getElementById('bobot-formatif').value = b.bobotFormatif ?? 40;
       document.getElementById('bobot-slm').value = b.bobotSlm ?? 30;
@@ -1417,7 +1385,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function exportGradesToCSV() {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       const b = getGradeBundle();
       if (!students.length) return showToast('Belum ada siswa untuk diekspor.', 'warning');
       const rows = [['No', 'NIS', 'Nama Siswa', 'TP 1', 'TP 2', 'TP 3', 'Rata2 Formatif', 'SLM', 'SAS', 'Nilai Akhir', 'Status']];
@@ -1445,7 +1413,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // CETAK DOKUMEN RESMI A4 (DINAMIS SESUAI PROFIL SEKOLAH)
     // =========================================================================
     function renderOfficialPrintDocument() {
-      const students = getStudentsForSelectedClass();
+      const students = typeof getStudentsForSelectedClass === 'function' ? getStudentsForSelectedClass() : [];
       const journals = getJournalsForContext();
       const b = getGradeBundle();
       const t = window.state.teacher;
@@ -1530,18 +1498,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (tab === 'cetak') renderOfficialPrintDocument();
     }
 
-    function handleFilterChange() {
-      window.state.selectedKelas = document.getElementById('filter-kelas').value;
-      window.state.selectedMapel = document.getElementById('filter-mapel').value;
-      saveState();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      renderAll();
-    }
-
     function changeTahunAjaran(ta) {
       window.state.tahunAjaran = ta.trim() || '2026/2027';
-      updateSchoolBrandingUI();
+      if (typeof updateSchoolBrandingUI === 'function') updateSchoolBrandingUI();
       saveState();
       renderAll();
     }
@@ -1581,488 +1540,6 @@ document.addEventListener('DOMContentLoaded', () => {
       renderGradesTable();
       renderOfficialPrintDocument();
     }
-
-    function getActiveGuruRecord() {
-      const list = Array.isArray(window.state.gtkList) ? window.state.gtkList : [];
-      if (!list.length) return null;
-      return (
-        list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
-        list.find((g) => String(g.nama || '').trim() === String(window.state.teacher?.nama || '').trim()) ||
-        list[0]
-      );
-    }
-
-    function getGuruAssignmentsNormalized(guru) {
-      if (!guru) return [];
-      if (Array.isArray(guru.assignments) && guru.assignments.length) {
-        return guru.assignments
-          .map((a) => ({
-            mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
-            kelasList: parseTokenList(a.kelasList || a.kelas)
-          }))
-          .filter((a) => a.mapel);
-      }
-      const mapelArr = parseTokenList(guru.mapelList || guru.mapel);
-      const kelasArr = parseTokenList(guru.kelasList || guru.kelas);
-      return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
-    }
-
-    function getAllowedClassesForCurrentContext() {
-      const guru = getActiveGuruRecord();
-      const assignments = getGuruAssignmentsNormalized(guru);
-
-      if (assignments.length) {
-        const selectedMapelNorm = String(window.state.selectedMapel || '').trim().toLowerCase();
-        const matched = assignments.find(
-          (a) => String(a.mapel || '').trim().toLowerCase() === selectedMapelNorm
-        );
-        if (matched) {
-          return Array.isArray(matched.kelasList) ? matched.kelasList : [];
-        }
-        const firstWithClasses = assignments.find((a) => Array.isArray(a.kelasList) && a.kelasList.length);
-        return firstWithClasses ? firstWithClasses.kelasList : [];
-      }
-
-      if (guru && Array.isArray(guru.kelasList) && guru.kelasList.length) {
-        return guru.kelasList;
-      }
-
-      return Object.keys(window.state.studentsByClass || {});
-    }
-
-    function syncGuruMapelAndLockedClassSelection() {
-      const guru = getActiveGuruRecord();
-      if (guru) {
-        window.state.selectedGuruId = guru.id;
-        window.state.teacher.nama = guru.nama;
-        window.state.teacher.nip = guru.nip || '-';
-      }
-
-      const assignments = getGuruAssignmentsNormalized(guru);
-      const mapelPool = assignments.length
-        ? assignments.map((a) => a.mapel)
-        : (guru?.mapelList?.length ? guru.mapelList : window.state.mapelList);
-
-      if (mapelPool.length && !mapelPool.includes(window.state.selectedMapel)) {
-        window.state.selectedMapel = mapelPool[0];
-      }
-
-      const lockedClasses = getAllowedClassesForCurrentContext();
-      if (lockedClasses.length) {
-        if (!lockedClasses.includes(window.state.selectedKelas)) {
-          window.state.selectedKelas = lockedClasses[0];
-        }
-      } else if (guru) {
-        window.state.selectedKelas = '';
-      }
-
-      return { guru, mapelPool, lockedClasses };
-    }
-
-    function populateHeaderSelectors() {
-      const { mapelPool, lockedClasses } = syncGuruMapelAndLockedClassSelection();
-
-      const guruSelect = document.getElementById('filter-guru');
-      if (guruSelect) {
-        if (window.state.gtkList.length) {
-          guruSelect.innerHTML = window.state.gtkList
-            .map(
-              (g) =>
-                `<option value="${escapeHtml(g.id)}" ${String(g.id) === String(window.state.selectedGuruId) ? 'selected' : ''}>${escapeHtml(g.nama)}</option>`
-            )
-            .join('');
-        } else {
-          guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher.nama || 'Guru Mapel')}</option>`;
-        }
-      }
-
-      const mapelSelect = document.getElementById('filter-mapel');
-      if (mapelSelect) {
-        mapelSelect.innerHTML = mapelPool
-          .map(
-            (m) =>
-              `<option value="${escapeHtml(m)}" ${String(m) === String(window.state.selectedMapel) ? 'selected' : ''}>${escapeHtml(m)}</option>`
-          )
-          .join('');
-      }
-
-      const kelasSelect = document.getElementById('filter-kelas');
-      if (kelasSelect) {
-        if (lockedClasses.length) {
-          kelasSelect.disabled = false;
-          kelasSelect.innerHTML = lockedClasses
-            .map(
-              (k) =>
-                `<option value="${escapeHtml(k)}" ${String(k) === String(window.state.selectedKelas) ? 'selected' : ''}>${escapeHtml(k)}</option>`
-            )
-            .join('');
-        } else {
-          kelasSelect.disabled = true;
-          kelasSelect.innerHTML = `<option value="">-- Tidak ada kelas terkunci --</option>`;
-        }
-      }
-
-      const taInput = document.getElementById('filter-ta');
-      if (taInput) {
-        taInput.value = window.state.tahunAjaran || '2026/2027';
-      }
-    }
-
-    function handleGuruChange(guruId) {
-      window.state.selectedGuruId = guruId;
-      const guru = getActiveGuruRecord();
-      const assignments = getGuruAssignmentsNormalized(guru);
-      if (assignments.length) {
-        window.state.selectedMapel = assignments[0].mapel;
-        window.state.selectedKelas = assignments[0].kelasList[0] || '';
-      }
-      populateHeaderSelectors();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      saveState();
-      renderAll();
-    }
-
-    function handleFilterChange() {
-      const mapelEl = document.getElementById('filter-mapel');
-      if (mapelEl) {
-        window.state.selectedMapel = mapelEl.value;
-      }
-
-      const lockedClasses = getAllowedClassesForCurrentContext();
-      const kelasEl = document.getElementById('filter-kelas');
-      const chosenKelas = kelasEl ? kelasEl.value : '';
-
-      if (lockedClasses.length) {
-        window.state.selectedKelas = lockedClasses.includes(chosenKelas) ? chosenKelas : lockedClasses[0];
-      } else {
-        window.state.selectedKelas = '';
-      }
-
-      populateHeaderSelectors();
-      saveState();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      renderAll();
-    }
-
-    window.addEventListener('storage', (e) => {
-      if ([BUKU_INDUK_SISWA_KEY, SHARED_KOSP_ADMIN_KEY, SCHOOL_PROFILE_KEY].includes(e.key)) {
-        applyMasterDataFromStorage();
-        populateHeaderSelectors();
-        initDraftAttendanceForClass();
-        renderAll();
-      }
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      applyMasterDataFromStorage();
-      populateHeaderSelectors();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      renderAll();
-      setTimeout(() => pullAllMasterAndSync(false), 300);
-    });
-    function getGuruBySelectedOrName() {
-  const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
-  if (!list.length) return null;
-  return (
-    list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
-    list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state.teacher?.nama || '').trim().toLowerCase()) ||
-    list[0]
-  );
-}
-
-function getLockedClassesByMapel(guru, mapelName) {
-  if (!guru) return [];
-  const target = String(mapelName || '').trim().toLowerCase();
-
-  if (Array.isArray(guru.assignments) && guru.assignments.length) {
-    const found = guru.assignments.find(
-      (a) => String(a.mapel || '').trim().toLowerCase() === target
-    );
-    if (found) {
-      return parseTokenList(found.kelasList || found.kelas);
-    }
-  }
-
-  return parseTokenList(guru.kelasList || guru.kelas);
-}
-
-function populateKelasDropdownForActiveMapel(forceFirstClass = false) {
-  const guru = getGuruBySelectedOrName();
-  const mapelSelect = document.getElementById('filter-mapel');
-  const kelasSelect = document.getElementById('filter-kelas');
-
-  const activeMapel = mapelSelect ? mapelSelect.value : window.state.selectedMapel;
-  window.state.selectedMapel = activeMapel;
-
-  const allowedClasses = getLockedClassesByMapel(guru, activeMapel);
-
-  if (!kelasSelect) return allowedClasses;
-
-  if (!allowedClasses.length) {
-    window.state.selectedKelas = '';
-    kelasSelect.disabled = true;
-    kelasSelect.innerHTML = `<option value="">-- Kelas belum diatur --</option>`;
-    return [];
-  }
-
-  kelasSelect.disabled = false;
-  if (forceFirstClass || !allowedClasses.includes(window.state.selectedKelas)) {
-    window.state.selectedKelas = allowedClasses[0];
-  }
-
-  kelasSelect.innerHTML = allowedClasses
-    .map(
-      (k) =>
-        `<option value="${escapeHtml(k)}" ${String(k) === String(window.state.selectedKelas) ? 'selected' : ''}>${escapeHtml(k)}</option>`
-    )
-    .join('');
-
-  kelasSelect.value = window.state.selectedKelas;
-  return allowedClasses;
-}
-
-function onMapelDropdownChange(newMapel) {
-  window.state.selectedMapel = newMapel;
-  populateKelasDropdownForActiveMapel(true);
-  if (typeof saveState === 'function') saveState();
-  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
-  if (typeof renderAll === 'function') renderAll();
-}
-
-(function bindLockedMapelKelasSync() {
-  const mapelSelect = document.getElementById('filter-mapel');
-  if (mapelSelect) {
-    mapelSelect.onchange = (e) => onMapelDropdownChange(e.target.value);
-  }
-
-  const origPopulate = typeof populateHeaderSelectors === 'function' ? populateHeaderSelectors : null;
-  window.populateHeaderSelectors = function () {
-    if (origPopulate) origPopulate();
-    populateKelasDropdownForActiveMapel(false);
-  };
-
-  setTimeout(() => {
-    populateKelasDropdownForActiveMapel(false);
-    if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-    if (typeof renderAll === 'function') renderAll();
-  }, 150);
-})();
-    (function lockAdmGuruKelasByMapel() {
-  const getCurrentGuru = () => {
-    const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
-    if (!list.length) return null;
-    return (
-      list.find((g) => String(g.id) === String(window.state?.selectedGuruId)) ||
-      list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state?.teacher?.nama || '').trim().toLowerCase()) ||
-      list[0]
-    );
-  };
-
-  const getClassesForSelectedMapel = (guru, mapelName) => {
-    if (!guru) return [];
-    const target = String(mapelName || '').trim().toLowerCase();
-
-    if (Array.isArray(guru.assignments) && guru.assignments.length) {
-      const matched = guru.assignments.find(
-        (a) => String(a.mapel || '').trim().toLowerCase() === target
-      );
-      if (matched) {
-        return Array.isArray(matched.kelasList)
-          ? matched.kelasList
-          : String(matched.kelas || '').split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
-      }
-    }
-
-    if (Array.isArray(guru.kelasList) && guru.kelasList.length) {
-      return guru.kelasList;
-    }
-
-    return [];
-  };
-
-  let isApplyingLock = false;
-
-  const applyLockedKelasOptions = (forceFirst = false) => {
-    if (isApplyingLock) return;
-    isApplyingLock = true;
-
-    try {
-      const mapelSelect = document.getElementById('filter-mapel');
-      const kelasSelect = document.getElementById('filter-kelas');
-      if (!kelasSelect || !window.state) return;
-
-      const guru = getCurrentGuru();
-      const activeMapel = mapelSelect ? mapelSelect.value : window.state.selectedMapel;
-      window.state.selectedMapel = activeMapel;
-
-      const allowed = getClassesForSelectedMapel(guru, activeMapel);
-      if (!allowed.length) return;
-
-      const desiredKelas = forceFirst || !allowed.includes(window.state.selectedKelas)
-        ? allowed[0]
-        : window.state.selectedKelas;
-
-      window.state.selectedKelas = desiredKelas;
-
-      const nextHtml = allowed
-        .map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`)
-        .join('');
-
-      if (kelasSelect.innerHTML !== nextHtml) {
-        kelasSelect.innerHTML = nextHtml;
-      }
-      if (kelasSelect.value !== desiredKelas) {
-        kelasSelect.value = desiredKelas;
-      }
-    } finally {
-      isApplyingLock = false;
-    }
-  };
-
-  const mapelEl = document.getElementById('filter-mapel');
-  const kelasEl = document.getElementById('filter-kelas');
-
-  if (mapelEl) {
-    mapelEl.addEventListener('change', () => {
-      applyLockedKelasOptions(true);
-      if (typeof saveState === 'function') saveState();
-      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-      if (typeof renderAll === 'function') renderAll();
-      setTimeout(() => applyLockedKelasOptions(false), 30);
-    });
-  }
-
-  if (kelasEl) {
-    const observer = new MutationObserver(() => {
-      applyLockedKelasOptions(false);
-    });
-    observer.observe(kelasEl, { childList: true });
-  }
-
-  applyLockedKelasOptions(false);
-  setTimeout(() => applyLockedKelasOptions(false), 200);
-  setTimeout(() => applyLockedKelasOptions(false), 600);
-})();
-    (function hardLockKelasByMapel() {
-  function splitTokens(val) {
-    if (Array.isArray(val)) {
-      return val.map((x) => String(x || '').trim()).filter(Boolean);
-    }
-    return String(val || '')
-      .split(/[,;]+/)
-      .map((x) => x.trim())
-      .filter(Boolean);
-  }
-
-  function findActiveGuru() {
-    const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
-    if (!list.length) {
-      try {
-        const shared = JSON.parse(localStorage.getItem('trihira_kosp_adm_sync_v1') || 'null');
-        if (shared && Array.isArray(shared.gtk)) {
-          return (
-            shared.gtk.find((g) => String(g.id) === String(window.state?.selectedGuruId)) ||
-            shared.gtk.find((g) => String(g.nama || '').toLowerCase().includes('idas')) ||
-            shared.gtk[0] ||
-            null
-          );
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    return (
-      list.find((g) => String(g.id) === String(window.state?.selectedGuruId)) ||
-      list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state?.teacher?.nama || '').trim().toLowerCase()) ||
-      list[0]
-    );
-  }
-
-  function resolveLockedClasses(forceFirst = false) {
-    const mapelSelect = document.getElementById('filter-mapel');
-    const kelasSelect = document.getElementById('filter-kelas');
-    if (!kelasSelect) return;
-
-    const guru = findActiveGuru();
-    const activeMapel = String(
-      (mapelSelect && mapelSelect.value) || window.state?.selectedMapel || ''
-    ).trim();
-
-    if (window.state && activeMapel) {
-      window.state.selectedMapel = activeMapel;
-    }
-
-    let allowed = [];
-    if (guru && Array.isArray(guru.assignments) && guru.assignments.length) {
-      const matched = guru.assignments.find(
-        (a) => String(a.mapel || '').trim().toLowerCase() === activeMapel.toLowerCase()
-      );
-      if (matched) {
-        allowed = splitTokens(matched.kelasList || matched.kelas);
-      }
-    }
-
-    if (!allowed.length && guru) {
-      allowed = splitTokens(guru.kelasList || guru.kelas);
-    }
-
-    if (!allowed.length) return;
-
-    const currentVal = kelasSelect.value || window.state?.selectedKelas || '';
-    const nextKelas = forceFirst || !allowed.includes(currentVal) ? allowed[0] : currentVal;
-
-    if (window.state) {
-      window.state.selectedKelas = nextKelas;
-    }
-
-    const existingOptions = Array.from(kelasSelect.options).map((o) => o.value);
-    const isSameList =
-      existingOptions.length === allowed.length &&
-      existingOptions.every((v, i) => v === allowed[i]);
-
-    if (!isSameList) {
-      kelasSelect.innerHTML = allowed
-        .map((k) => `<option value="${String(k).replace(/"/g, '&quot;')}">${String(k).replace(/</g, '&lt;')}</option>`)
-        .join('');
-    }
-
-    kelasSelect.value = nextKelas;
-  }
-
-  function attachListeners() {
-    const mapelSelect = document.getElementById('filter-mapel');
-    const kelasSelect = document.getElementById('filter-kelas');
-
-    if (mapelSelect && !mapelSelect.dataset.lockedMapelBound) {
-      mapelSelect.dataset.lockedMapelBound = '1';
-      mapelSelect.addEventListener('change', () => {
-        resolveLockedClasses(true);
-        if (typeof saveState === 'function') saveState();
-        if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
-        if (typeof renderAll === 'function') renderAll();
-        setTimeout(() => resolveLockedClasses(false), 50);
-      });
-    }
-
-    if (kelasSelect && !kelasSelect.dataset.lockedKelasBound) {
-      kelasSelect.dataset.lockedKelasBound = '1';
-      kelasSelect.addEventListener('mousedown', () => resolveLockedClasses(false));
-      kelasSelect.addEventListener('focus', () => resolveLockedClasses(false));
-    }
-  }
-
-  attachListeners();
-  setInterval(() => {
-    attachListeners();
-    resolveLockedClasses(false);
-  }, 500);
-})();
   </script>
-  
 </body>
 </html>
