@@ -1718,6 +1718,94 @@ document.addEventListener('DOMContentLoaded', () => {
       renderAll();
       setTimeout(() => pullAllMasterAndSync(false), 300);
     });
+    function getGuruBySelectedOrName() {
+  const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
+  if (!list.length) return null;
+  return (
+    list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
+    list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state.teacher?.nama || '').trim().toLowerCase()) ||
+    list[0]
+  );
+}
+
+function getLockedClassesByMapel(guru, mapelName) {
+  if (!guru) return [];
+  const target = String(mapelName || '').trim().toLowerCase();
+
+  if (Array.isArray(guru.assignments) && guru.assignments.length) {
+    const found = guru.assignments.find(
+      (a) => String(a.mapel || '').trim().toLowerCase() === target
+    );
+    if (found) {
+      return parseTokenList(found.kelasList || found.kelas);
+    }
+  }
+
+  return parseTokenList(guru.kelasList || guru.kelas);
+}
+
+function populateKelasDropdownForActiveMapel(forceFirstClass = false) {
+  const guru = getGuruBySelectedOrName();
+  const mapelSelect = document.getElementById('filter-mapel');
+  const kelasSelect = document.getElementById('filter-kelas');
+
+  const activeMapel = mapelSelect ? mapelSelect.value : window.state.selectedMapel;
+  window.state.selectedMapel = activeMapel;
+
+  const allowedClasses = getLockedClassesByMapel(guru, activeMapel);
+
+  if (!kelasSelect) return allowedClasses;
+
+  if (!allowedClasses.length) {
+    window.state.selectedKelas = '';
+    kelasSelect.disabled = true;
+    kelasSelect.innerHTML = `<option value="">-- Kelas belum diatur --</option>`;
+    return [];
+  }
+
+  kelasSelect.disabled = false;
+  if (forceFirstClass || !allowedClasses.includes(window.state.selectedKelas)) {
+    window.state.selectedKelas = allowedClasses[0];
+  }
+
+  kelasSelect.innerHTML = allowedClasses
+    .map(
+      (k) =>
+        `<option value="${escapeHtml(k)}" ${String(k) === String(window.state.selectedKelas) ? 'selected' : ''}>${escapeHtml(k)}</option>`
+    )
+    .join('');
+
+  kelasSelect.value = window.state.selectedKelas;
+  return allowedClasses;
+}
+
+function onMapelDropdownChange(newMapel) {
+  window.state.selectedMapel = newMapel;
+  populateKelasDropdownForActiveMapel(true);
+  if (typeof saveState === 'function') saveState();
+  if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+  if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
+  if (typeof renderAll === 'function') renderAll();
+}
+
+(function bindLockedMapelKelasSync() {
+  const mapelSelect = document.getElementById('filter-mapel');
+  if (mapelSelect) {
+    mapelSelect.onchange = (e) => onMapelDropdownChange(e.target.value);
+  }
+
+  const origPopulate = typeof populateHeaderSelectors === 'function' ? populateHeaderSelectors : null;
+  window.populateHeaderSelectors = function () {
+    if (origPopulate) origPopulate();
+    populateKelasDropdownForActiveMapel(false);
+  };
+
+  setTimeout(() => {
+    populateKelasDropdownForActiveMapel(false);
+    if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+    if (typeof renderAll === 'function') renderAll();
+  }, 150);
+})();
   </script>
   
 </body>
