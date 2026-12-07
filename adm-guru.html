@@ -1902,6 +1902,120 @@ function onMapelDropdownChange(newMapel) {
   setTimeout(() => applyLockedKelasOptions(false), 200);
   setTimeout(() => applyLockedKelasOptions(false), 600);
 })();
+    (function hardLockKelasByMapel() {
+  function splitTokens(val) {
+    if (Array.isArray(val)) {
+      return val.map((x) => String(x || '').trim()).filter(Boolean);
+    }
+    return String(val || '')
+      .split(/[,;]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  }
+
+  function findActiveGuru() {
+    const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
+    if (!list.length) {
+      try {
+        const shared = JSON.parse(localStorage.getItem('trihira_kosp_adm_sync_v1') || 'null');
+        if (shared && Array.isArray(shared.gtk)) {
+          return (
+            shared.gtk.find((g) => String(g.id) === String(window.state?.selectedGuruId)) ||
+            shared.gtk.find((g) => String(g.nama || '').toLowerCase().includes('idas')) ||
+            shared.gtk[0] ||
+            null
+          );
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    return (
+      list.find((g) => String(g.id) === String(window.state?.selectedGuruId)) ||
+      list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state?.teacher?.nama || '').trim().toLowerCase()) ||
+      list[0]
+    );
+  }
+
+  function resolveLockedClasses(forceFirst = false) {
+    const mapelSelect = document.getElementById('filter-mapel');
+    const kelasSelect = document.getElementById('filter-kelas');
+    if (!kelasSelect) return;
+
+    const guru = findActiveGuru();
+    const activeMapel = String(
+      (mapelSelect && mapelSelect.value) || window.state?.selectedMapel || ''
+    ).trim();
+
+    if (window.state && activeMapel) {
+      window.state.selectedMapel = activeMapel;
+    }
+
+    let allowed = [];
+    if (guru && Array.isArray(guru.assignments) && guru.assignments.length) {
+      const matched = guru.assignments.find(
+        (a) => String(a.mapel || '').trim().toLowerCase() === activeMapel.toLowerCase()
+      );
+      if (matched) {
+        allowed = splitTokens(matched.kelasList || matched.kelas);
+      }
+    }
+
+    if (!allowed.length && guru) {
+      allowed = splitTokens(guru.kelasList || guru.kelas);
+    }
+
+    if (!allowed.length) return;
+
+    const currentVal = kelasSelect.value || window.state?.selectedKelas || '';
+    const nextKelas = forceFirst || !allowed.includes(currentVal) ? allowed[0] : currentVal;
+
+    if (window.state) {
+      window.state.selectedKelas = nextKelas;
+    }
+
+    const existingOptions = Array.from(kelasSelect.options).map((o) => o.value);
+    const isSameList =
+      existingOptions.length === allowed.length &&
+      existingOptions.every((v, i) => v === allowed[i]);
+
+    if (!isSameList) {
+      kelasSelect.innerHTML = allowed
+        .map((k) => `<option value="${String(k).replace(/"/g, '&quot;')}">${String(k).replace(/</g, '&lt;')}</option>`)
+        .join('');
+    }
+
+    kelasSelect.value = nextKelas;
+  }
+
+  function attachListeners() {
+    const mapelSelect = document.getElementById('filter-mapel');
+    const kelasSelect = document.getElementById('filter-kelas');
+
+    if (mapelSelect && !mapelSelect.dataset.lockedMapelBound) {
+      mapelSelect.dataset.lockedMapelBound = '1';
+      mapelSelect.addEventListener('change', () => {
+        resolveLockedClasses(true);
+        if (typeof saveState === 'function') saveState();
+        if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+        if (typeof renderAll === 'function') renderAll();
+        setTimeout(() => resolveLockedClasses(false), 50);
+      });
+    }
+
+    if (kelasSelect && !kelasSelect.dataset.lockedKelasBound) {
+      kelasSelect.dataset.lockedKelasBound = '1';
+      kelasSelect.addEventListener('mousedown', () => resolveLockedClasses(false));
+      kelasSelect.addEventListener('focus', () => resolveLockedClasses(false));
+    }
+  }
+
+  attachListeners();
+  setInterval(() => {
+    attachListeners();
+    resolveLockedClasses(false);
+  }, 500);
+})();
   </script>
   
 </body>
