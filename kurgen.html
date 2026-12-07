@@ -2572,6 +2572,109 @@ async function initKurgenMasterSync(applyStateFn, renderFn) {
         renderYearSelector();
         renderAllViews();
       }
+
+      const KURGEN_BUKU_INDUK_KEY = "trihira_buku_induk_siswa_v1";
+      const KURGEN_SHARED_MASTER_KEY = "trihira_kosp_adm_sync_v1";
+      const KURGEN_SCHOOL_PROFILE_KEY = "trihira_profil_sekolah_v1";
+
+      const getKurgenMasterData = () => {
+        let schoolProfile = {};
+        let gtk = [];
+        let classesMap = {};
+        let waliKelasMap = {};
+
+        try {
+          const sp = JSON.parse(localStorage.getItem(KURGEN_SCHOOL_PROFILE_KEY) || "null");
+          const shared = JSON.parse(localStorage.getItem(KURGEN_SHARED_MASTER_KEY) || "null");
+          schoolProfile = { ...(shared?.schoolProfile || {}), ...(sp || {}) };
+          if (shared && Array.isArray(shared.gtk)) {
+            gtk = shared.gtk.filter((g) => g && g.nama && g.checked !== false);
+          }
+        } catch (_) {}
+
+        try {
+          const rawSiswa = JSON.parse(localStorage.getItem(KURGEN_BUKU_INDUK_KEY) || "null");
+          if (rawSiswa && typeof rawSiswa === "object") {
+            classesMap = rawSiswa.classes && typeof rawSiswa.classes === "object" ? rawSiswa.classes : {};
+            waliKelasMap = rawSiswa.waliKelas && typeof rawSiswa.waliKelas === "object" ? rawSiswa.waliKelas : {};
+          }
+        } catch (_) {}
+
+        return { schoolProfile, gtk, classesMap, waliKelasMap };
+      };
+
+      const applyMasterToAppState = () => {
+        if (typeof appState === "undefined" || !appState || typeof appState !== "object") return;
+        const { schoolProfile, gtk, classesMap, waliKelasMap } = getKurgenMasterData();
+
+        const activeYearKey = appState.activeYear || schoolProfile.tahunAjaran || "2026/2027";
+        if (appState.years && typeof appState.years === "object") {
+          if (!appState.years[activeYearKey]) {
+            appState.years[activeYearKey] = {};
+          }
+          const yrData = appState.years[activeYearKey];
+          if (schoolProfile.namaSekolah) yrData.namaSekolah = schoolProfile.namaSekolah;
+          if (schoolProfile.npsn) yrData.npsn = schoolProfile.npsn;
+          if (schoolProfile.yayasan) yrData.yayasan = schoolProfile.yayasan;
+          if (schoolProfile.alamat) yrData.alamatSekolah = schoolProfile.alamat;
+          if (schoolProfile.kota) yrData.kotaSekolah = schoolProfile.kota;
+          if (schoolProfile.kepsekNama) yrData.kepsekNama = schoolProfile.kepsekNama;
+          if (schoolProfile.kepsekNip) yrData.kepsekNip = schoolProfile.kepsekNip;
+          if (schoolProfile.tahunAjaran) yrData.tahunAjaran = schoolProfile.tahunAjaran;
+          if (schoolProfile.semester) yrData.semester = schoolProfile.semester;
+          if (schoolProfile.logoUrl) yrData.logoUrl = schoolProfile.logoUrl;
+
+          if (Array.isArray(gtk) && gtk.length) {
+            yrData.gtk = gtk.map((g, idx) => ({
+              ...g,
+              no: idx + 1
+            }));
+          }
+
+          yrData.masterRombel = Object.keys(classesMap).map((kelasName) => ({
+            kelas: kelasName,
+            waliKelas: waliKelasMap[kelasName] || "-",
+            jumlahSiswa: Array.isArray(classesMap[kelasName]) ? classesMap[kelasName].length : 0
+          }));
+        }
+
+        if (schoolProfile.namaSekolah) appState.namaSekolah = schoolProfile.namaSekolah;
+        if (schoolProfile.kepsekNama) appState.kepsekNama = schoolProfile.kepsekNama;
+        if (Array.isArray(gtk) && gtk.length) appState.gtk = gtk;
+      };
+
+      const refreshKurgenMasterViews = () => {
+        applyMasterToAppState();
+        if (typeof renderYearSelector === "function") renderYearSelector();
+        if (typeof renderAllViews === "function") renderAllViews();
+      };
+
+      if (db && typeof db.collection === "function") {
+        const { schoolProfile } = getKurgenMasterData();
+        const cleanNpsn = String(schoolProfile?.npsn || "").replace(/[^a-zA-Z0-9_-]/g, "").trim();
+        const prefix = cleanNpsn ? `school_${cleanNpsn}` : "sekolah_default";
+
+        try {
+          const profSnap = await db.collection("sekolah_data").doc(`${prefix}__profil`).get();
+          if (profSnap.exists) {
+            localStorage.setItem(KURGEN_SCHOOL_PROFILE_KEY, JSON.stringify(profSnap.data()));
+          }
+          const gtkSnap = await db.collection("sekolah_data").doc(`${prefix}__gtk`).get();
+          if (gtkSnap.exists) {
+            localStorage.setItem(KURGEN_SHARED_MASTER_KEY, JSON.stringify(gtkSnap.data()));
+          }
+        } catch (masterErr) {
+          console.warn("Gagal menarik data master sekolah/GTK ke KurGen:", masterErr);
+        }
+      }
+
+      refreshKurgenMasterViews();
+
+      window.addEventListener("storage", (e) => {
+        if ([KURGEN_SCHOOL_PROFILE_KEY, KURGEN_SHARED_MASTER_KEY, KURGEN_BUKU_INDUK_KEY].includes(e.key)) {
+          refreshKurgenMasterViews();
+        }
+      });
     } catch (authErr) {
       console.warn("Autentikasi/Firestore belum aktif:", authErr);
     }
