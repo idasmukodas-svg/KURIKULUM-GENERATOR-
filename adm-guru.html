@@ -786,76 +786,191 @@
       return Array.isArray(window.state.studentsByClass?.[target]) ? window.state.studentsByClass[target] : [];
     }
 
-    function populateHeaderSelectors() {
-      const guruSelect = document.getElementById('filter-guru');
-      const activeGuru = window.state.gtkList.find((g) => g.id === window.state.selectedGuruId) || null;
+    function getActiveGuruRecord() {
+  const list = Array.isArray(window.state.gtkList) ? window.state.gtkList : [];
+  if (!list.length) return null;
+  return (
+    list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
+    list.find((g) => String(g.nama || '').trim() === String(window.state.teacher?.nama || '').trim()) ||
+    list[0]
+  );
+}
 
-      if (guruSelect) {
-        if (window.state.gtkList.length) {
-          guruSelect.innerHTML = window.state.gtkList
-            .map((g) => `<option value="${escapeHtml(g.id)}" ${g.id === window.state.selectedGuruId ? 'selected' : ''}>${escapeHtml(g.nama)}</option>`)
-            .join('');
-        } else {
-          guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher.nama || 'Guru Mapel')}</option>`;
-        }
-      }
+function getGuruAssignmentsNormalized(guru) {
+  if (!guru) return [];
+  if (Array.isArray(guru.assignments) && guru.assignments.length) {
+    return guru.assignments
+      .map((a) => ({
+        mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+        kelasList: parseTokenList(a.kelasList || a.kelas)
+      }))
+      .filter((a) => a.mapel);
+  }
+  const mapelArr = parseTokenList(guru.mapelList || guru.mapel);
+  const kelasArr = parseTokenList(guru.kelasList || guru.kelas);
+  return mapelArr.map((m) => ({ mapel: m, kelasList: [...kelasArr] }));
+}
 
-      const classPool = Array.from(new Set([
-        ...(activeGuru?.kelasList || []),
-        ...Object.keys(window.state.studentsByClass || {}),
-        window.state.selectedKelas
-      ])).filter(Boolean);
-
-      if (!classPool.includes(window.state.selectedKelas) && classPool.length) {
-        window.state.selectedKelas = classPool[0];
-      }
-
-      const kelasSelect = document.getElementById('filter-kelas');
-      if (kelasSelect) {
-        kelasSelect.innerHTML = classPool
-          .map((k) => `<option value="${escapeHtml(k)}" ${k === window.state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`)
-          .join('');
-      }
-
-      const mapelPool = Array.from(new Set([
-        ...(activeGuru?.mapelList || []),
-        ...(window.state.gtkList.length ? [] : window.state.mapelList),
-        window.state.selectedMapel
-      ])).filter(Boolean);
-
-      if (!mapelPool.includes(window.state.selectedMapel) && mapelPool.length) {
-        window.state.selectedMapel = mapelPool[0];
-      }
-
-      const mapelSelect = document.getElementById('filter-mapel');
-      if (mapelSelect) {
-        mapelSelect.innerHTML = mapelPool
-          .map((m) => `<option value="${escapeHtml(m)}" ${m === window.state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`)
-          .join('');
-      }
-
-      const taInput = document.getElementById('filter-ta');
-      if (taInput) {
-        taInput.value = window.state.tahunAjaran || '2026/2027';
-      }
+function getLockedClassesForMapel(guru, mapelName) {
+  const assignments = getGuruAssignmentsNormalized(guru);
+  if (assignments.length) {
+    const target = String(mapelName || '').trim().toLowerCase();
+    const matched = assignments.find((a) => a.mapel.toLowerCase() === target);
+    if (matched) {
+      return Array.isArray(matched.kelasList) ? matched.kelasList : [];
     }
+    return Array.isArray(assignments[0].kelasList) ? assignments[0].kelasList : [];
+  }
+  if (guru && Array.isArray(guru.kelasList) && guru.kelasList.length) {
+    return guru.kelasList;
+  }
+  return Object.keys(window.state.studentsByClass || {});
+}
 
-    function handleGuruChange(guruId) {
-      window.state.selectedGuruId = guruId;
-      const g = window.state.gtkList.find((x) => x.id === guruId);
-      if (g) {
-        window.state.teacher.nama = g.nama;
-        window.state.teacher.nip = g.nip || '-';
-        if (g.kelasList.length) window.state.selectedKelas = g.kelasList[0];
-        if (g.mapelList.length) window.state.selectedMapel = g.mapelList[0];
-      }
-      populateHeaderSelectors();
-      initDraftAttendanceForClass();
-      setDefaultJurnalFormValues();
-      saveState();
-      renderAll();
+function enforceLockedMapelAndClass(preferredKelas = null) {
+  const guru = getActiveGuruRecord();
+  if (guru) {
+    window.state.selectedGuruId = guru.id;
+    window.state.teacher.nama = guru.nama;
+    window.state.teacher.nip = guru.nip || '-';
+  }
+
+  const assignments = getGuruAssignmentsNormalized(guru);
+  const mapelPool = assignments.length
+    ? assignments.map((a) => a.mapel)
+    : (guru?.mapelList?.length ? guru.mapelList : window.state.mapelList);
+
+  if (mapelPool.length) {
+    const currentMapelValid = mapelPool.some(
+      (m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase()
+    );
+    if (!currentMapelValid) {
+      window.state.selectedMapel = mapelPool[0];
+    } else {
+      const exact = mapelPool.find(
+        (m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase()
+      );
+      if (exact) window.state.selectedMapel = exact;
     }
+  }
 
+  const lockedClasses = getLockedClassesForMapel(guru, window.state.selectedMapel);
+  const candidateKelas = preferredKelas !== null ? preferredKelas : window.state.selectedKelas;
+
+  if (lockedClasses.length) {
+    window.state.selectedKelas = lockedClasses.includes(candidateKelas)
+      ? candidateKelas
+      : lockedClasses[0];
+  } else {
+    window.state.selectedKelas = '';
+  }
+
+  return { guru, mapelPool, lockedClasses };
+}
+
+function populateHeaderSelectors() {
+  const { mapelPool, lockedClasses } = enforceLockedMapelAndClass();
+
+  const guruSelect = document.getElementById('filter-guru');
+  if (guruSelect) {
+    if (window.state.gtkList.length) {
+      guruSelect.innerHTML = window.state.gtkList
+        .map(
+          (g) =>
+            `<option value="${escapeHtml(g.id)}" ${String(g.id) === String(window.state.selectedGuruId) ? 'selected' : ''}>${escapeHtml(g.nama)}</option>`
+        )
+        .join('');
+    } else {
+      guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher.nama || 'Guru Mapel')}</option>`;
+    }
+  }
+
+  const mapelSelect = document.getElementById('filter-mapel');
+  if (mapelSelect) {
+    mapelSelect.innerHTML = mapelPool
+      .map(
+        (m) =>
+          `<option value="${escapeHtml(m)}" ${m === window.state.selectedMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`
+      )
+      .join('');
+  }
+
+  const kelasSelect = document.getElementById('filter-kelas');
+  if (kelasSelect) {
+    if (lockedClasses.length) {
+      kelasSelect.disabled = false;
+      kelasSelect.innerHTML = lockedClasses
+        .map(
+          (k) =>
+            `<option value="${escapeHtml(k)}" ${k === window.state.selectedKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`
+        )
+        .join('');
+    } else {
+      kelasSelect.disabled = true;
+      kelasSelect.innerHTML = `<option value="">-- Tidak ada kelas terkunci --</option>`;
+    }
+  }
+
+  const taInput = document.getElementById('filter-ta');
+  if (taInput) {
+    taInput.value = window.state.tahunAjaran || '2026/2027';
+  }
+}
+
+function handleGuruChange(guruId) {
+  window.state.selectedGuruId = guruId;
+  const guru = getActiveGuruRecord();
+  const assignments = getGuruAssignmentsNormalized(guru);
+  if (assignments.length) {
+    window.state.selectedMapel = assignments[0].mapel;
+    window.state.selectedKelas = assignments[0].kelasList[0] || '';
+  }
+  populateHeaderSelectors();
+  saveState();
+  initDraftAttendanceForClass();
+  setDefaultJurnalFormValues();
+  renderAll();
+}
+
+function handleFilterChange() {
+  const mapelEl = document.getElementById('filter-mapel');
+  const kelasEl = document.getElementById('filter-kelas');
+  const prevMapel = window.state.selectedMapel;
+
+  if (mapelEl) {
+    window.state.selectedMapel = mapelEl.value;
+  }
+
+  const mapelChanged = prevMapel !== window.state.selectedMapel;
+  const requestedKelas = mapelChanged ? null : (kelasEl ? kelasEl.value : null);
+
+  enforceLockedMapelAndClass(requestedKelas);
+  populateHeaderSelectors();
+  saveState();
+  initDraftAttendanceForClass();
+  setDefaultJurnalFormValues();
+  renderAll();
+}
+
+window.addEventListener('storage', (e) => {
+  if ([BUKU_INDUK_SISWA_KEY, SHARED_KOSP_ADMIN_KEY, SCHOOL_PROFILE_KEY].includes(e.key)) {
+    applyMasterDataFromStorage();
+    populateHeaderSelectors();
+    initDraftAttendanceForClass();
+    renderAll();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  applyMasterDataFromStorage();
+  populateHeaderSelectors();
+  initDraftAttendanceForClass();
+  setDefaultJurnalFormValues();
+  renderAll();
+  setTimeout(() => pullAllMasterAndSync(false), 300);
+});
+    
     // =========================================================================
     // SINKRONISASI CLOUD FIRESTORE (MASTER + JURNAL/NILAI)
     // =========================================================================
