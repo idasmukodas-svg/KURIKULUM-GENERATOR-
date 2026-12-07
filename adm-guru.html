@@ -1806,6 +1806,102 @@ function onMapelDropdownChange(newMapel) {
     if (typeof renderAll === 'function') renderAll();
   }, 150);
 })();
+    (function lockAdmGuruKelasByMapel() {
+  const getCurrentGuru = () => {
+    const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
+    if (!list.length) return null;
+    return (
+      list.find((g) => String(g.id) === String(window.state?.selectedGuruId)) ||
+      list.find((g) => String(g.nama || '').trim().toLowerCase() === String(window.state?.teacher?.nama || '').trim().toLowerCase()) ||
+      list[0]
+    );
+  };
+
+  const getClassesForSelectedMapel = (guru, mapelName) => {
+    if (!guru) return [];
+    const target = String(mapelName || '').trim().toLowerCase();
+
+    if (Array.isArray(guru.assignments) && guru.assignments.length) {
+      const matched = guru.assignments.find(
+        (a) => String(a.mapel || '').trim().toLowerCase() === target
+      );
+      if (matched) {
+        return Array.isArray(matched.kelasList)
+          ? matched.kelasList
+          : String(matched.kelas || '').split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      }
+    }
+
+    if (Array.isArray(guru.kelasList) && guru.kelasList.length) {
+      return guru.kelasList;
+    }
+
+    return [];
+  };
+
+  let isApplyingLock = false;
+
+  const applyLockedKelasOptions = (forceFirst = false) => {
+    if (isApplyingLock) return;
+    isApplyingLock = true;
+
+    try {
+      const mapelSelect = document.getElementById('filter-mapel');
+      const kelasSelect = document.getElementById('filter-kelas');
+      if (!kelasSelect || !window.state) return;
+
+      const guru = getCurrentGuru();
+      const activeMapel = mapelSelect ? mapelSelect.value : window.state.selectedMapel;
+      window.state.selectedMapel = activeMapel;
+
+      const allowed = getClassesForSelectedMapel(guru, activeMapel);
+      if (!allowed.length) return;
+
+      const desiredKelas = forceFirst || !allowed.includes(window.state.selectedKelas)
+        ? allowed[0]
+        : window.state.selectedKelas;
+
+      window.state.selectedKelas = desiredKelas;
+
+      const nextHtml = allowed
+        .map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`)
+        .join('');
+
+      if (kelasSelect.innerHTML !== nextHtml) {
+        kelasSelect.innerHTML = nextHtml;
+      }
+      if (kelasSelect.value !== desiredKelas) {
+        kelasSelect.value = desiredKelas;
+      }
+    } finally {
+      isApplyingLock = false;
+    }
+  };
+
+  const mapelEl = document.getElementById('filter-mapel');
+  const kelasEl = document.getElementById('filter-kelas');
+
+  if (mapelEl) {
+    mapelEl.addEventListener('change', () => {
+      applyLockedKelasOptions(true);
+      if (typeof saveState === 'function') saveState();
+      if (typeof initDraftAttendanceForClass === 'function') initDraftAttendanceForClass();
+      if (typeof renderAll === 'function') renderAll();
+      setTimeout(() => applyLockedKelasOptions(false), 30);
+    });
+  }
+
+  if (kelasEl) {
+    const observer = new MutationObserver(() => {
+      applyLockedKelasOptions(false);
+    });
+    observer.observe(kelasEl, { childList: true });
+  }
+
+  applyLockedKelasOptions(false);
+  setTimeout(() => applyLockedKelasOptions(false), 200);
+  setTimeout(() => applyLockedKelasOptions(false), 600);
+})();
   </script>
   
 </body>
