@@ -1080,8 +1080,63 @@
         }
       }
 
-      updateSchoolBrandingUI();
+function syncStudentsFromBookStorage() {
+      const candidateKeys = [
+        typeof BUKU_INDUK_SISWA_KEY !== 'undefined' ? BUKU_INDUK_SISWA_KEY : null,
+        'trihira_buku_induk_siswa_v1'
+      ].filter(Boolean);
 
+      for (const key of candidateKeys) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          const classesObj = parsed?.classes && typeof parsed.classes === 'object'
+            ? parsed.classes
+            : parsed;
+
+          if (!classesObj || typeof classesObj !== 'object') continue;
+          const metaKeys = ['source', 'updatedAt', 'version', 'exportedAt', 'classes', 'waliKelas'];
+          const mapped = {};
+
+          Object.keys(classesObj).forEach((clsName) => {
+            if (metaKeys.includes(clsName) || !Array.isArray(classesObj[clsName])) return;
+            const cleanClass = String(clsName).trim();
+            mapped[cleanClass] = classesObj[clsName]
+              .map((item, idx) => {
+                if (typeof item === 'string') {
+                  const nama = item.trim();
+                  return nama ? { id: `st-${cleanClass}-${idx}`, nis: '-', nisn: '', nama } : null;
+                }
+                if (!item || typeof item !== 'object') return null;
+                const nama = String(item.nama || item.namaSiswa || item.name || '').trim();
+                if (!nama) return null;
+                const nisn = String(item.nisn || '').trim();
+                const nis = String(item.nis || nisn || '-').trim() || '-';
+                return { id: String(item.id || `st-${cleanClass}-${idx}`), nis, nisn, nama };
+              })
+              .filter(Boolean);
+          });
+
+          if (Object.keys(mapped).length) {
+            window.state = window.state || {};
+            window.state.studentsByClass = {
+              ...(window.state.studentsByClass || {}),
+              ...mapped
+            };
+            if (parsed?.waliKelas && typeof parsed.waliKelas === 'object') {
+              window.state.waliKelasMap = {
+                ...(window.state.waliKelasMap || {}),
+                ...parsed.waliKelas
+              };
+            }
+            return mapped;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+      
       updateSchoolBrandingUI();
       if (typeof syncStudentsFromBookStorage === 'function') {
         syncStudentsFromBookStorage();
