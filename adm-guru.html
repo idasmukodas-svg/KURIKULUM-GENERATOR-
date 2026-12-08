@@ -1833,12 +1833,15 @@ function getCurriculumBundle() {
     }
 
     function switchTab(tab) {
-      ['jurnal', 'nilai', 'cetak'].forEach((t) => {
-        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`tab-btn-${t}`).classList.toggle('active-tab', t === tab);
+      ['jurnal', 'nilai', 'modul', 'cetak'].forEach((t) => {
+        const panel = document.getElementById(`panel-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+        if (btn) btn.classList.toggle('active-tab', t === tab);
       });
       if (tab === 'jurnal') { renderAttendanceChecklist(); renderJurnalHistory(); }
       if (tab === 'nilai') renderGradesTable();
+      if (tab === 'modul' && typeof renderModulAjarPanel === 'function') renderModulAjarPanel();
       if (tab === 'cetak') renderOfficialPrintDocument();
     }
 
@@ -1882,6 +1885,7 @@ function getCurriculumBundle() {
       renderAttendanceChecklist();
       renderJurnalHistory();
       renderGradesTable();
+      if (typeof renderModulAjarPanel === 'function') renderModulAjarPanel();
       renderOfficialPrintDocument();
     }
 
