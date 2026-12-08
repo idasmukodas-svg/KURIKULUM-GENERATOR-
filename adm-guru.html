@@ -1535,21 +1535,41 @@ async function pullAllMasterAndSync(notify = false) {
       }
 
       try {
-        const prefix = typeof getSchoolDocPrefix === 'function'
+        let prefix = typeof getSchoolDocPrefix === 'function'
           ? getSchoolDocPrefix()
           : 'sekolah_default';
 
-        const profSnap = await firestore.collection('sekolah_data').doc(`${prefix}__profil`).get();
-        if (profSnap.exists) {
-          localStorage.setItem(SCHOOL_PROFILE_KEY, JSON.stringify(profSnap.data()));
+        let profSnap = await firestore.collection('sekolah_data').doc(`${prefix}__profil`).get();
+        if (!profSnap.exists && prefix === 'sekolah_default') {
+          const fallbackProf = await firestore.collection('sekolah_data').doc('school_20268420__profil').get();
+          if (fallbackProf.exists) {
+            prefix = 'school_20268420';
+            profSnap = fallbackProf;
+          }
         }
 
-        const gtkSnap = await firestore.collection('sekolah_data').doc(`${prefix}__gtk`).get();
-        if (gtkSnap.exists) {
+        if (profSnap.exists) {
+          const profData = profSnap.data() || {};
+          window.state.schoolProfile = { ...(window.state.schoolProfile || {}), ...profData };
+          if (typeof SCHOOL_PROFILE_KEY !== 'undefined') {
+            localStorage.setItem(SCHOOL_PROFILE_KEY, JSON.stringify(window.state.schoolProfile));
+          }
+        }
+
+        const [gtkSnap, siswaSnap, admSnap] = await Promise.all([
+          firestore.collection('sekolah_data').doc(`${prefix}__gtk`).get(),
+          firestore.collection('sekolah_data').doc(`${prefix}__siswa`).get(),
+          firestore.collection('sekolah_data').doc(`${prefix}__adm_guru`).get()
+        ]);
+
+        if (gtkSnap.exists && typeof SHARED_KOSP_ADMIN_KEY !== 'undefined') {
           localStorage.setItem(SHARED_KOSP_ADMIN_KEY, JSON.stringify(gtkSnap.data()));
         }
 
-        const admSnap = await firestore.collection('sekolah_data').doc(`${prefix}__adm_guru`).get();
+        if (siswaSnap.exists && typeof BUKU_INDUK_SISWA_KEY !== 'undefined') {
+          localStorage.setItem(BUKU_INDUK_SISWA_KEY, JSON.stringify(siswaSnap.data()));
+        }
+
         if (admSnap.exists) {
           const remote = admSnap.data() || {};
           if (remote.journals && typeof remote.journals === 'object') {
