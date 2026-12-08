@@ -1099,6 +1099,16 @@
           if (remote.grades && typeof remote.grades === 'object') {
             window.state.grades = { ...window.state.grades, ...remote.grades };
           }
+          if (remote.curriculumPlan && typeof remote.curriculumPlan === 'object') {
+            if (typeof mergeCurriculumPlanFromCloud === 'function') {
+              mergeCurriculumPlanFromCloud(remote.curriculumPlan);
+            } else {
+              window.state.curriculumPlan = {
+                ...(window.state.curriculumPlan || {}),
+                ...remote.curriculumPlan
+              };
+            }
+          }
         }
 
         applyMasterDataFromStorage();
@@ -1106,7 +1116,7 @@
         initDraftAttendanceForClass();
         renderAll();
         updateSyncBadge('Tersinkron Cloud', false);
-        if (notify) showToast('Master sekolah, GTK, siswa, jurnal & nilai tersinkron!');
+        if (notify) showToast('Master sekolah, GTK, siswa, modul, jurnal & nilai tersinkron!');
       } catch (err) {
         console.warn('Gagal tarik Firestore:', err);
         updateSyncBadge('Mode Lokal / Offline', true);
@@ -1125,6 +1135,7 @@
             tahunAjaran: window.state.tahunAjaran,
             journals: window.state.journals,
             grades: window.state.grades,
+            curriculumPlan: window.state.curriculumPlan || {},
             updatedAt: new Date().toISOString()
           }, { merge: true });
           updateSyncBadge('Tersimpan Cloud', false);
@@ -1134,7 +1145,7 @@
         }
       }, 1000);
     }
-
+    
     // =========================================================================
     // LOGIKA JURNAL & ABSENSI
     // =========================================================================
