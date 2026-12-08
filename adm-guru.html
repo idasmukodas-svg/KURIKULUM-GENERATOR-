@@ -1081,6 +1081,11 @@
       }
 
       updateSchoolBrandingUI();
+
+      updateSchoolBrandingUI();
+      if (typeof syncStudentsFromBookStorage === 'function') {
+        syncStudentsFromBookStorage();
+      }
     }
 
     function updateSchoolBrandingUI() {
