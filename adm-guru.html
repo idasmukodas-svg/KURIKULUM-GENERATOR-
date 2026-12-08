@@ -232,6 +232,15 @@
           </button>
           <button
             type="button"
+            id="tab-btn-modul"
+            onclick="switchTab('modul')"
+            class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Modul &amp; Prosem</span>
+          </button>
+          <button
+            type="button"
             id="tab-btn-cetak"
             onclick="switchTab('cetak')"
             class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5"
@@ -488,7 +497,98 @@
       </div>
     </section>
 
-    <!-- TAB 3: CETAK A4 -->
+    <!-- TAB 3: MODUL AJAR & PROSEM HARIAN -->
+    <section id="panel-modul" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Modul Ajar Ringkas per Pertemuan -->
+        <div class="lg:col-span-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-book-bookmark text-emerald-600"></i>
+                  <span>Modul Ajar Harian — <span id="modul-konteks-label" class="text-emerald-700">-</span></span>
+                </h2>
+                <p class="text-xs text-slate-500">Ringkas per pertemuan agar siap ditarik ke jurnal mengajar harian.</p>
+              </div>
+              <button
+                type="button"
+                onclick="resetModulForm()"
+                class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition"
+              >
+                Bersihkan
+              </button>
+            </div>
+
+            <form id="form-modul-ajar" onsubmit="saveModulAjarEntry(event)" class="p-6 space-y-4">
+              <input type="hidden" id="modul-edit-id" value="" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="modul-kurikulum" class="block text-xs font-semibold text-slate-700 mb-1">Acuan Kurikulum</label>
+                  <select id="modul-kurikulum" onchange="updateKurikulumMeta()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-emerald-500 outline-none">
+                    <option value="merdeka">Kurikulum Merdeka (CP/ATP)</option>
+                    <option value="k13">Kurikulum K13 (KI/KD)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="modul-pertemuan" class="block text-xs font-semibold text-slate-700 mb-1">Pertemuan Ke-</label>
+                  <input type="number" min="1" id="modul-pertemuan" required placeholder="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:border-emerald-500 outline-none" />
+                </div>
+                <div>
+                  <label for="modul-jp" class="block text-xs font-semibold text-slate-700 mb-1">Alokasi / Jam</label>
+                  <input type="text" id="modul-jp" placeholder="1 - 2 (2 JP)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label for="modul-tp" class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pembelajaran (TP) / Indikator KD</label>
+                <input type="text" id="modul-tp" required placeholder="Contoh: Peserta didik mampu menyusun algoritma dan flowchart sederhana" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none" />
+              </div>
+
+              <div>
+                <label for="modul-materi" class="block text-xs font-semibold text-slate-700 mb-1">Materi Pokok / Topik (Prosem)</label>
+                <input type="text" id="modul-materi" required placeholder="Contoh: Berpikir Komputasional & Diagram Alir" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none" />
+              </div>
+
+              <div>
+                <label for="modul-kegiatan" class="block text-xs font-semibold text-slate-700 mb-1">Kegiatan Pembelajaran (Awal - Inti - Penutup)</label>
+                <textarea id="modul-kegiatan" rows="3" required placeholder="Contoh: Apersepsi & pemantik -> praktik kelompok menyusun langkah kerja -> refleksi & kesimpulan." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none"></textarea>
+              </div>
+
+              <div>
+                <label for="modul-asesmen" class="block text-xs font-semibold text-slate-700 mb-1">Asesmen Formatif / Sumatif Singkat</label>
+                <input type="text" id="modul-asesmen" placeholder="Contoh: Observasi praktik kelompok & lembar ceklis TP 1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none" />
+              </div>
+
+              <div class="pt-2 flex flex-wrap justify-end gap-2">
+                <button type="submit" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+                  <i class="fa-solid fa-floppy-disk"></i>
+                  <span>Simpan Modul Pertemuan</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Daftar Modul & Jadwal Pertemuan Tersimpan -->
+        <div class="lg:col-span-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200">
+              <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-emerald-600"></i>
+                <span>Runtutan Modul &amp; Prosem Tersimpan</span>
+              </h3>
+              <p class="text-xs text-slate-500">Klik <strong>Pakai di Jurnal</strong> untuk langsung memindahkan ke form jurnal mengajar.</p>
+            </div>
+
+            <div id="modul-list-container" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- TAB 4: CETAK A4 -->
     <section id="panel-cetak" class="tab-panel hidden">
       <div class="no-print mb-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -1124,6 +1224,174 @@ function getCurriculumBundle() {
         showToast(`Data Pertemuan ${targetPert} ditarik ke form jurnal.`);
       }
     }
+
+    function updateKurikulumMeta() {
+      const bundle = getCurriculumBundle();
+      const modeEl = document.getElementById('modul-kurikulum');
+      if (modeEl) {
+        bundle.kurikulumMode = modeEl.value || 'merdeka';
+        if (typeof saveState === 'function') saveState();
+      }
+    }
+
+    function resetModulForm() {
+      const bundle = getCurriculumBundle();
+      const list = Array.isArray(bundle.modulAjar) ? bundle.modulAjar : [];
+      const nextPert = list.length
+        ? Math.max(...list.map((m) => Number(m.pertemuan || 0))) + 1
+        : 1;
+
+      document.getElementById('modul-edit-id').value = '';
+      const modeEl = document.getElementById('modul-kurikulum');
+      if (modeEl) modeEl.value = bundle.kurikulumMode || 'merdeka';
+      document.getElementById('modul-pertemuan').value = nextPert;
+      document.getElementById('modul-jp').value = '1 - 2';
+      document.getElementById('modul-tp').value = '';
+      document.getElementById('modul-materi').value = '';
+      document.getElementById('modul-kegiatan').value = '';
+      document.getElementById('modul-asesmen').value = '';
+    }
+
+    function saveModulAjarEntry(e) {
+      e.preventDefault();
+      const bundle = getCurriculumBundle();
+      updateKurikulumMeta();
+
+      const editId = document.getElementById('modul-edit-id').value;
+      const entry = {
+        id: editId || `mod-${Date.now()}`,
+        pertemuan: Number(document.getElementById('modul-pertemuan').value || 1),
+        jp: document.getElementById('modul-jp').value.trim() || '1 - 2',
+        tp: document.getElementById('modul-tp').value.trim(),
+        judulMateri: document.getElementById('modul-materi').value.trim(),
+        kegiatan: document.getElementById('modul-kegiatan').value.trim(),
+        asesmen: document.getElementById('modul-asesmen').value.trim()
+      };
+
+      let list = Array.isArray(bundle.modulAjar) ? [...bundle.modulAjar] : [];
+      if (editId) {
+        const idx = list.findIndex((x) => String(x.id) === String(editId));
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+        if (typeof showToast === 'function') showToast('Modul ajar diperbarui.');
+      } else {
+        list.push(entry);
+        if (typeof showToast === 'function') showToast('Modul ajar pertemuan tersimpan.');
+      }
+
+      list.sort((a, b) => Number(a.pertemuan) - Number(b.pertemuan));
+      bundle.modulAjar = list;
+      bundle.prosem = list.map((m) => ({
+        id: `ps-${m.id}`,
+        pertemuan: m.pertemuan,
+        jp: m.jp,
+        materi: m.judulMateri
+      }));
+
+      if (typeof saveState === 'function') saveState();
+      resetModulForm();
+      renderModulAjarPanel();
+    }
+
+    function editModulAjarEntry(id) {
+      const bundle = getCurriculumBundle();
+      const item = (bundle.modulAjar || []).find((m) => String(m.id) === String(id));
+      if (!item) return;
+
+      document.getElementById('modul-edit-id').value = item.id;
+      document.getElementById('modul-pertemuan').value = item.pertemuan || 1;
+      document.getElementById('modul-jp').value = item.jp || '1 - 2';
+      document.getElementById('modul-tp').value = item.tp || '';
+      document.getElementById('modul-materi').value = item.judulMateri || '';
+      document.getElementById('modul-kegiatan').value = item.kegiatan || '';
+      document.getElementById('modul-asesmen').value = item.asesmen || '';
+      switchTab('modul');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteModulAjarEntry(id) {
+      if (!confirm('Hapus modul ajar pertemuan ini?')) return;
+      const bundle = getCurriculumBundle();
+      bundle.modulAjar = (bundle.modulAjar || []).filter((m) => String(m.id) !== String(id));
+      bundle.prosem = (bundle.prosem || []).filter((p) => String(p.id) !== `ps-${id}`);
+      if (typeof saveState === 'function') saveState();
+      renderModulAjarPanel();
+      if (typeof showToast === 'function') showToast('Modul ajar dihapus.');
+    }
+
+    function useModulInJurnal(id) {
+      const bundle = getCurriculumBundle();
+      const modul = (bundle.modulAjar || []).find((m) => String(m.id) === String(id));
+      if (!modul) return;
+
+      switchTab('jurnal');
+      const pertEl = document.getElementById('jurnal-pertemuan');
+      const jamEl = document.getElementById('jurnal-jam');
+      const materiEl = document.getElementById('jurnal-materi');
+      const kegiatanEl = document.getElementById('jurnal-kegiatan');
+
+      if (pertEl) pertEl.value = modul.pertemuan || 1;
+      if (jamEl && modul.jp) jamEl.value = modul.jp;
+      if (materiEl) {
+        const tpPart = modul.tp ? `[TP: ${modul.tp}] ` : '';
+        materiEl.value = `${tpPart}${modul.judulMateri || ''}`.trim();
+      }
+      if (kegiatanEl) kegiatanEl.value = modul.kegiatan || '';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (typeof showToast === 'function') {
+        showToast(`Pertemuan ${modul.pertemuan} dipindahkan ke Jurnal Mengajar.`);
+      }
+    }
+
+    function renderModulAjarPanel() {
+      const bundle = getCurriculumBundle();
+      const labelEl = document.getElementById('modul-konteks-label');
+      const container = document.getElementById('modul-list-container');
+      const modeEl = document.getElementById('modul-kurikulum');
+
+      if (labelEl) {
+        labelEl.textContent = `${window.state.selectedKelas || '-'} (${window.state.selectedMapel || '-'})`;
+      }
+      if (modeEl) {
+        modeEl.value = bundle.kurikulumMode || 'merdeka';
+      }
+      if (!container) return;
+
+      const list = Array.isArray(bundle.modulAjar) ? bundle.modulAjar : [];
+      if (!list.length) {
+        container.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Belum ada modul ajar tersimpan untuk kelas &amp; mapel ini. Isi form di kiri untuk mulai menyusun runutan pertemuan.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((m) => `
+        <div class="p-4 hover:bg-slate-50 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                Pertemuan ${escapeHtml(m.pertemuan)} • ${escapeHtml(m.jp || '-')}
+              </span>
+              <div class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(m.judulMateri || '-')}</div>
+              ${m.tp ? `<div class="text-xs text-slate-600 mt-0.5"><strong>TP/KD:</strong> ${escapeHtml(m.tp)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="useModulInJurnal('${escapeHtml(m.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
+                Pakai di Jurnal
+              </button>
+              <button type="button" onclick="editModulAjarEntry('${escapeHtml(m.id)}')" title="Edit" class="p-1.5 text-slate-600 hover:text-indigo-600">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" onclick="deleteModulAjarEntry('${escapeHtml(m.id)}')" title="Hapus" class="p-1.5 text-slate-600 hover:text-rose-600">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+          ${m.kegiatan ? `<div class="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-100">${escapeHtml(m.kegiatan)}</div>` : ''}
+          ${m.asesmen ? `<div class="text-[11px] text-slate-500 italic">Asesmen: ${escapeHtml(m.asesmen)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+    
     function calculateAttendanceStats(attendanceMap, students) {
       let h = 0, s = 0, i = 0, a = 0;
       const absentDetails = [];
