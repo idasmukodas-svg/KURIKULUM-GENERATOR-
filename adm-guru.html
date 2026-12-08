@@ -114,7 +114,7 @@
 
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- HEADER & NAVIGASI ANTAR MODUL -->
+ <!-- HEADER & NAVIGASI ANTAR MODUL -->
   <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -142,6 +142,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <a
             href="./profil-sekolah-gtk.html"
+            data-admin-only="true"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition"
           >
             <i class="fa-solid fa-school"></i>
@@ -171,15 +172,35 @@
           </button>
           <button
             type="button"
+            id="btn-nav-kelola-akun"
+            data-admin-only="true"
+            onclick="togglePanelAkunGuru()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-user-shield"></i>
+            <span>Kelola Akun</span>
+          </button>
+          <button
+            type="button"
             onclick="openTeacherProfileModal()"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition"
           >
             <i class="fa-solid fa-user-gear"></i>
             <span>Identitas Cetak</span>
           </button>
+          <button
+            type="button"
+            onclick="openModalGantiPasswordSendiri()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition"
+          >
+            <i class="fa-solid fa-key"></i>
+            <span>Ganti Password</span>
+          </button>
         </div>
       </div>
-
+    </div>
+  </header>
+  
       <!-- Filter Guru, Kelas, Mapel, TA & Tab Navigasi -->
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2 border-t border-slate-100">
         <div class="flex flex-wrap items-center gap-2">
@@ -739,15 +760,107 @@
       return cleanNpsn ? `school_${cleanNpsn}` : 'sekolah_default';
     }
 
+   function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseTokenList(input) {
+      if (Array.isArray(input)) {
+        return input
+          .flatMap((item) => String(item ?? '').split(/[,;\n|]/))
+          .map((s) => s.replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+      }
+      if (typeof input === 'string') {
+        return input
+          .split(/[,;\n|]/)
+          .map((s) => s.replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+      }
+      return [];
+    }
+
+    function getMainAuth() {
+      if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') {
+        return null;
+      }
+      if (!firebase.apps.length) {
+        if (typeof FIREBASE_CONFIG_ANNUUR === 'undefined' || !FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) {
+          return null;
+        }
+        firebase.initializeApp(FIREBASE_CONFIG_ANNUUR);
+      }
+      return firebase.app().auth();
+    }
+
     function initFirestore() {
       if (typeof firebase === 'undefined' || typeof firebase.firestore !== 'function') return null;
-      if (!FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) return null;
+      if (typeof FIREBASE_CONFIG_ANNUUR === 'undefined' || !FIREBASE_CONFIG_ANNUUR.apiKey || FIREBASE_CONFIG_ANNUUR.apiKey.startsWith('ISI_')) {
+        return null;
+      }
       if (!firebase.apps.length) {
         firebase.initializeApp(FIREBASE_CONFIG_ANNUUR);
       }
       db = firebase.firestore();
       updateSyncBadge('Firestore Terhubung', false);
       return db;
+    }
+
+    function openModalGantiPasswordSendiri() {
+      const modal = document.getElementById('modal-ganti-password');
+      if (!modal) {
+        alert('Modal ganti password belum ditemukan di halaman.');
+        return;
+      }
+      modal.classList.remove('hidden');
+      document.getElementById('own-old-password')?.focus();
+    }
+
+    function closeModalGantiPasswordSendiri() {
+      const modal = document.getElementById('modal-ganti-password');
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    async function handleUpdateOwnPassword(event) {
+      event.preventDefault();
+      const authInstance = getMainAuth();
+      if (!authInstance) {
+        return alert('Firebase Auth belum dimuat atau konfigurasi Firebase belum valid.');
+      }
+
+      const user = authInstance.currentUser;
+      if (!user || !user.email) {
+        return alert('Sesi login belum terdeteksi. Silakan login terlebih dahulu.');
+      }
+
+      const oldPass = document.getElementById('own-old-password')?.value || '';
+      const newPass = document.getElementById('own-new-password')?.value || '';
+
+      if (newPass.length < 6) {
+        return alert('Password baru minimal 6 karakter.');
+      }
+
+      try {
+        const credential = firebase.auth.EmailAuthProvider.credential(user.email, oldPass);
+        await user.reauthenticateWithCredential(credential);
+        await user.updatePassword(newPass);
+        alert('Password Anda berhasil diperbarui!');
+        event.target.reset();
+        closeModalGantiPasswordSendiri();
+      } catch (err) {
+        console.error('Gagal ganti password:', err);
+        const msg = err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential'
+          ? 'Password lama tidak sesuai.'
+          : (err?.message || String(err));
+        alert('Gagal mengubah password: ' + msg);
+      }
     }
 
     function updateSyncBadge(text, warn = false) {
@@ -775,14 +888,25 @@
           window.state = {
             ...window.state,
             ...raw,
-            schoolProfile: { ...window.state.schoolProfile, ...(raw.schoolProfile || {}) },
-            teacher: { ...window.state.teacher, ...(raw.teacher || {}) }
+            schoolProfile: { ...(window.state.schoolProfile || {}), ...(raw.schoolProfile || {}) },
+            teacher: { ...(window.state.teacher || {}), ...(raw.teacher || {}) }
           };
         }
       } catch (_) {}
     }
 
     function applyMasterDataFromStorage() {
+      window.state = window.state || {};
+      window.state.schoolProfile = window.state.schoolProfile || {};
+      window.state.teacher = window.state.teacher || {};
+      window.state.gtkList = Array.isArray(window.state.gtkList) ? window.state.gtkList : [];
+      window.state.studentsByClass = window.state.studentsByClass && typeof window.state.studentsByClass === 'object'
+        ? window.state.studentsByClass
+        : {};
+      window.state.waliKelasMap = window.state.waliKelasMap && typeof window.state.waliKelasMap === 'object'
+        ? window.state.waliKelasMap
+        : {};
+
       try {
         const sp = JSON.parse(localStorage.getItem(SCHOOL_PROFILE_KEY) || 'null');
         const shared = JSON.parse(localStorage.getItem(SHARED_KOSP_ADMIN_KEY) || 'null');
@@ -816,10 +940,12 @@
               nama: String(g.nama).trim(),
               nip: String(g.nip || '-').trim() || '-',
               assignments: Array.isArray(g.assignments)
-                ? g.assignments.map((a) => ({
-                    mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
-                    kelasList: parseTokenList(a.kelasList || a.kelas)
-                  })).filter((a) => a.mapel)
+                ? g.assignments
+                    .map((a) => ({
+                      mapel: String(a.mapel || '').replace(/\s+/g, ' ').trim(),
+                      kelasList: parseTokenList(a.kelasList || a.kelas)
+                    }))
+                    .filter((a) => a.mapel)
                 : [],
               mapelList: parseTokenList(g.mapelList || g.mapel),
               kelasList: parseTokenList(g.kelasList || g.kelas),
@@ -860,7 +986,9 @@
       } catch (_) {}
 
       if (window.state.gtkList.length) {
-        const activeGuru = window.state.gtkList.find((g) => g.id === window.state.selectedGuruId) || window.state.gtkList[0];
+        const activeGuru =
+          window.state.gtkList.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
+          window.state.gtkList[0];
         if (activeGuru) {
           window.state.selectedGuruId = activeGuru.id;
           window.state.teacher.nama = activeGuru.nama;
@@ -868,7 +996,10 @@
           const mapelPool = activeGuru.assignments?.length
             ? activeGuru.assignments.map((a) => a.mapel)
             : activeGuru.mapelList;
-          if (mapelPool.length && !mapelPool.some((m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase())) {
+          if (
+            mapelPool.length &&
+            !mapelPool.some((m) => m.toLowerCase() === String(window.state.selectedMapel || '').trim().toLowerCase())
+          ) {
             window.state.selectedMapel = mapelPool[0];
           }
           const lockedKelas = getLockedClassesForMapel(activeGuru, window.state.selectedMapel);
@@ -882,11 +1013,11 @@
     }
 
     function updateSchoolBrandingUI() {
-      const sp = window.state.schoolProfile || {};
+      const sp = window.state?.schoolProfile || {};
       const schoolTitle = sp.namaSekolah || 'Satuan Pendidikan';
       const subtitleEl = document.getElementById('header-school-name');
       if (subtitleEl) {
-        subtitleEl.textContent = `${schoolTitle}${sp.npsn ? ` (NPSN: ${sp.npsn})` : ''} — TA ${window.state.tahunAjaran}`;
+        subtitleEl.textContent = `${schoolTitle}${sp.npsn ? ` (NPSN: ${sp.npsn})` : ''} — TA ${window.state?.tahunAjaran || '2026/2027'}`;
       }
 
       const logoUrl = sp.logoUrl || './LOGO%20SMP%20PLUS%20AN-NUUR.png';
@@ -900,12 +1031,12 @@
     }
 
     function getStudentsForSelectedClass(kelasName = null) {
-      const target = String(kelasName || window.state.selectedKelas || '').trim();
-      return Array.isArray(window.state.studentsByClass?.[target]) ? window.state.studentsByClass[target] : [];
+      const target = String(kelasName || window.state?.selectedKelas || '').trim();
+      return Array.isArray(window.state?.studentsByClass?.[target]) ? window.state.studentsByClass[target] : [];
     }
 
     function getActiveGuruRecord() {
-      const list = Array.isArray(window.state.gtkList) ? window.state.gtkList : [];
+      const list = Array.isArray(window.state?.gtkList) ? window.state.gtkList : [];
       if (!list.length) return null;
       return (
         list.find((g) => String(g.id) === String(window.state.selectedGuruId)) ||
@@ -942,11 +1073,14 @@
       if (guru && Array.isArray(guru.kelasList) && guru.kelasList.length) {
         return guru.kelasList;
       }
-      return Object.keys(window.state.studentsByClass || {});
+      return Object.keys(window.state?.studentsByClass || {});
     }
 
     function enforceLockedMapelAndClass(preferredKelas = null) {
+      window.state = window.state || {};
+      window.state.teacher = window.state.teacher || {};
       const guru = getActiveGuruRecord();
+
       if (guru) {
         window.state.selectedGuruId = guru.id;
         window.state.teacher.nama = guru.nama;
@@ -956,7 +1090,7 @@
       const assignments = getGuruAssignmentsNormalized(guru);
       const mapelPool = assignments.length
         ? assignments.map((a) => a.mapel)
-        : (guru?.mapelList?.length ? guru.mapelList : window.state.mapelList);
+        : (guru?.mapelList?.length ? guru.mapelList : (window.state.mapelList || []));
 
       if (mapelPool.length) {
         const exact = mapelPool.find(
@@ -984,7 +1118,7 @@
 
       const guruSelect = document.getElementById('filter-guru');
       if (guruSelect) {
-        if (window.state.gtkList.length) {
+        if (Array.isArray(window.state.gtkList) && window.state.gtkList.length) {
           guruSelect.innerHTML = window.state.gtkList
             .map(
               (g) =>
@@ -992,7 +1126,7 @@
             )
             .join('');
         } else {
-          guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher.nama || 'Guru Mapel')}</option>`;
+          guruSelect.innerHTML = `<option value="">${escapeHtml(window.state.teacher?.nama || 'Guru Mapel')}</option>`;
         }
       }
 
@@ -1062,7 +1196,7 @@
       if (typeof setDefaultJurnalFormValues === 'function') setDefaultJurnalFormValues();
       if (typeof renderAll === 'function') renderAll();
     }
-
+    
     // =========================================================================
     // SINKRONISASI CLOUD FIRESTORE (MASTER + JURNAL/NILAI)
     // =========================================================================
