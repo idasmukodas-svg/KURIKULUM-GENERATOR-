@@ -51,6 +51,7 @@
 
     <div class="card-body p-4">
       <div id="alertBox" class="alert alert-danger d-none small" role="alert"></div>
+      <div id="infoBox" class="alert alert-success d-none small" role="alert"></div>
 
       <form id="loginForm" novalidate>
         <div class="mb-3">
@@ -66,7 +67,12 @@
         </div>
 
         <div class="mb-3">
-          <label for="passwordInput" class="form-label small fw-semibold">Kata Sandi</label>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="passwordInput" class="form-label small fw-semibold mb-0">Kata Sandi</label>
+            <button type="button" id="forgotPassBtn" class="btn btn-link p-0 small text-decoration-none">
+              Lupa kata sandi?
+            </button>
+          </div>
           <input
             type="password"
             class="form-control"
@@ -94,6 +100,7 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
+      sendPasswordResetEmail,
       onAuthStateChanged,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -103,15 +110,14 @@
       getDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Ganti dengan konfigurasi Firebase proyek utama kamu
-   const firebaseConfig = {
-  apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
-  authDomain: "kurikulum-generator.firebaseapp.com",
-  projectId: "kurikulum-generator",
-  storageBucket: "kurikulum-generator.firebasestorage.app",
-  messagingSenderId: "429315802355",
-  appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
+      authDomain: "kurikulum-generator.firebaseapp.com",
+      projectId: "kurikulum-generator",
+      storageBucket: "kurikulum-generator.firebasestorage.app",
+      messagingSenderId: "429315802355",
+      appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -126,22 +132,33 @@
     const loginForm = document.getElementById("loginForm");
     const emailInput = document.getElementById("emailInput");
     const passwordInput = document.getElementById("passwordInput");
+    const forgotPassBtn = document.getElementById("forgotPassBtn");
     const submitBtn = document.getElementById("submitBtn");
     const btnText = document.getElementById("btnText");
     const btnSpinner = document.getElementById("btnSpinner");
     const alertBox = document.getElementById("alertBox");
+    const infoBox = document.getElementById("infoBox");
     const sessionStatus = document.getElementById("sessionStatus");
 
     let isRedirecting = false;
 
     function showError(message) {
+      infoBox.classList.add("d-none");
       alertBox.textContent = message;
       alertBox.classList.remove("d-none");
     }
 
-    function hideError() {
+    function showInfo(message) {
+      alertBox.classList.add("d-none");
+      infoBox.textContent = message;
+      infoBox.classList.remove("d-none");
+    }
+
+    function hideAlerts() {
       alertBox.textContent = "";
       alertBox.classList.add("d-none");
+      infoBox.textContent = "";
+      infoBox.classList.add("d-none");
     }
 
     function setLoading(loading) {
@@ -157,14 +174,16 @@
       const userSnap = await getDoc(doc(db, "pengguna", user.uid));
 
       if (!userSnap.exists()) {
+        sessionStorage.removeItem("kurgenUserProfile");
         await signOut(auth);
         sessionStatus.textContent = "Silakan masuk menggunakan akun resmi.";
         showError("Akun belum terdaftar di koleksi 'pengguna'. Hubungi admin/wakasek kurikulum.");
         return;
       }
 
-      const profile = userSnap.data();
+      const profile = userSnap.data() || {};
       if (profile.aktif === false) {
+        sessionStorage.removeItem("kurgenUserProfile");
         await signOut(auth);
         sessionStatus.textContent = "Akun tidak aktif.";
         showError("Status akun Anda sedang dinonaktifkan.");
@@ -175,6 +194,7 @@
       const targetUrl = ROLE_REDIRECTS[role];
 
       if (!targetUrl) {
+        sessionStorage.removeItem("kurgenUserProfile");
         await signOut(auth);
         sessionStatus.textContent = "Peran belum diatur.";
         showError(`Role '${role || "kosong"}' tidak dikenali untuk akses halaman.`);
@@ -185,8 +205,9 @@
         "kurgenUserProfile",
         JSON.stringify({
           uid: user.uid,
-          email: user.email,
-          nama: profile.nama || user.email,
+          email: user.email || profile.email || "",
+          nama: profile.namaGuru || profile.nama || user.email,
+          gtkId: profile.gtkId || "",
           role,
           mapel: profile.mapel || "",
           kelasAmpuan: profile.kelasAmpuan || []
@@ -197,6 +218,23 @@
       sessionStatus.textContent = `Login berhasil (${role}). Mengalihkan...`;
       window.location.replace(targetUrl);
     }
+
+    forgotPassBtn.addEventListener("click", async () => {
+      hideAlerts();
+      const email = emailInput.value.trim();
+      if (!email) {
+        showError("Masukkan email terdaftar terlebih dahulu lalu klik 'Lupa kata sandi?'.");
+        emailInput.focus();
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showInfo(`Link reset kata sandi telah dikirim ke ${email}. Periksa kotak masuk atau folder spam.`);
+      } catch (err) {
+        console.error(err);
+        showError("Gagal mengirim link reset kata sandi: " + (err.message || err));
+      }
+    });
 
     onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -214,7 +252,7 @@
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      hideError();
+      hideAlerts();
 
       const email = emailInput.value.trim();
       const password = passwordInput.value;
