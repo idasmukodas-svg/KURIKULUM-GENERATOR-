@@ -39,14 +39,27 @@
           onerror="this.style.display='none'"
         />
         <div>
-          <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900 leading-tight">
-            Buku Induk Siswa
-          </h1>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-base sm:text-lg text-slate-900 leading-tight">
+              Buku Induk Siswa
+            </h1>
+            <span id="sync-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+              Mode Lokal
+            </span>
+          </div>
           <p class="text-xs text-slate-500">SMP Plus An Nuur Singaparna — Master Data Siswa per Kelas</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="pullSiswaFromFirestore(true)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition"
+        >
+          <i class="fa-solid fa-rotate"></i>
+          <span>Sinkron Cloud</span>
+        </button>
         <a
           href="./adm-guru.html"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
@@ -348,11 +361,62 @@
     </div>
   </div>
 
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <script>
     const STORAGE_KEY = 'trihira_buku_induk_siswa_v1';
+    const DEFAULT_SCHOOL_PREFIX = 'school_20268420';
     let activeKelas = 'IX C';
     let classesMap = { 'IX C': [] };
     let waliKelasMap = {};
+    let db = null;
+
+    function initFirestoreClient() {
+      try {
+        if (db) return db;
+        if (!window.firebase) return null;
+        if (!firebase.apps || !firebase.apps.length) {
+          if (typeof window.FIREBASE_CONFIG === 'object' && window.FIREBASE_CONFIG) {
+            firebase.initializeApp(window.FIREBASE_CONFIG);
+          } else {
+            return null;
+          }
+        }
+        db = firebase.firestore();
+        return db;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function getActiveSchoolPrefix() {
+      try {
+        const profKeys = ['trihira_profil_sekolah_v1', 'trihira_kosp_adm_sync_v1'];
+        for (const k of profKeys) {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          const npsn = String(
+            parsed?.npsn ||
+            parsed?.schoolProfile?.npsn ||
+            ''
+          ).replace(/\D/g, '').trim();
+          if (npsn) return `school_${npsn}`;
+        }
+      } catch (_) {}
+      return DEFAULT_SCHOOL_PREFIX;
+    }
+
+    function updateSyncBadge(text, isCloud = false) {
+      const el = document.getElementById('sync-status-badge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isCloud
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600';
+    }
 
     function showToast(msg, type = 'success') {
       const box = document.getElementById('toast-box');
@@ -377,12 +441,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    /**
-     * Validasi & standarisasi format nama kelas:
-     * Menerima: "IX C", "IX-C", "Kelas IX-A", "Kelas VII B", "VIII D", dll.
-     * Tingkat wajib VII, VIII, IX (atau 7, 8, 9 yang dinormalisasi) + separator (spasi / '-') + 1 huruf rombel (A-Z).
-     * Menolak format bebas/asal seperti "abc", "kls 9", "IX", "Kelas 10", dll.
-     */
     function validateAndFormatClassName(rawInput) {
       const trimmed = String(rawInput ?? '').replace(/\s+/g, ' ').trim();
       if (!trimmed) {
@@ -409,43 +467,49 @@
       return { valid: true, value: formatted, error: '' };
     }
 
+    function normalizeRawStudentPayload(raw) {
+      const src = raw && typeof raw === 'object'
+        ? (raw.classes && typeof raw.classes === 'object' ? raw.classes : raw)
+        : {};
+      const clean = {};
+      const metaKeys = ['updatedAt', 'source', 'version', 'exportedAt', 'classes', 'waliKelas'];
+
+      Object.keys(src).forEach((k) => {
+        if (metaKeys.includes(k)) return;
+        const cleanKey = String(k).trim();
+        if (!cleanKey || !Array.isArray(src[k])) return;
+
+        clean[cleanKey] = src[k]
+          .map((s, i) => {
+            if (typeof s === 'string') {
+              return s.trim() ? { id: `st-${cleanKey}-${i}`, nis: '-', nisn: '', nama: s.trim() } : null;
+            }
+            if (!s || !s.nama) return null;
+            const nisn = String(s.nisn || '').trim();
+            const nis = String(s.nis || nisn || '-').trim() || '-';
+            return {
+              id: String(s.id || `st-${cleanKey}-${i}`),
+              nis,
+              nisn,
+              nama: String(s.nama).trim()
+            };
+          })
+          .filter(Boolean);
+      });
+
+      const wali = (raw && raw.waliKelas && typeof raw.waliKelas === 'object')
+        ? { ...raw.waliKelas }
+        : {};
+
+      return { clean, wali, updatedAt: String(raw?.updatedAt || '') };
+    }
+
     function loadMap() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        const src = raw && typeof raw === 'object'
-          ? (raw.classes && typeof raw.classes === 'object' ? raw.classes : raw)
-          : {};
-        const clean = {};
-        const metaKeys = ['updatedAt', 'source', 'version', 'exportedAt', 'classes', 'waliKelas'];
-
-        Object.keys(src).forEach((k) => {
-          if (metaKeys.includes(k)) return;
-          const cleanKey = String(k).trim();
-          if (!cleanKey || !Array.isArray(src[k])) return;
-
-          clean[cleanKey] = src[k]
-            .map((s, i) => {
-              if (typeof s === 'string') {
-                return s.trim() ? { id: `st-${cleanKey}-${i}`, nis: '-', nisn: '', nama: s.trim() } : null;
-              }
-              if (!s || !s.nama) return null;
-              const nisn = String(s.nisn || '').trim();
-              const nis = String(s.nis || nisn || '-').trim() || '-';
-              return {
-                id: String(s.id || `st-${cleanKey}-${i}`),
-                nis,
-                nisn,
-                nama: String(s.nama).trim()
-              };
-            })
-            .filter(Boolean);
-        });
-
+        const { clean, wali } = normalizeRawStudentPayload(raw);
         classesMap = Object.keys(clean).length ? clean : { 'IX C': [] };
-        waliKelasMap = (raw && raw.waliKelas && typeof raw.waliKelas === 'object')
-          ? { ...raw.waliKelas }
-          : {};
-
+        waliKelasMap = wali;
         if (!classesMap[activeKelas]) {
           activeKelas = Object.keys(classesMap)[0] || 'IX C';
         }
@@ -455,16 +519,93 @@
       }
     }
 
-    function saveMap() {
+    async function syncSiswaToFirestore(notify = false) {
+      const fdb = initFirestoreClient();
+      if (!fdb) {
+        updateSyncBadge('Mode Lokal', false);
+        return;
+      }
+
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        const prefix = getActiveSchoolPrefix();
+        const payload = {
           source: 'buku-induk-siswa',
           updatedAt: new Date().toISOString(),
           classes: classesMap,
           waliKelas: waliKelasMap
-        }));
+        };
+        await fdb.collection('sekolah_data').doc(`${prefix}__siswa`).set(payload, { merge: true });
+        updateSyncBadge('Tersinkron Cloud', true);
+        if (notify) showToast('Data siswa tersinkron ke Firestore.');
+      } catch (err) {
+        console.warn('Gagal simpan siswa ke Firestore:', err);
+        updateSyncBadge('Gagal Sync Cloud', false);
+        if (notify) showToast('Gagal sinkron ke Firestore.', 'warning');
+      }
+    }
+
+    async function pullSiswaFromFirestore(notify = false) {
+      const fdb = initFirestoreClient();
+      if (!fdb) {
+        updateSyncBadge('Mode Lokal', false);
+        if (notify) showToast('Firestore belum aktif, memuat data lokal.', 'warning');
+        return;
+      }
+
+      try {
+        const prefix = getActiveSchoolPrefix();
+        const docRef = fdb.collection('sekolah_data').doc(`${prefix}__siswa`);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          updateSyncBadge('Mode Lokal', false);
+          if (notify) showToast('Belum ada dokumen siswa di Firestore.', 'warning');
+          return;
+        }
+
+        const remoteData = snap.data() || {};
+        const { clean, wali, updatedAt } = normalizeRawStudentPayload(remoteData);
+        const localRaw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        const localUpdatedAt = String(localRaw?.updatedAt || '');
+
+        if (Object.keys(clean).length) {
+          if (!localRaw || !localUpdatedAt || updatedAt >= localUpdatedAt) {
+            classesMap = clean;
+            waliKelasMap = wali;
+            if (!classesMap[activeKelas]) {
+              activeKelas = Object.keys(classesMap)[0] || 'IX C';
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              source: 'buku-induk-siswa',
+              updatedAt: updatedAt || new Date().toISOString(),
+              classes: classesMap,
+              waliKelas: waliKelasMap
+            }));
+            renderAll();
+          }
+        }
+        updateSyncBadge('Tersinkron Cloud', true);
+        if (notify) showToast('Data siswa berhasil ditarik dari Firestore.');
+      } catch (err) {
+        console.warn('Gagal tarik siswa dari Firestore:', err);
+        updateSyncBadge('Mode Lokal', false);
+        if (notify) showToast('Gagal menarik data dari Firestore.', 'warning');
+      }
+    }
+
+    function saveMap(skipCloud = false) {
+      const payload = {
+        source: 'buku-induk-siswa',
+        updatedAt: new Date().toISOString(),
+        classes: classesMap,
+        waliKelas: waliKelasMap
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (_) {
         showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+      }
+      if (!skipCloud) {
+        syncSiswaToFirestore(false);
       }
     }
 
@@ -844,9 +985,21 @@
       reader.readAsText(file);
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       loadMap();
       renderAll();
+      initFirestoreClient();
+      await pullSiswaFromFirestore(false);
+      // Jika data lokal sudah ada tetapi dokumen cloud belum ada, unggah data lokal ke Firestore
+      const fdb = initFirestoreClient();
+      if (fdb) {
+        const prefix = getActiveSchoolPrefix();
+        const snap = await fdb.collection('sekolah_data').doc(`${prefix}__siswa`).get();
+        const hasStudents = Object.values(classesMap).some((arr) => Array.isArray(arr) && arr.length > 0);
+        if (!snap.exists && hasStudents) {
+          await syncSiswaToFirestore(false);
+        }
+      }
     });
   </script>
 </body>
