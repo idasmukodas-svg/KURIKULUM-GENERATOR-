@@ -366,6 +366,14 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
+    const STORAGE_KEY = 'trihira_buku_induk_siswa_v1';
+    const DEFAULT_SCHOOL_PREFIX = 'school_20268420';
+
+    let activeKelas = 'IX C';
+    let classesMap = { 'IX C': [] };
+    let waliKelasMap = {};
+    let db = null;
+
     window.FIREBASE_CONFIG = {
       apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
       authDomain: "kurikulum-generator.firebaseapp.com",
@@ -379,17 +387,19 @@
       try {
         if (db) return db;
         if (!window.firebase) return null;
-        const cfg = window.FIREBASE_CONFIG || (typeof firebaseConfig === 'object' ? firebaseConfig : null);
+        const cfg = window.FIREBASE_CONFIG;
+        if (!cfg || typeof cfg !== 'object') return null;
         if (!firebase.apps || !firebase.apps.length) {
-          if (!cfg) return null;
           firebase.initializeApp(cfg);
         }
         db = firebase.firestore();
         return db;
-      } catch (_) {
+      } catch (err) {
+        console.warn('initFirestoreClient error:', err);
         return null;
       }
     }
+  </script>
 
     function getActiveSchoolPrefix() {
       try {
