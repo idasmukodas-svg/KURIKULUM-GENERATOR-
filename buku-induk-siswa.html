@@ -361,7 +361,7 @@
     </div>
   </div>
 
-<!-- Firebase Compat SDK -->
+  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
@@ -399,7 +399,6 @@
         return null;
       }
     }
-  </script>
 
     function getActiveSchoolPrefix() {
       try {
@@ -416,9 +415,9 @@
           if (npsn) return `school_${npsn}`;
         }
       } catch (_) {}
-      return typeof DEFAULT_SCHOOL_PREFIX !== 'undefined' ? DEFAULT_SCHOOL_PREFIX : 'school_20268420';
+      return DEFAULT_SCHOOL_PREFIX;
     }
-    
+
     function updateSyncBadge(text, isCloud = false) {
       const el = document.getElementById('sync-status-badge');
       if (!el) return;
@@ -1000,7 +999,6 @@
       renderAll();
       initFirestoreClient();
       await pullSiswaFromFirestore(false);
-      // Jika data lokal sudah ada tetapi dokumen cloud belum ada, unggah data lokal ke Firestore
       const fdb = initFirestoreClient();
       if (fdb) {
         const prefix = getActiveSchoolPrefix();
