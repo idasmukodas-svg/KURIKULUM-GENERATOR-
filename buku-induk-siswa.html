@@ -366,12 +366,14 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    const STORAGE_KEY = 'trihira_buku_induk_siswa_v1';
-    const DEFAULT_SCHOOL_PREFIX = 'school_20268420';
-    let activeKelas = 'IX C';
-    let classesMap = { 'IX C': [] };
-    let waliKelasMap = {};
-    let db = null;
+    const firebaseConfig = {
+  apiKey: "AIzaSyCK0_CU83r1h9N_QV98up22i8e0nIQ7p_w",
+  authDomain: "kurikulum-generator.firebaseapp.com",
+  projectId: "kurikulum-generator",
+  storageBucket: "kurikulum-generator.firebasestorage.app",
+  messagingSenderId: "429315802355",
+  appId: "1:429315802355:web:d2d6680d6dda7c28c62386"
+};
 
     function initFirestoreClient() {
       try {
