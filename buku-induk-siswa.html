@@ -78,7 +78,7 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 invisible">
 
     <!-- Kontrol Kelas, Wali Kelas & Backup JSON -->
     <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
@@ -994,7 +994,7 @@
       reader.readAsText(file);
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    window.initBukuIndukApp = async function initBukuIndukApp() {
       loadMap();
       renderAll();
       initFirestoreClient();
@@ -1008,7 +1008,21 @@
           await syncSiswaToFirestore(false);
         }
       }
-    });
+    };
+  </script>
+
+  <script type="module">
+    import { requireRole } from "./auth-guard.js";
+
+    const mainEl = document.querySelector("main");
+    if (mainEl) mainEl.classList.add("invisible");
+
+    await requireRole(["wakasek", "admin"], { loginPath: "./login.html" });
+
+    if (mainEl) mainEl.classList.remove("invisible");
+    if (typeof window.initBukuIndukApp === "function") {
+      await window.initBukuIndukApp();
+    }
   </script>
 </body>
 </html>
