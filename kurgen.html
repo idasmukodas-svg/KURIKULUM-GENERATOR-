@@ -2443,14 +2443,8 @@ async function initKurgenMasterSync(applyStateFn, renderFn) {
         });
       }
     });
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => initKurgenApp());
-    } else {
-      initKurgenApp();
-    }
   </script>
-
+  
   <!-- AUTH & FIRESTORE MODULE -->
   <script type="module">
     import { requireRole, bindUserHeader } from "./auth-guard.js";
